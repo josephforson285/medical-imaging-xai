@@ -1,0 +1,22 @@
+{
+  "data": "data/pneumoniamnist_224.npz",
+  "split": "train",
+  "border_pixels": {
+    "mean": 0.505863504466145,
+    "median": 0.5372549019607843,
+    "share_below_0.05": 0.048152508268600555
+  },
+  "per_image_border_mean_percentiles": {
+    "5": 0.3127378764005602,
+    "50": 0.5179206057422969,
+    "95": 0.6673247111344539
+  },
+  "image_mean": 0.5716588786607197,
+  "augmentation_filled_fraction": {
+    "draws": 2000,
+    "seed": 0,
+    "mean": 0.0652666015373834,
+    "p95": 0.1195412166416645,
+    "max": 0.14598612487316132
+  }
+}

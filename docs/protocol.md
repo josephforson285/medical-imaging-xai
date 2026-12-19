@@ -126,6 +126,14 @@ All configurations, all seeds, the learning-rate runs and any custom-CNN candida
 - **Unchanged:** the follow-up rule. If any test image is flagged against train or validation, test ROC-AUC is also reported without those images; the main test set is not changed.
 - **Not covered:** different images of the same patient. MedMNIST+ ships no patient IDs, so patient-level overlap stays a stated limitation.
 
+### A2. Augmentation implementation details (amendment, accepted by Joseph 2026-12-20)
+- **Changes** Section 3, augmentation: fixes details the protocol left open. Written before any training run. The first version was written before the augmentation code; the "Fill at the edge" bullet, the fill-area figures and the correction in the Fill bullet were added after the code's tests and an independent review, before this amendment was committed (2026-12-20).
+- **Fill:** pixels uncovered by rotation, translation or down-scaling are filled with the training-set mean pixel value (on the [0, 1] scale), not torchvision's default 0. [reasoned] Border pixels of the 224 training images are not dark (mean 0.506, median 0.537; 4.8 % below 0.05; measured 2026-12-20, `scripts/check_borders.py`), so a black fill would add a feature that only augmented training images have. The fill covers 6.5 % of an image on average (95th percentile 12.0 %, maximum 14.6 %; 2,000 draws, same script). The fill equals the training mean, which the custom CNN's normalisation maps to 0; the brightness and contrast step that follows then changes the fill along with the rest of the image, so after the full augmentation it is near 0, not exactly 0 (corrected 2026-12-20 after the independent review; verified by running).
+- **Fill at the edge:** computed as affine(x − f) + f, so a pixel a fraction m inside the image becomes m·v + (1 − m)·f. [cited: torchvision 0.29.2 source, `_apply_grid_transform`] torchvision's own fill gives m·(m·v − f) + f, which darkens the fill edge by up to 25 % (at m = 0.5); found by a unit test on 2026-12-20, before the amendment was committed.
+- **Interpolation:** bilinear, not torchvision's default nearest-neighbour. [reasoned] Nearest-neighbour leaves blocky edges after small rotations, another artefact absent from real images.
+- **Order:** geometric transform (rotation, translation, scaling in one affine step), then brightness and contrast. Implementation: torchvision `v2.RandomAffine` (wrapped as above) and `v2.ColorJitter` [cited: torchvision 0.29.2 source]: translation is rounded to whole pixels (at most 11 at 224); brightness multiplies the image by b, contrast blends it with its own mean, x' = c·x + (1 − c)·mean(x), with b, c uniform in [0.9, 1.1], applied in random order per image, output clipped to [0, 1].
+- **Unchanged:** the ranges in Section 3, training set only, no flip.
+
 ---
 
 ## Choices settled on 2026-12-19

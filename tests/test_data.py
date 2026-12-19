@@ -1,4 +1,5 @@
-"""Tests for src/data.py: piece 1 (load and scale), piece 2 (normalisation).
+"""Tests for src/data.py: piece 1 (load and scale), piece 2 (normalisation),
+piece 3 (augmentation and loaders).
 
 Reference values come from results/data_checks/split_counts.json, written by
 scripts/check_splits.py (separate code, checked against published counts).
@@ -21,7 +22,7 @@ from torchvision.transforms import functional as TF
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = {28: ROOT / "data/pneumoniamnist.npz", 224: ROOT / "data/pneumoniamnist_224.npz"}
-REFERENCE = json.loads((ROOT / "results/data_checks/split_counts.json").read_text())["splits"]
+REFERENCE_FILE = ROOT / "results/data_checks/split_counts.json"
 
 
 def need(size):
@@ -56,7 +57,9 @@ def test_unknown_split_rejected():
 @pytest.mark.parametrize("split", SPLITS)
 def test_counts_match_reference(size, split):
     images, labels = load_split(need(size), split)
-    ref = REFERENCE[split][f"size_{size}"]
+    if not REFERENCE_FILE.exists():
+        pytest.skip(f"{REFERENCE_FILE} not present")
+    ref = json.loads(REFERENCE_FILE.read_text())["splits"][split][f"size_{size}"]
     assert len(images) == len(labels) == ref["n"]
     assert list(images.shape[1:]) == ref["image_shape"]
     assert labels.dtype == np.float32 and labels.ndim == 1
@@ -181,3 +184,192 @@ def test_imagenet_constants_match_torchvision_weights():
     t = ResNet18_Weights.IMAGENET1K_V1.transforms()
     assert tuple(t.mean) == IMAGENET_MEAN
     assert tuple(t.std) == IMAGENET_STD
+
+
+# --- Piece 3: augmentation and loaders ----------------------------------------
+# Expected values are typed from docs/protocol.md (Section 3 and A2), not
+# imported from src.data, so a changed constant in the code is caught.
+
+from torchvision.transforms import v2
+
+from src.data import augmentation, build_datasets, make_loader
+
+
+def test_augmentation_settings_match_protocol():
+    wrapper, jitter = augmentation(fill=0.57).transforms
+    affine = wrapper.affine
+    assert isinstance(affine, v2.RandomAffine) and isinstance(jitter, v2.ColorJitter)
+    assert wrapper.fill == 0.57
+    assert list(affine.degrees) == [-10, 10]
+    assert tuple(affine.translate) == (0.05, 0.05)
+    assert tuple(affine.scale) == (0.95, 1.05)
+    assert affine.shear is None
+    assert affine.interpolation == v2.InterpolationMode.BILINEAR
+    assert tuple(jitter.brightness) == (0.9, 1.1)
+    assert tuple(jitter.contrast) == (0.9, 1.1)
+    assert jitter.saturation is None and jitter.hue is None
+
+
+def test_no_flip_in_augmentation():
+    names = [type(t).__name__ for t in augmentation(fill=0.5).transforms]
+    assert not any("Flip" in n for n in names), names
+
+
+def test_fill_value_is_used():
+    torch.manual_seed(0)
+    affine = augmentation(fill=0.3).transforms[0]
+    # A constant image filled with the same constant stays constant: the fill
+    # is exactly the given value and bilinear blending adds nothing else.
+    out = torch.stack([affine(torch.full((1, 28, 28), 0.3)) for _ in range(50)])
+    torch.testing.assert_close(out, torch.full_like(out, 0.3))
+    # With a different fill, some pixels take the fill value.
+    out = torch.stack([augmentation(fill=0.0).transforms[0](torch.ones(1, 28, 28)) for _ in range(50)])
+    assert (out == 0).any()
+
+
+def test_fill_edge_is_exact_blend():
+    # A pixel a fraction m inside the image must be m*v + (1 - m)*fill.
+    # m comes from transforming an all-ones image with fill 0 (same draw).
+    t = augmentation(fill=0.6).transforms[0]
+    t0 = augmentation(fill=0.0).transforms[0]
+    for s in range(20):
+        x = torch.rand(1, 28, 28, generator=torch.Generator().manual_seed(100 + s))
+        torch.manual_seed(s)
+        m = t0(torch.ones(1, 28, 28))
+        torch.manual_seed(s)
+        v = t0(x)  # m * v, the image part
+        torch.manual_seed(s)
+        out = t(x)
+        torch.testing.assert_close(out, v + (1 - m) * 0.6, rtol=0, atol=1e-6)
+
+
+def test_augmented_values_stay_in_unit_range():
+    torch.manual_seed(0)
+    aug = augmentation(fill=0.57)
+    for x in (torch.ones(1, 28, 28), torch.zeros(1, 28, 28), torch.rand(1, 28, 28)):
+        for _ in range(50):
+            y = aug(x)
+            assert y.shape == x.shape and y.dtype == torch.float32
+            assert y.min() >= 0.0 and y.max() <= 1.0
+
+
+def test_augmentation_refused_outside_train():
+    path = need(28)
+    for split in ("val", "test"):
+        with pytest.raises(ValueError):
+            PneumoniaDataset(path, split, augment=augmentation(fill=0.5))
+
+
+@pytest.mark.parametrize("model, channels", [("custom", 1), ("resnet", 3)])
+def test_build_datasets(model, channels):
+    path = need(28)
+    ds = build_datasets(path, model, augment=True)
+    assert ds["train"].augment is not None
+    assert ds["val"].augment is None and ds["test"].augment is None
+    # fill is the training mean (A2)
+    assert ds["train"].augment.transforms[0].fill == train_mean_std(path)[0]
+    for split in SPLITS:
+        image, _ = ds[split][0]
+        assert image.shape == (channels, 28, 28)
+    # val and test are deterministic; augmented train items vary
+    torch.testing.assert_close(ds["val"][3][0], ds["val"][3][0])
+    assert not torch.equal(ds["train"][3][0], ds["train"][3][0])
+    assert build_datasets(path, model, augment=False)["train"].augment is None
+
+
+def test_unknown_model_rejected():
+    with pytest.raises(ValueError):
+        build_datasets(need(28), "resnet18", augment=False)
+
+
+def first_batches(loader, n=2):
+    it = iter(loader)
+    return [next(it) for _ in range(n)]
+
+
+def same(batches_a, batches_b):
+    return all(torch.equal(a[0], b[0]) and torch.equal(a[1], b[1]) for a, b in zip(batches_a, batches_b))
+
+
+def test_loader_reproducible_without_workers():
+    train = build_datasets(need(28), "custom", augment=True)["train"]
+    runs = []
+    for _ in range(2):
+        torch.manual_seed(1)
+        runs.append(first_batches(make_loader(train, 16, shuffle=True, seed=1)))
+    assert same(*runs)
+    torch.manual_seed(2)
+    assert not same(runs[0], first_batches(make_loader(train, 16, shuffle=True, seed=2)))
+
+
+def test_loader_reproducible_with_workers():
+    # With workers, the loader's seed alone fixes shuffle and augmentation,
+    # whatever the main process's global seed is.
+    train = build_datasets(need(28), "custom", augment=True)["train"]
+    torch.manual_seed(10)
+    a = first_batches(make_loader(train, 16, shuffle=True, seed=1, num_workers=2))
+    torch.manual_seed(20)
+    b = first_batches(make_loader(train, 16, shuffle=True, seed=1, num_workers=2))
+    c = first_batches(make_loader(train, 16, shuffle=True, seed=2, num_workers=2))
+    assert same(a, b)
+    assert not same(a, c)
+
+
+def test_unshuffled_val_loader_keeps_file_order():
+    path = need(28)
+    val = build_datasets(path, "custom", augment=False)["val"]
+    labels = torch.cat([y for _, y in make_loader(val, 64, shuffle=False, seed=0)])
+    np.testing.assert_array_equal(labels.numpy(), load_split(path, "val")[1])
+
+
+def test_fill_on_fixed_shift_matches_slicing():
+    # Independent of the wrapper: with the draw fixed to a 3-pixel shift to the
+    # right (whole pixels, so no interpolation), columns 0-2 must hold the fill
+    # and the rest the original columns 0..W-4.
+    from src.data import RandomAffineFill
+    t = RandomAffineFill(0.6, degrees=10, translate=(0.05, 0.05), scale=(0.95, 1.05))
+    t.affine.make_params = lambda flat: dict(angle=0.0, translate=(3, 0), scale=1.0, shear=(0.0, 0.0))
+    x = torch.rand(1, 28, 28, generator=torch.Generator().manual_seed(0))
+    y = t(x)
+    # atol 1e-5: float32 rounding in (x - fill) + fill and in grid sampling
+    # (observed up to 1.8e-6); one grey level is 1/255 = 0.004.
+    torch.testing.assert_close(y[:, :, :3], torch.full((1, 28, 3), 0.6), rtol=0, atol=1e-5)
+    torch.testing.assert_close(y[:, :, 3:], x[:, :, :-3], rtol=0, atol=1e-5)
+
+
+def test_colour_jitter_effect_on_constant_image():
+    # Contrast leaves a constant image unchanged (it blends with its own mean);
+    # brightness multiplies by b in [0.9, 1.1]. So a constant c must stay
+    # constant, within [0.9 c, 1.1 c], and the factors must vary.
+    jitter = augmentation(fill=0.5).transforms[1]
+    torch.manual_seed(0)
+    factors = []
+    for _ in range(200):
+        y = jitter(torch.full((1, 8, 8), 0.5))
+        assert torch.allclose(y, y.flatten()[0].expand_as(y))
+        factors.append(y.flatten()[0].item() / 0.5)
+    assert 0.9 - 1e-6 <= min(factors) and max(factors) <= 1.1 + 1e-6
+    assert max(factors) - min(factors) > 0.15  # draws cover most of the range
+
+
+@pytest.mark.parametrize("num_workers", [0, 2])
+def test_epochs_differ_but_repeat_for_a_seed(num_workers):
+    train = build_datasets(need(28), "custom", augment=True)["train"]
+
+    def two_epochs():
+        torch.manual_seed(3)
+        loader = make_loader(train, 16, shuffle=True, seed=3, num_workers=num_workers)
+        return [first_batches(loader, 1) for _ in range(2)]
+
+    run1, run2 = two_epochs(), two_epochs()
+    assert not same(run1[0], run1[1])                  # epoch 2 != epoch 1
+    assert same(run1[0], run2[0]) and same(run1[1], run2[1])  # whole run repeats
+
+
+@pytest.mark.parametrize("model, channels", [("custom", 1), ("resnet", 3)])
+def test_build_datasets_224(model, channels):
+    ds = build_datasets(need(224), model, augment=True)
+    for split in SPLITS:
+        image, label = ds[split][0]
+        assert image.shape == (channels, 224, 224) and image.dtype == torch.float32
+        assert label.dtype == torch.float32

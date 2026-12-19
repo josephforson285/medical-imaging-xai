@@ -2,7 +2,8 @@
 
 Piece 1: load a split from the MedMNIST+ .npz file and scale pixels to [0, 1].
 Piece 2: normalisation (training statistics for the custom CNN, ImageNet
-statistics for ResNet18). Augmentation is added in piece 3.
+statistics for ResNet18).
+Piece 3: training-only augmentation (amendment A2) and seeded loaders.
 
 File layout (checked on data/pneumoniamnist_224.npz, 2026-12-20):
   {split}_images  uint8, shape (N, H, W), values 0..255
@@ -13,7 +14,8 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from torch.utils.data import Dataset
+from torch.utils.data import DataLoader, Dataset
+from torchvision.transforms import v2
 
 SPLITS = ("train", "val", "test")
 
@@ -23,7 +25,9 @@ def load_split(path, split):
 
     images: uint8 array (N, H, W). labels: float32 array (N,), 0.0 or 1.0.
     Labels are float because BCEWithLogitsLoss needs float targets with the
-    same shape as the model output (checked with torch, 2026-12-20).
+    same shape as its input (checked with torch, 2026-12-20). A batch of
+    labels is (B,); the model's single-output layer gives (B, 1), so the
+    training loop must squeeze the logits to (B,) before the loss.
     """
     if split not in SPLITS:
         raise ValueError(f"split must be one of {SPLITS}, got {split!r}")
@@ -94,17 +98,60 @@ class ToImageNet:
         return (x.expand(3, -1, -1) - self.mean) / self.std
 
 
+# --- Piece 3: augmentation and loaders (protocol Section 3 and amendment A2) --
+
+
+class RandomAffineFill:
+    """v2.RandomAffine (bilinear) whose uncovered pixels take the value `fill`.
+
+    Computed as affine(x - fill) + fill, with zeros outside the image. A pixel
+    that is a fraction m inside the image becomes m*v + (1 - m)*fill.
+    torchvision's own fill (0.29.2, _apply_grid_transform) gives
+    m*(m*v - fill) + fill instead, which darkens the fill edge by up to 25 %
+    (observed 2026-12-20; see amendment A2).
+    """
+
+    def __init__(self, fill, **affine_kwargs):
+        self.fill = float(fill)
+        self.affine = v2.RandomAffine(
+            **affine_kwargs, interpolation=v2.InterpolationMode.BILINEAR, fill=None)
+
+    def __call__(self, x):
+        return self.affine(x - self.fill) + self.fill
+
+
+def augmentation(fill):
+    """Training-only augmentation on the [0, 1] image, before normalisation.
+
+    Ranges from protocol Section 3; fill, interpolation and order from A2.
+    No horizontal flip. Random draws use torch's global generator, which the
+    DataLoader seeds per worker (see make_loader).
+    """
+    return v2.Compose([
+        RandomAffineFill(
+            fill,                        # training mean, not black (A2)
+            degrees=10,                  # rotation in [-10, 10] degrees
+            translate=(0.05, 0.05),      # shift up to 5 % of width / height
+            scale=(0.95, 1.05),
+        ),
+        v2.ColorJitter(brightness=0.1, contrast=0.1),  # factors in [0.9, 1.1]
+    ])
+
+
 class PneumoniaDataset(Dataset):
     """One split. Item i is (image, label).
 
-    image: float32 tensor (1, H, W) in [0, 1], then `transform` if given
-    (e.g. NormaliseSingle or ToImageNet). label: float32 scalar tensor.
+    image: float32 tensor (1, H, W) in [0, 1], then `augment` (train only),
+    then `transform` (NormaliseSingle or ToImageNet). label: float32 scalar.
     Images stay uint8 in memory and are scaled per item: the 224 data are
     about 294 MB as uint8 and four times that as float32.
     """
 
-    def __init__(self, path, split, transform=None):
+    def __init__(self, path, split, augment=None, transform=None):
+        if augment is not None and split != "train":
+            raise ValueError("augmentation is for the training split only")
         self.split = split
+        self.augment = augment
         self.transform = transform
         self.images, self.labels = load_split(path, split)
 
@@ -113,7 +160,47 @@ class PneumoniaDataset(Dataset):
 
     def __getitem__(self, i):
         image = torch.from_numpy(to_unit_range(self.images[i])).unsqueeze(0)
+        if self.augment is not None:
+            image = self.augment(image)
         if self.transform is not None:
             image = self.transform(image)
         label = torch.tensor(self.labels[i])
         return image, label
+
+
+MODELS = ("custom", "resnet")
+
+
+def build_datasets(path, model, augment):
+    """Train / val / test datasets for one configuration (protocol Section 3).
+
+    model: "custom" (one channel, training mean/std) or "resnet" (3 channels,
+    ImageNet mean/std; used by R1, R2 and S1). augment: True for C2 and R2.
+    Statistics and fill come from the training split only.
+    """
+    if model not in MODELS:
+        raise ValueError(f"model must be one of {MODELS}, got {model!r}")
+    mean, std = train_mean_std(path)
+    norm = NormaliseSingle(mean, std) if model == "custom" else ToImageNet()
+    aug = augmentation(fill=mean) if augment else None
+    return {
+        "train": PneumoniaDataset(path, "train", augment=aug, transform=norm),
+        "val": PneumoniaDataset(path, "val", transform=norm),
+        "test": PneumoniaDataset(path, "test", transform=norm),
+    }
+
+
+def make_loader(dataset, batch_size, shuffle, seed, num_workers=0):
+    """DataLoader whose shuffle order and augmentation draws repeat for a seed.
+
+    The generator sets the shuffle order and, with num_workers > 0, each
+    worker's torch seed (base_seed + worker_id, PyTorch 2.11 docs,
+    "Randomness in multi-process data loading"). The draws therefore also
+    depend on num_workers, which must be recorded. With num_workers = 0 the
+    augmentation uses the main process's global generator: call
+    torch.manual_seed(seed) first (protocol Section 4 sets all seeds).
+    """
+    generator = torch.Generator()
+    generator.manual_seed(seed)
+    return DataLoader(dataset, batch_size=batch_size, shuffle=shuffle,
+                      generator=generator, num_workers=num_workers)
