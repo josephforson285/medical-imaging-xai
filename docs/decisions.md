@@ -1,0 +1,100 @@
+# Decisions log
+
+Each entry has an ID, a date, a status (**proposed**, **accepted**, **superseded**) and the reasoning behind it. Proposed entries become accepted only once Joseph agrees. When a decision changes, add a new entry that supersedes the old one; do not edit the old one.
+
+---
+
+## D1. Final write-up is a short paper in a conference template
+- **Date:** 2026-12-19 · **Status:** proposed
+- **Decision:** the main deliverable is a 4–6 page LaTeX paper in a medical-imaging conference style (IEEE ISBI or MIDL short-paper template). The README links to the paper.
+- **Planned sections:** Abstract, Introduction, Related work, Data (with provenance and known issues), Methods (with the maths), Experimental protocol, Results, Explainability, Calibration, Limitations and ethics, Reproducibility, References.
+- **Why:** reads as research, not as a coursework report. The format makes us cite prior work and state limitations and how to reproduce the results, which project reports often leave out.
+- **To check:** the current page limits and templates for ISBI and MIDL on their official sites. We pick one template once that is checked.
+- **Build:** locally with `pdflatex`/`latexmk` (already installed). No paid service.
+
+## D2. Every number and figure in the paper comes from code
+- **Date:** 2026-12-19 · **Status:** proposed
+- **Decision:** training and evaluation scripts write results to `results/metrics/*.json`. A script turns those into LaTeX tables and figures. No result is typed into the paper by hand.
+- **Why:** numbers copied by hand drift away from the runs, and errors such as percentages that do not sum to 100 go unnoticed.
+
+## D3. The protocol is pre-registered before any training
+- **Date:** 2026-12-19 · **Status:** proposed
+- **Decision:** after the literature review and before the first training run, add a protocol entry here. It fixes the comparisons (custom CNN vs ResNet18; augmentation on vs off), the primary metric, the secondary metrics, the number of seeds and the statistical reporting. If we deviate from it later, we report the deviation openly in the paper.
+- **Why:** this stops us choosing analyses after seeing the results.
+- **Pending:** the primary metric (candidates: ROC-AUC, balanced accuracy). We decide it after reading the literature.
+- **2026-12-19:** draft written in `docs/protocol.md` (proposes ROC-AUC as primary). Frozen by a git commit before the first training run.
+
+## D4. Repeated runs with different seeds; uncertainty is always reported
+- **Date:** 2026-12-19 · **Status:** proposed
+- **Decision:** run each configuration with several seeds (3–5, depending on Colab time) and report mean ± standard deviation. Add bootstrap confidence intervals for the final test-set metrics.
+- **Why:** a single run cannot tell a real difference from run-to-run noise.
+
+## D5. The test set is used once, at the end
+- **Date:** 2026-12-19 · **Status:** accepted (project rule; protocol Section 5)
+- **Decision:** model selection, early stopping, thresholds, hyperparameters and temperature scaling all use the validation set only. The test set is evaluated once, after every choice is frozen.
+
+## D6. Metric code is tested against a reference implementation
+- **Date:** 2026-12-19 · **Status:** proposed
+- **Decision:** `pytest` tests check our metrics against scikit-learn on known inputs. Any result that contradicts another result is treated as a bug until shown otherwise.
+- **Why:** a bug in evaluation code produces numbers that look plausible on their own. Testing against a reference, and checking results against each other, catches it before it reaches the paper.
+
+## D7. Dataset: PneumoniaMNIST (MedMNIST+)
+- **Date:** 2026-12-19 · **Status:** proposed (from the initial plan; may change after the literature review)
+- **To check:** the split sizes, the licence and the source dataset, against the MedMNIST v2 paper and https://medmnist.com/.
+
+## D8. Repository presentation
+- **Date:** 2026-12-19 · **Status:** accepted
+- **Decision:** the public repository contains only project material; local tool configuration stays outside it, and commits carry no co-author lines.
+
+## D9. Nothing is "done" until it has been reviewed
+- **Date:** 2026-12-19 · **Status:** accepted
+- **Decision:** every deliverable passes a review before it counts as finished:
+  - **Code:** tests pass; the change is reviewed for bugs and clarity.
+  - **Results:** checked for internal consistency (totals, contradictions, matching figures and tables).
+  - **Writing:** every claim cited or labelled; read once purely for clarity and length.
+  - **Milestones** (end of each phase, final paper): an independent review that has not seen our reasoning, so it isn't biased by it.
+- **Why:** the aim is work that holds up as a professional product, not just work that runs.
+
+## D10. Findings from the first two papers (feeds D3 and D7)
+- **Date:** 2026-12-19 · **Status:** proposed
+- PneumoniaMNIST is imbalanced (about 74 % pneumonia in training, 62.5 % in test; Kermany et al., 2018). Report balanced accuracy, sensitivity, specificity and PR-AUC alongside AUC; test class-weighted loss.
+- MedMNIST v2's "224" baselines are upsampled 28×28 images. Our 224 data come from MedMNIST+; compare to baselines only at matching settings.
+- Check whether the train/val split is patient-level before trusting validation scores.
+
+## D11. Compute setup: local development, Colab GPU through VS Code
+- **Date:** 2026-12-19 · **Status:** accepted (tested 2026-12-19)
+- **Local (laptop, CPU):** write code, run tests and short runs on 28×28 images, use git. Environment: `uv` virtual environment with the CPU-only PyTorch build (PyTorch publishes wheels for the laptop's Python 3.14, checked with `pip index`).
+- **GPU:** Colab, through the official Google Colab extension for VS Code (already installed). Same notebook, kernel runs on a Colab GPU.
+- **Code reaches Colab** by `git clone`; results and checkpoints go to Google Drive. Training resumes from checkpoints, because free sessions can disconnect.
+- **Fallback:** Colab in the browser, then Kaggle.
+- **Test result** (`notebooks/00_colab_check.ipynb`): Tesla T4 (15 GB), Python 3.13, torch 2.11 + CUDA; Drive mount and write work; outputs save to the local notebook. Still untested: behaviour on disconnect.
+- **Version gap:** local torch 2.16 / Python 3.14 vs Colab torch 2.11 / Python 3.13. Code must run on both; no features newer than torch 2.11.
+
+## D12. Findings from Grad-CAM and Guo et al. (feeds D3)
+- **Date:** 2026-12-19 · **Status:** proposed
+- Grad-CAM runs on the 224 data only; at 28×28 the last ResNet18 feature map is too small to localise (to confirm in code). The custom CNN keeps a spatial feature map of at least 7×7 before pooling.
+- Binary head with one logit z: Grad-CAM uses z for pneumonia and −z for normal. Target layer reported (ResNet18: last block of `layer4`).
+- Add a weight-randomisation sanity check for Grad-CAM (Adebayo et al., 2018; to read).
+- Calibration: temperature scaling fitted on validation NLL; report ECE, Brier and NLL before and after. Binning (number of bins, max-confidence vs P(pneumonia)) fixed in the protocol.
+- The class-mix shift between validation (≈74 %) and test (62.5 %) may limit temperature scaling; reported either way.
+
+## D13. Findings from MedMNIST+ (feeds D3, D7)
+- **Date:** 2026-12-19 · **Status:** proposed
+- Reference baseline: Doerrich et al. ResNet-18, end-to-end, 224: ACC 91.13 ± 0.96, AUC 98.04 ± 0.30 (3 seeds). Compare only at a matching setup.
+- Default training recipe for ResNet18, unless the protocol says otherwise: AdamW, lr 1e-4, cosine schedule, batch 64, ≤100 epochs, early stopping on validation.
+- Develop at 64/128; final runs at 224. One preprocessing pipeline for all models.
+- Seed variation (ACC sd 1–3 points) confirms D4: at least 3 seeds.
+- Patient-level split is not documented; reported as a limitation unless we can verify it.
+
+## D14. Protocol v2 accepted (completes D3)
+- **Date:** 2026-12-19 · **Status:** accepted
+- **Decision:** `docs/protocol.md` v2 is the study protocol, after an independent review and revision. Settled: ROC-AUC primary; C1 vs R1 the primary comparison; no class weights; configurations C1, C2, R1, R2, S1; learning rate chosen per model on validation; 3 seeds (5 possible by amendment after Phase 1 timing); augmentation as specified.
+- **Changes:** amendments before test results, deviations after; both logged in the protocol's Section 10.
+- **Pending:** git commit to freeze it; custom CNN architecture added by amendment in Phase 2.
+
+---
+
+## Open questions
+- **Disk space:** the laptop has about 1.8 GB free. We need to free space before installing PyTorch (CPU build) and downloading the data.
+- **Python version:** resolved. PyTorch has wheels for Python 3.14 (see D11).
+- **Repo visibility:** Colab must `git clone` the code. Make the repo public early, or keep it private and clone with a token stored in Colab Secrets (never in the notebook).

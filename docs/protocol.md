@@ -1,0 +1,134 @@
+# Experimental protocol (pre-registration)
+
+**Status:** v2, accepted by Joseph on 2026-12-19. It becomes binding when committed to git, before the first training run; the commit date is the record. Decision references (D*n*) point to `docs/decisions.md`; paper references (entry *n*) point to `papers/reading-notes.md`.
+
+**Labels.** Claims are marked **[cited]** (source given), **[reasoned]** (our own argument, stated so it can be checked) or **[assumption]** (to verify). Choices without a label are design decisions.
+
+**Changing this protocol.** The protocol can and will be rethought. Every change is dated and listed in Section 10 with its reason:
+- an **amendment** is made before any test-set result exists. It is normal design work, recorded so the history is visible;
+- a **deviation** is made after test results exist. It is reported in the paper, and results under the original plan are reported too where possible.
+
+---
+
+## 1. Questions
+
+1. **Model.** On PneumoniaMNIST at 224×224, how does a small custom CNN trained from scratch compare with an ImageNet-pretrained ResNet18, in discrimination and cost? A ResNet18 trained from scratch separates the effect of pretraining from that of the architecture.
+2. **Augmentation.** Does training-time augmentation change test performance, for each architecture?
+3. **Calibration.** How well calibrated is each model, and does temperature scaling fitted on validation improve test calibration, given the class-mix shift between validation (≈74 % pneumonia) and test (62.5 %) [cited: entry 2]?
+4. **Explanations.** What image regions do Grad-CAM maps highlight for correct and incorrect predictions, and do they suggest shortcut features? Maps can suggest a shortcut; finding none does not show there is none.
+
+We state no expected outcomes. Questions 1–3 have the fixed analyses in Sections 5–7. Question 4 is qualitative and exploratory.
+
+**Scope.** This is a methods study on a public research dataset, not a clinical study. Nothing here supports clinical use [cited: MedMNIST v2 states the data are not for clinical use, entry 1].
+
+## 2. Data
+
+- **Dataset:** PneumoniaMNIST from MedMNIST+ at 224×224 (Yang et al., Zenodo, https://doi.org/10.5281/zenodo.10519652), official splits 4,708 / 524 / 624 [cited: entry 5]. Source: Kermany et al. (2018) [cited: entry 2]. Licence: [assumption] to check on the Zenodo page in Phase 1.
+- **Splits are used as released.** We do not re-split. The split may not be patient-level [cited: not documented, entries 1, 5]; this is a stated limitation.
+- **Duplicate check (Phase 1):** exact and near-duplicate images across splits, by perceptual hashing. The count is reported. If any test image has a near-duplicate in training or validation, a secondary result is added: test ROC-AUC recomputed without those images. The main test set is never changed.
+- **Development** (debugging, timing, smoke tests) may use 28/64/128. Those runs are logged, never reported as results, and never touch the test set.
+- **Preprocessing:** intensities scaled to [0, 1], then:
+  - Custom CNN: one channel, normalised with the training-set mean and standard deviation (computed on train only).
+  - ResNet18, pretrained (R1, R2) **and from scratch (S1)**: the grey channel is copied to 3 channels and normalised with the ImageNet mean and standard deviation. S1 uses exactly R1's input pipeline, so S1 vs R1 differs only in the initial weights. [reasoned] C1 vs S1 also differs in input normalisation; this small confound is stated in the paper.
+
+## 3. Configurations
+
+| ID | Model | Augmentation |
+|---|---|---|
+| C1 | Custom CNN, random initialisation | off |
+| C2 | Custom CNN, random initialisation | on |
+| R1 | ResNet18, ImageNet weights, fine-tuned end-to-end | off |
+| R2 | ResNet18, ImageNet weights, fine-tuned end-to-end | on |
+| S1 | ResNet18, random initialisation | off |
+
+- **Custom CNN:** the architecture is written into this protocol (as an amendment) **before any run whose validation score is used for a decision**. Constraint: last convolutional feature map at least 7×7 (D12), then global average pooling and a linear layer with one output. If development runs are used to choose between designs, at most 3 candidates are tried, each is logged with its validation loss, and the lowest validation loss wins. [reasoned] Without this cap the custom CNN could be tuned on validation while ResNet18 is not, which would bias Question 1.
+- **ResNet18:** torchvision weights `IMAGENET1K_V1` (R1, R2) or random initialisation (S1); final layer replaced by a linear layer with one output; Grad-CAM target `layer4[-1]`.
+- **Exploratory:** ResNet18 with frozen backbone (linear probe), if time allows. Its settings are fixed here, before its test results are seen: same recipe as R1, learning rate chosen the same way. Reported in a separate table.
+- **Augmentation (training set only),** applied to the [0, 1] image before normalisation: random rotation ±10°, random translation up to 5 %, random scaling 0.95–1.05, brightness/contrast jitter ±10 %. These ranges are [assumption]: modest values chosen before any run, not tuned, not taken from a paper.
+- **No horizontal flip.** [reasoned] Chest anatomy is not left–right symmetric (the heart lies mostly on the left), and laterality markers would be mirrored, so a flipped image is not a realistic X-ray.
+
+## 4. Training
+
+Adapted from Doerrich et al. [cited: entry 5, Training Pipeline]: from them we take AdamW, cosine schedule, batch size 64, 100 epochs and early stopping on validation. Our own choices, which the paper does not specify or does differently: a single-logit loss (they use two-class cross-entropy), weight decay, patience, the selection criterion and the learning-rate selection.
+
+- **Loss:** binary cross-entropy on one logit (`BCEWithLogitsLoss`), **no class weights**. [reasoned] Class weights change the probabilities the model learns to output, which would confound the calibration question; imbalance is handled in evaluation instead (balanced accuracy, validation-chosen threshold).
+- **Optimiser:** AdamW, weight decay 0.01 (the PyTorch default [cited: PyTorch documentation]), cosine schedule over 100 epochs, batch size 64.
+- **Learning rate,** chosen once per model (custom CNN, pretrained ResNet18, scratch ResNet18) from {1e-4, 3e-4, 1e-3}: one run per value, seed 100, augmentation off. Criterion: the minimum validation loss reached over epochs; ties go to the smaller rate. The chosen rate is used for both augmentation settings.
+  - Why [cited + reasoned]: Doerrich et al. used 1e-4 for ImageNet-pretrained models (paper, Training Pipeline and model list). Models trained from scratch may need a different rate; testing three values avoids handicapping them.
+  - Known limitation [reasoned]: choosing with augmentation off may slightly disadvantage C2 and R2.
+  - These 9 runs use validation only and are reported in an appendix.
+- **Model selection:** the checkpoint with the lowest validation loss; early stopping with patience 10 epochs on validation loss.
+- **Seeds:** 3 per configuration (0, 1, 2), set for Python, NumPy and PyTorch. `torch.backends.cudnn.deterministic = True`, `benchmark = False`. [cited: PyTorch reproducibility notes] Results are still not guaranteed bit-identical across GPUs or library versions; the versions used are recorded. 15 confirmatory runs.
+- **Interruptions:** checkpoints (model, optimiser, scheduler, RNG states, epoch) are saved every epoch; a resumed run continues from the last checkpoint. Resumption is logged.
+- No other hyperparameter search.
+- **Known compromise [reasoned]:** the 524 validation images serve learning-rate choice, checkpoint selection, threshold and temperature. Reusing them makes validation scores optimistic; the set is too small to split further. Stated as a limitation. The test set is unaffected.
+
+## 5. Evaluation
+
+Every metric is computed on the test set once, after all configurations are trained and every choice is frozen (D5).
+
+- **Primary metric: ROC-AUC** on test, because it does not depend on a threshold.
+  - [reasoned] If only the class proportions change between sets (the label distribution shifts but the images within each class do not), ROC-AUC, sensitivity, specificity and balanced accuracy are unchanged. Accuracy, precision, F1 and PR-AUC do change. Whether the shift here is only in class proportions is [assumption].
+  - **Ceiling:** published ResNet-18 AUC on this task is about 98 % [cited: entry 5], so differences may be smaller than the test-set uncertainty. A difference whose interval includes zero is reported as "no detectable difference", never as "equivalent". We do not set a minimum important difference: this study has no clinical basis for one.
+- **Key secondary metric:** balanced accuracy at the validation-chosen threshold.
+- **Thresholds.** Every threshold metric is reported at two thresholds, each set per run:
+  - (a) logit 0, i.e. probability 0.5;
+  - (b) the logit that maximises Youden's J (sensitivity + specificity − 1) on validation; ties go to the value closest to logit 0.
+  - Thresholds are stored as logits, so temperature scaling leaves every decision unchanged.
+  - [reasoned] Youden's J weights a missed pneumonia and a false alarm equally. Clinically they are not equal, and choosing the trade-off needs clinical input that this study does not have. Threshold (b) is a neutral reference, not an operating point for patient care.
+- **Other secondary metrics,** at both thresholds: accuracy, sensitivity, specificity, precision, F1, confusion matrix. Also PR-AUC, with the test prevalence (0.625) stated as its chance-level baseline.
+- **Cost:** parameter count; training time per epoch; inference time per image measured after 10 warm-up batches, batch size 64, median of 5 repeats, on GPU (Colab T4) and laptop CPU. [assumption] Colab timings vary between sessions; the hardware and session are recorded.
+- Metric code is tested against scikit-learn before use (D6).
+
+## 6. Calibration
+
+All on P(pneumonia), on test, for every run.
+
+- **Main calibration measure: NLL** (the training loss evaluated on test). [cited + reasoned] Guo et al. use NLL as a calibration-sensitive measure and fit temperature by it (entry 4). It needs no binning.
+- **Also reported:** Brier score; ECE with 15 equal-width bins; reliability diagram with bin counts.
+  - The 15 bins follow Guo et al. [cited: entry 4], but Guo bins the confidence of the predicted class, whereas we bin P(pneumonia). The two give different ECE values.
+  - [assumption] ECE estimates are noisy and may be biased with few samples per bin; to check in Nixon et al. (2019). ECE is therefore descriptive only.
+- **Temperature scaling:** one T per run, fitted by minimising NLL on validation. AUC and threshold decisions are unchanged (Section 5).
+- **Pre-specified estimand:** for each configuration, Δ = (metric after temperature scaling) − (metric before), for test NLL and test Brier, averaged over the 3 seeds, with a 95 % paired bootstrap interval (Section 7).
+- **Expected limit [reasoned]:** if only the class mix changes, the correct adjustment adds a constant to the logit; temperature scaling multiplies the logit, so it cannot make that adjustment. Temperature scaling may therefore help on validation more than on test. We report the result either way. We do not correct for the test prevalence, since that uses test-set information.
+
+## 7. Statistics
+
+- **Per configuration:** mean ± standard deviation over the 3 seeds for every metric.
+- **Bootstrap:** 2,000 resamples of the test images, stratified by class (prevalence stays 0.625), fixed seed, 95 % percentile intervals. Per run, and for the comparisons below.
+- **Comparisons,** two-sided, all on test ROC-AUC:
+  - **Primary:** C1 vs R1 (custom CNN vs pretrained ResNet18, no augmentation).
+  - **Secondary:** C2 vs R2; C1 vs C2; R1 vs R2; S1 vs R1 (pretraining); C1 vs S1 (architecture, both from scratch). Interpreted with the number of comparisons in mind; reported with both 95 % and Bonferroni-adjusted 99.17 % (6 comparisons) intervals.
+- **Estimand:** the difference in mean test ROC-AUC over the 3 seeds (the quantity in the results table). In each resample, the same test images are used for both configurations and every run's AUC is recomputed.
+- **What the interval does and does not cover [reasoned]:** it reflects uncertainty from the finite test set, with the trained models held fixed. It does not cover variation from retraining with other seeds. So we also report the three per-seed differences (same seed index).
+- **Reading rule:** a difference is called "detectable" only if the 95 % interval excludes zero **and** all three per-seed differences have the same sign. [reasoned] The sign condition is a heuristic safeguard, not a test: with no true difference, three signs agree by chance 25 % of the time (2 × 0.5³).
+- **Calibration** (Section 6) and **balanced accuracy** use the same bootstrap and reading rule, and are secondary.
+
+## 8. Explainability
+
+- Grad-CAM [cited: entry 3] on the seed-0 model of each configuration, on test images, after all metrics are computed.
+- Pneumonia maps use the logit z; normal maps use −z. Maps are upsampled bilinearly to 224×224 [cited: entry 3].
+- **Image selection:** 8 test images per cell (TP, TN, FP, FN) per model, drawn at random with a fixed seed, using threshold (b). If a cell has fewer than 8 images, all are shown. No hand-picking.
+- **Sanity check:** maps are recomputed after randomising the model's weights [cited: Adebayo et al., 2018; method to confirm when read]. Similarity between original and randomised maps: Spearman rank correlation per image, summarised by median and range. Reported descriptively; high similarity means the maps say little about what the model learned.
+- **Whole-test-set summary:** mean map per predicted class; and the share of map mass in the outer 10 % border, with each map normalised to sum to 1. A uniform map would put 36 % in that border (1 − 0.8²), so that is the reference value. [reasoned] A 7×7 map upsampled to 224 is coarse, so this measure is rough.
+- **Reading the maps:** we note recurring attention to non-anatomical features (text markers, image borders, devices). We do not claim that maps locate lesions or show clinical reasoning; there are no lesion annotations to check against.
+
+## 9. What will be reported regardless of outcome
+
+All configurations, all seeds, the learning-rate runs and any custom-CNN candidates; all pre-specified metrics, including bad results; every amendment and deviation.
+
+## 10. Amendments and deviations
+
+*None yet.*
+
+---
+
+## Choices settled on 2026-12-19
+
+1. Primary metric: ROC-AUC.
+2. No class weights in the loss.
+3. S1 and the learning-rate selection are included.
+4. Seeds: 3. May rise to 5 by amendment if Phase 1 timing on Colab allows, before any confirmatory run.
+5. Augmentation ranges as in Section 3.
+
+Still to add by amendment before the confirmatory runs: the custom CNN architecture (Section 3).

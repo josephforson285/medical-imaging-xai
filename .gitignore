@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+
+# Papers (copyrighted PDFs stay local)
+papers/*.pdf
+
+# Data and model artefacts
+data/
+*.npz
+checkpoints/
+*.pt
+*.pth
+
+# Secrets
+.env
