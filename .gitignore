@@ -16,3 +16,6 @@ checkpoints/
 
 # Secrets
 .env
+kaggle.json
+access_token
+credentials.json

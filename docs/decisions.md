@@ -69,6 +69,7 @@ Each entry has an ID, a date, a status (**proposed**, **accepted**, **superseded
 - **Fallback:** Colab in the browser, then Kaggle.
 - **Test result** (`notebooks/00_colab_check.ipynb`): Tesla T4 (15 GB), Python 3.13, torch 2.11 + CUDA; Drive mount and write work; outputs save to the local notebook. Still untested: behaviour on disconnect.
 - **Version gap:** local torch 2.16 / Python 3.14 vs Colab torch 2.11 / Python 3.13. Code must run on both; no features newer than torch 2.11.
+- **Correction (2026-12-20):** the local `.venv` runs Python 3.13.18, not 3.14 (`.venv/pyvenv.cfg`, created 2026-12-19). Torch 2.16 locally is unchanged.
 
 ## D12. Findings from Grad-CAM and Guo et al. (feeds D3)
 - **Date:** 2026-12-19 · **Status:** proposed
@@ -97,6 +98,15 @@ Each entry has an ID, a date, a status (**proposed**, **accepted**, **superseded
 - **Decision:** exact duplicates by SHA-256; near-duplicates by zero-mean normalised cross-correlation at 64×64, ρ ≥ 0.98, with a threshold sweep (Vangala et al., arXiv:2610.00421, preprint). Replaces perceptual hashing; details in `docs/protocol.md`, Section 10, A1.
 - **Why:** on the Kermany chest X-rays a common perceptual-hash setting flagged 93 % of the test split, where pixel-level checks found none (same paper, Sec. II-A, Appendix C).
 - **Result** (`results/data_checks/duplicates.json`): no test image duplicates a train or validation image; 8 validation images are exact copies of training images (validation slightly optimistic, stated as a limitation); 18 exact pairs within train and 3 within test (those 3 test X-rays count twice). Patient-level overlap cannot be checked (no patient IDs).
+
+## D16. Kaggle jobs as the main GPU (supersedes the GPU part of D11)
+- **Date:** 2026-12-20 · **Status:** accepted (Joseph, 2026-12-20)
+- **Decision:** GPU runs are Kaggle jobs, started from the laptop with the Kaggle CLI (`kaggle kernels push`, `status`, `output`). Colab (D11) becomes the fallback.
+- **Why:** Colab through VS Code needs Joseph to run each cell; Kaggle jobs can be started, watched and collected from the terminal, so runs and their checks can be automated and repeated [cited: Kaggle CLI docs, https://github.com/Kaggle/kaggle-api/tree/main/docs, kernels.md].
+- **Setup:** CLI 2.2.5 via `uv tool install kaggle --with six` (the package omits its `six` dependency); login by `kaggle auth login`, credentials in `~/.kaggle/`, outside the repo. Data: private Kaggle dataset `josephforson/pneumoniamnist-medmnist-plus`, unmodified copies of the two Zenodo files, with attribution as CC BY 4.0 §3(a)(1) requires. No internet in jobs.
+- **Test result** (`kaggle/00_check/`, output `results/env_checks/kaggle_check.json`, 2026-12-20): 2 × Tesla T4 (15.6 GB each); Python 3.13.16, torch 2.11.0 + CUDA 13.0; MD5 of both files matches Zenodo; split and class counts match `results/data_checks/split_counts.json` (0 mismatches).
+- **Unknown, not yet checked:** weekly GPU quota and maximum run length (Kaggle's docs pages could not be read from the terminal). Training must checkpoint and resume regardless (D11).
+- **Versions:** Kaggle and Colab both run torch 2.11; the rule "no features newer than torch 2.11" stands.
 
 ---
 

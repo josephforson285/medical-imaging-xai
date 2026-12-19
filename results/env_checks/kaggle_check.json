@@ -1,0 +1,101 @@
+{
+  "started": "2026-12-19T22:37:03+0000",
+  "cwd": "/kaggle/working",
+  "python": "3.13.16",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "torch": "2.11.0+cu130",
+  "cuda_available": true,
+  "cuda_version": "13.0",
+  "gpu_count": 2,
+  "gpus": [
+    {
+      "name": "Tesla T4",
+      "memory_gb": 15.64
+    },
+    {
+      "name": "Tesla T4",
+      "memory_gb": 15.64
+    }
+  ],
+  "nvidia_smi": "Sat Dec 19 22:37:03 2026       \n+-----------------------------------------------------------------------------------------+\n| NVIDIA-SMI 580.178.04             Driver Version: 580.178.04     CUDA Version: 13.0     |\n+-----------------------------------------+------------------------+----------------------+\n| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |\n| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |\n|                                         |                        |               MIG M. |\n|=========================================+========================+======================|\n|   0  Tesla T4                       Off |   00000000:00:04.0 Off |                    0 |\n| N/A   47C    P8             10W /   70W |       3MiB /  15360MiB |      0%      Default |\n|                                         |                        |                  N/A |\n+-----------------------------------------+------------------------+----------------------+\n|   1  Tesla T4                       Off |   00000000:00:05.0 Off |                    0 |\n| N/A   47C    P8             10W /   70W |       3MiB /  15360MiB |      0%      Default |\n|                                         |                        |                  N/A |\n+-----------------------------------------+------------------------+----------------------+\n\n+-----------------------------------------------------------------------------------------+\n| Processes:                                                                              |\n|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |\n|        ID   ID                                                               Usage      |\n|=========================================================================================|\n|  No running processes found                                                             |\n+-----------------------------------------------------------------------------------------+\n",
+  "matmul_mean": 0.012537715956568718,
+  "npz_files": [
+    "/kaggle/input/datasets/josephforson/pneumoniamnist-medmnist-plus/pneumoniamnist.npz",
+    "/kaggle/input/datasets/josephforson/pneumoniamnist-medmnist-plus/pneumoniamnist_224.npz"
+  ],
+  "data": {
+    "pneumoniamnist.npz": {
+      "bytes": 4170669,
+      "md5": "28209eda62fecd6e6a2d98b1501bb15f",
+      "splits": {
+        "train": {
+          "n": 4708,
+          "image_shape": [
+            28,
+            28
+          ],
+          "dtype": "uint8",
+          "normal": 1214,
+          "pneumonia": 3494
+        },
+        "val": {
+          "n": 524,
+          "image_shape": [
+            28,
+            28
+          ],
+          "dtype": "uint8",
+          "normal": 135,
+          "pneumonia": 389
+        },
+        "test": {
+          "n": 624,
+          "image_shape": [
+            28,
+            28
+          ],
+          "dtype": "uint8",
+          "normal": 234,
+          "pneumonia": 390
+        }
+      }
+    },
+    "pneumoniamnist_224.npz": {
+      "bytes": 214384716,
+      "md5": "d6a3c71de1b945ea11211b03746c1fe1",
+      "splits": {
+        "train": {
+          "n": 4708,
+          "image_shape": [
+            224,
+            224
+          ],
+          "dtype": "uint8",
+          "normal": 1214,
+          "pneumonia": 3494
+        },
+        "val": {
+          "n": 524,
+          "image_shape": [
+            224,
+            224
+          ],
+          "dtype": "uint8",
+          "normal": 135,
+          "pneumonia": 389
+        },
+        "test": {
+          "n": 624,
+          "image_shape": [
+            224,
+            224
+          ],
+          "dtype": "uint8",
+          "normal": 234,
+          "pneumonia": 390
+        }
+      }
+    }
+  },
+  "finished": "2026-12-19T22:37:09+0000"
+}

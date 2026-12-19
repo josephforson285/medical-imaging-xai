@@ -1,0 +1,15 @@
+{
+  "id": "josephforson/medical-imaging-xai-00-check",
+  "title": "medical-imaging-xai 00 check",
+  "code_file": "kaggle_check.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": "true",
+  "enable_gpu": "true",
+  "enable_internet": "false",
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": ["josephforson/pneumoniamnist-medmnist-plus"],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}
