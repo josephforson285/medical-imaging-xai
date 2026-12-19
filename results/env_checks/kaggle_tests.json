@@ -1,0 +1,31 @@
+{
+  "started": "2026-12-19T23:20:33+0000",
+  "python": "3.13.16",
+  "torch": "2.11.0+cu130",
+  "torchvision": "0.26.0+cu130",
+  "cuda_available": true,
+  "pytest": "8.4.2",
+  "input_listing": [
+    "/kaggle/input/",
+    "/kaggle/input/datasets",
+    "/kaggle/input/datasets/josephforson",
+    "/kaggle/input/datasets/josephforson/medical-imaging-xai-code",
+    "/kaggle/input/datasets/josephforson/medical-imaging-xai-code/pytest.ini",
+    "/kaggle/input/datasets/josephforson/medical-imaging-xai-code/results",
+    "/kaggle/input/datasets/josephforson/medical-imaging-xai-code/results/data_checks",
+    "/kaggle/input/datasets/josephforson/medical-imaging-xai-code/results/data_checks/split_counts.json",
+    "/kaggle/input/datasets/josephforson/medical-imaging-xai-code/src",
+    "/kaggle/input/datasets/josephforson/medical-imaging-xai-code/src/__init__.py",
+    "/kaggle/input/datasets/josephforson/medical-imaging-xai-code/src/data.py",
+    "/kaggle/input/datasets/josephforson/medical-imaging-xai-code/tests",
+    "/kaggle/input/datasets/josephforson/medical-imaging-xai-code/tests/test_data.py",
+    "/kaggle/input/datasets/josephforson/pneumoniamnist-medmnist-plus",
+    "/kaggle/input/datasets/josephforson/pneumoniamnist-medmnist-plus/pneumoniamnist.npz",
+    "/kaggle/input/datasets/josephforson/pneumoniamnist-medmnist-plus/pneumoniamnist_224.npz"
+  ],
+  "bundle": "/kaggle/input/datasets/josephforson/medical-imaging-xai-code",
+  "commit": "medical-imaging-xai-code",
+  "pytest_exit_code": 0,
+  "pytest_last_line": "======================= 41 passed, 2 warnings in 27.39s ========================",
+  "finished": "2026-12-19T23:21:31+0000"
+}

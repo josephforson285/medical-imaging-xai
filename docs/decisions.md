@@ -107,6 +107,7 @@ Each entry has an ID, a date, a status (**proposed**, **accepted**, **superseded
 - **Test result** (`kaggle/00_check/`, output `results/env_checks/kaggle_check.json`, 2026-12-20): 2 × Tesla T4 (15.6 GB each); Python 3.13.16, torch 2.11.0 + CUDA 13.0; MD5 of both files matches Zenodo; split and class counts match `results/data_checks/split_counts.json` (0 mismatches).
 - **Unknown, not yet checked:** weekly GPU quota and maximum run length (Kaggle's docs pages could not be read from the terminal). Training must checkpoint and resume regardless (D11).
 - **Versions:** Kaggle and Colab both run torch 2.11; the rule "no features newer than torch 2.11" stands.
+- **Follow-up, test suite on Kaggle (2026-12-20):** all 41 tests of the data module (commit bd2bf48) pass on Kaggle: Python 3.13.16, torch 2.11.0, torchvision 0.26.0, pytest 8.4.2 (job `kaggle/01_tests/`, output `results/env_checks/kaggle_tests.json` and `kaggle_test_output.txt`). The code on Kaggle was checked file by file against bd2bf48. Code reaches jobs as a private dataset `josephforson/medical-imaging-xai-code` (licence "other": all rights reserved until the repo licence is chosen). Kaggle unpacks uploaded `.tar.gz` archives, so bundles carry a `COMMIT` file. Only warning: Python's `fork()` DeprecationWarning in the two tests with DataLoader workers, as locally.
 
 ---
 

@@ -1,0 +1,103 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.16, pytest-8.4.2, pluggy-1.7.0 -- /usr/bin/python3
+rootdir: /tmp/repo
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.15.1, langsmith-0.14.12, platformdirs-4.13.5, typeguard-4.6.0
+collecting ... collected 41 items
+
+tests/test_data.py::test_scaling_endpoints_and_dtype PASSED              [  2%]
+tests/test_data.py::test_scaling_rejects_non_uint8 PASSED                [  4%]
+tests/test_data.py::test_unknown_split_rejected PASSED                   [  7%]
+tests/test_data.py::test_counts_match_reference[train-28] PASSED         [  9%]
+tests/test_data.py::test_counts_match_reference[train-224] PASSED        [ 12%]
+tests/test_data.py::test_counts_match_reference[val-28] PASSED           [ 14%]
+tests/test_data.py::test_counts_match_reference[val-224] PASSED          [ 17%]
+tests/test_data.py::test_counts_match_reference[test-28] PASSED          [ 19%]
+tests/test_data.py::test_counts_match_reference[test-224] PASSED         [ 21%]
+tests/test_data.py::test_items_are_scaled_copies_of_raw_pixels[28] PASSED [ 24%]
+tests/test_data.py::test_items_are_scaled_copies_of_raw_pixels[224] PASSED [ 26%]
+tests/test_data.py::test_dataset_keeps_uint8_in_memory PASSED            [ 29%]
+tests/test_data.py::test_train_stats_match_histogram_reference[28] PASSED [ 31%]
+tests/test_data.py::test_train_stats_match_histogram_reference[224] PASSED [ 34%]
+tests/test_data.py::test_train_stats_match_torch_reference PASSED        [ 36%]
+tests/test_data.py::test_train_stats_read_train_split_only PASSED        [ 39%]
+tests/test_data.py::test_train_stats_differ_from_all_splits PASSED       [ 41%]
+tests/test_data.py::test_normalised_train_set_has_mean_0_std_1 PASSED    [ 43%]
+tests/test_data.py::test_val_uses_training_statistics PASSED             [ 46%]
+tests/test_data.py::test_imagenet_matches_torchvision_normalize PASSED   [ 48%]
+tests/test_data.py::test_imagenet_channels_differ_only_by_their_statistics PASSED [ 51%]
+tests/test_data.py::test_imagenet_rejects_three_channel_input PASSED     [ 53%]
+tests/test_data.py::test_imagenet_constants_match_torchvision_weights PASSED [ 56%]
+tests/test_data.py::test_augmentation_settings_match_protocol PASSED     [ 58%]
+tests/test_data.py::test_no_flip_in_augmentation PASSED                  [ 60%]
+tests/test_data.py::test_fill_value_is_used PASSED                       [ 63%]
+tests/test_data.py::test_fill_edge_is_exact_blend PASSED                 [ 65%]
+tests/test_data.py::test_augmented_values_stay_in_unit_range PASSED      [ 68%]
+tests/test_data.py::test_augmentation_refused_outside_train PASSED       [ 70%]
+tests/test_data.py::test_build_datasets[custom-1] PASSED                 [ 73%]
+tests/test_data.py::test_build_datasets[resnet-3] PASSED                 [ 75%]
+tests/test_data.py::test_unknown_model_rejected PASSED                   [ 78%]
+tests/test_data.py::test_loader_reproducible_without_workers PASSED      [ 80%]
+tests/test_data.py::test_loader_reproducible_with_workers PASSED         [ 82%]
+tests/test_data.py::test_unshuffled_val_loader_keeps_file_order PASSED   [ 85%]
+tests/test_data.py::test_fill_on_fixed_shift_matches_slicing PASSED      [ 87%]
+tests/test_data.py::test_colour_jitter_effect_on_constant_image PASSED   [ 90%]
+tests/test_data.py::test_epochs_differ_but_repeat_for_a_seed[0] PASSED   [ 92%]
+tests/test_data.py::test_epochs_differ_but_repeat_for_a_seed[2] PASSED   [ 95%]
+tests/test_data.py::test_build_datasets_224[custom-1] PASSED             [ 97%]
+tests/test_data.py::test_build_datasets_224[resnet-3] PASSED             [100%]
+
+=============================== warnings summary ===============================
+tests/test_data.py::test_loader_reproducible_with_workers
+tests/test_data.py::test_epochs_differ_but_repeat_for_a_seed[2]
+  /usr/lib/python3.13/multiprocessing/popen_fork.py:73: DeprecationWarning: This process (pid=20) is multi-threaded, use of fork() may lead to deadlocks in the child.
+    self.pid = os.fork()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_data.py::test_scaling_endpoints_and_dtype
+PASSED tests/test_data.py::test_scaling_rejects_non_uint8
+PASSED tests/test_data.py::test_unknown_split_rejected
+PASSED tests/test_data.py::test_counts_match_reference[train-28]
+PASSED tests/test_data.py::test_counts_match_reference[train-224]
+PASSED tests/test_data.py::test_counts_match_reference[val-28]
+PASSED tests/test_data.py::test_counts_match_reference[val-224]
+PASSED tests/test_data.py::test_counts_match_reference[test-28]
+PASSED tests/test_data.py::test_counts_match_reference[test-224]
+PASSED tests/test_data.py::test_items_are_scaled_copies_of_raw_pixels[28]
+PASSED tests/test_data.py::test_items_are_scaled_copies_of_raw_pixels[224]
+PASSED tests/test_data.py::test_dataset_keeps_uint8_in_memory
+PASSED tests/test_data.py::test_train_stats_match_histogram_reference[28]
+PASSED tests/test_data.py::test_train_stats_match_histogram_reference[224]
+PASSED tests/test_data.py::test_train_stats_match_torch_reference
+PASSED tests/test_data.py::test_train_stats_read_train_split_only
+PASSED tests/test_data.py::test_train_stats_differ_from_all_splits
+PASSED tests/test_data.py::test_normalised_train_set_has_mean_0_std_1
+PASSED tests/test_data.py::test_val_uses_training_statistics
+PASSED tests/test_data.py::test_imagenet_matches_torchvision_normalize
+PASSED tests/test_data.py::test_imagenet_channels_differ_only_by_their_statistics
+PASSED tests/test_data.py::test_imagenet_rejects_three_channel_input
+PASSED tests/test_data.py::test_imagenet_constants_match_torchvision_weights
+PASSED tests/test_data.py::test_augmentation_settings_match_protocol
+PASSED tests/test_data.py::test_no_flip_in_augmentation
+PASSED tests/test_data.py::test_fill_value_is_used
+PASSED tests/test_data.py::test_fill_edge_is_exact_blend
+PASSED tests/test_data.py::test_augmented_values_stay_in_unit_range
+PASSED tests/test_data.py::test_augmentation_refused_outside_train
+PASSED tests/test_data.py::test_build_datasets[custom-1]
+PASSED tests/test_data.py::test_build_datasets[resnet-3]
+PASSED tests/test_data.py::test_unknown_model_rejected
+PASSED tests/test_data.py::test_loader_reproducible_without_workers
+PASSED tests/test_data.py::test_loader_reproducible_with_workers
+PASSED tests/test_data.py::test_unshuffled_val_loader_keeps_file_order
+PASSED tests/test_data.py::test_fill_on_fixed_shift_matches_slicing
+PASSED tests/test_data.py::test_colour_jitter_effect_on_constant_image
+PASSED tests/test_data.py::test_epochs_differ_but_repeat_for_a_seed[0]
+PASSED tests/test_data.py::test_epochs_differ_but_repeat_for_a_seed[2]
+PASSED tests/test_data.py::test_build_datasets_224[custom-1]
+PASSED tests/test_data.py::test_build_datasets_224[resnet-3]
+======================= 41 passed, 2 warnings in 27.39s ========================
+
+--- stderr ---
