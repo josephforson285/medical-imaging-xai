@@ -109,6 +109,22 @@ Each entry has an ID, a date, a status (**proposed**, **accepted**, **superseded
 - **Versions:** Kaggle and Colab both run torch 2.11; the rule "no features newer than torch 2.11" stands.
 - **Follow-up, test suite on Kaggle (2026-12-20):** all 41 tests of the data module (commit bd2bf48) pass on Kaggle: Python 3.13.16, torch 2.11.0, torchvision 0.26.0, pytest 8.4.2 (job `kaggle/01_tests/`, output `results/env_checks/kaggle_tests.json` and `kaggle_test_output.txt`). The code on Kaggle was checked file by file against bd2bf48. Code reaches jobs as a private dataset `josephforson/medical-imaging-xai-code` (licence "other": all rights reserved until the repo licence is chosen). Kaggle unpacks uploaded `.tar.gz` archives, so bundles carry a `COMMIT` file. Only warning: Python's `fork()` DeprecationWarning in the two tests with DataLoader workers, as locally.
 
+## D17. Training setup on Kaggle, from the Phase 1 timing run
+- **Date:** 2026-12-20 · **Status:** accepted (Joseph, 2026-12-20)
+- **Timing run** (development, not a result; `kaggle/02_timing/`, output `results/env_checks/kaggle_timing.json`, code commit 2329379): ResNet18 at 224, random weights, batch 64, augmentation on, deterministic cuDNN, one Tesla T4, 4 CPUs. GPU compute alone 0.188 s/step (13.9 s per 74-step epoch). Training epoch 15.0 / 15.1 s with 0 loader workers, 15.8 / 16.2 s with 2, 17.1 / 18.1 s with 4; validation pass 0.6–0.9 s; peak GPU memory 1.7 GB. One run, 2 epochs per setting: differences of about 1 s may be noise.
+- **Reading [reasoned]:** training is limited by the GPU. Data loading alone takes 9.3 s per epoch without workers, but CUDA runs asynchronously, so loading the next batch overlaps with GPU work (15 s measured, not 9.3 + 13.9). Extra workers did not help here.
+- **Decision:**
+  - `num_workers = 0` for training: fastest in this run, and it avoids the `fork()` DeprecationWarning (multi-threaded parent) seen with workers.
+  - One GPU per run.
+  - Mixed precision is not used: the protocol does not include it, and it changes numerics; adding it would need an amendment.
+- **Budget, ResNet18 only (upper bound, 100 epochs without early stopping, 15.7 s per epoch with validation):** 26 min per run. 6 learning-rate runs plus R1, R2, S1 × seeds: 15 runs ≈ 6.5 h with 3 seeds, 21 runs ≈ 9.1 h with 5 seeds. Early stopping will shorten this.
+- **Still needed:**
+  - custom CNN timing, after its architecture amendment (not assumed cheaper);
+  - the weekly Kaggle GPU quota (unknown);
+  - ImageNet weights for R1/R2 without internet (private dataset, or internet for those jobs).
+
+  The 3-vs-5-seed decision waits for these.
+
 ---
 
 ## Open questions
