@@ -11,11 +11,12 @@ PDFs live in this folder and are not committed. Each entry gives: citation, what
 
 **Key facts for PneumoniaMNIST**
 - Source: Kermany et al. (2018); 5,856 paediatric chest X-rays; binary task (pneumonia vs normal).
-- Splits 4,708 / 524 / 624. The source training set was split 9:1 into train/val; the **source test set is the MedMNIST test set**.
+- Splits 4,708 / 524 / 624. The source training set was split 9:1 into train/val; the paper says the "source validation set" became the test set (PneumoniaMNIST dataset description).
 - Images centre-cropped to the short edge, then resized (bicubic) to 28×28.
 - Baselines (mean of ≥3 runs, test set, AUC / ACC): ResNet-18 (28) 0.944 / 0.854; ResNet-18 (224) 0.956 / 0.864; ResNet-50 (224) 0.962 / 0.884; Google AutoML Vision 0.991 / 0.946.
 - Baseline recipe: grey channel copied to 3 channels, cross-entropy, Adam lr 1e-3, batch 128, 100 epochs, lr ×0.1 at epochs 50 and 75, model selection on validation.
 - Metrics: AUC and ACC only. The authors state the data are **not for clinical use**.
+- **Terminology (corrected 2026-12-19; an earlier version of this note said "source test set"):** the paper and the `medmnist` package both call it the source *validation* set. Its counts (390 pneumonia / 234 normal) equal the set Kermany et al. tested on (entry 2, p. 1127), so it is the same set under a different name. We call it the test set.
 
 **What it means for us**
 - The "224" results here are **28×28 images upsampled**, not real 224 images. Our 224 setting comes from **MedMNIST+**, a later release; we need that paper (Doerrich et al., 2024, *Rethinking model prototyping through the MedMNIST+ dataset collection*, arXiv 2404.15786; link to verify).
@@ -32,7 +33,7 @@ PDFs live in this folder and are not committed. Each entry gives: citation, what
 
 **Key facts for the chest X-rays**
 - Anterior-posterior X-rays of children aged **1–5**, **one hospital** (Guangzhou Women and Children's Medical Center), routine care, retrospective.
-- Training 5,232 images: **3,883 pneumonia** (2,538 bacterial, 1,345 viral) and **1,349 normal**, i.e. about **74 % pneumonia**. Test 624 images: 390 pneumonia, 234 normal (62.5 %).
+- Training 5,232 images: **3,883 pneumonia** (2,538 bacterial, 1,345 viral) and **1,349 normal**, i.e. about **74 % pneumonia**. Test 624 images: 390 pneumonia, 234 normal (62.5 %). *(p. 1127; checked against the PDF, and our data match: `scripts/check_splits.py`, 2026-12-19.)*
 - Quality control removed unreadable scans. Labels by two physicians; the evaluation set also checked by a third.
 - Results, pneumonia vs normal: accuracy 92.8 %, sensitivity 93.2 %, specificity 90.1 %, AUC 96.8 %.
 - Interpretability via **occlusion maps** (OCT only), checked by human experts.
@@ -115,7 +116,7 @@ PDFs live in this folder and are not committed. Each entry gives: citation, what
 - AdamW, lr 1e-4, cosine schedule, batch 64, up to 100 epochs, **early stopping on validation**. Three seeds; mean ± sd of ACC (threshold 0.5) and AUC.
 - **Smaller images are zero-padded to 224**, not resized (following Hashemi, 2019). So their "28" setting is a small image in a black frame. MedMNIST v2 upsampled instead (entry 1).
 - No data augmentation is mentioned.
-- Official MedMNIST+ splits; PneumoniaMNIST 4,708 / 524 / 624. Class balance (Shannon equitability) is 0.82 in train and val but 0.95 in test (Table 1). This confirms the shift we noted in entry 2.
+- Official MedMNIST+ splits; PneumoniaMNIST 4,708 / 524 / 624. Class balance (Shannon equitability, Eq. 3: −Σ pᵢ ln pᵢ / ln S) is 0.82 in train and val but 0.95 in test (Table 1, p. 4; checked against the PDF, and our data give 0.823 / 0.823 / 0.954). This confirms the shift we noted in entry 2.
 
 **Main findings**
 - Accuracy rises with resolution up to 128, then levels off; 128 → 224 rarely helps (Fig. 3).

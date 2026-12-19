@@ -92,6 +92,12 @@ Each entry has an ID, a date, a status (**proposed**, **accepted**, **superseded
 - **Changes:** amendments before test results, deviations after; both logged in the protocol's Section 10.
 - **Pending:** git commit to freeze it; custom CNN architecture added by amendment in Phase 2.
 
+## D15. Duplicate check by correlation (protocol amendment A1)
+- **Date:** 2026-12-19 · **Status:** accepted
+- **Decision:** exact duplicates by SHA-256; near-duplicates by zero-mean normalised cross-correlation at 64×64, ρ ≥ 0.98, with a threshold sweep (Vangala et al., arXiv:2610.00421, preprint). Replaces perceptual hashing; details in `docs/protocol.md`, Section 10, A1.
+- **Why:** on the Kermany chest X-rays a common perceptual-hash setting flagged 93 % of the test split, where pixel-level checks found none (same paper, Sec. II-A, Appendix C).
+- **Result** (`results/data_checks/duplicates.json`): no test image duplicates a train or validation image; 8 validation images are exact copies of training images (validation slightly optimistic, stated as a limitation); 18 exact pairs within train and 3 within test (those 3 test X-rays count twice). Patient-level overlap cannot be checked (no patient IDs).
+
 ---
 
 ## Open questions
