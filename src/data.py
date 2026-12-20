@@ -171,23 +171,25 @@ class PneumoniaDataset(Dataset):
 MODELS = ("custom", "resnet")
 
 
-def build_datasets(path, model, augment):
-    """Train / val / test datasets for one configuration (protocol Section 3).
+def build_datasets(path, model, augment, splits=SPLITS):
+    """Datasets for one configuration (protocol Section 3), keyed by split.
 
     model: "custom" (one channel, training mean/std) or "resnet" (3 channels,
     ImageNet mean/std; used by R1, R2 and S1). augment: True for C2 and R2.
-    Statistics and fill come from the training split only.
+    Statistics and fill come from the training split only. splits: which
+    splits to read; training passes ("train", "val"), so the test images are
+    not even read into memory.
     """
     if model not in MODELS:
         raise ValueError(f"model must be one of {MODELS}, got {model!r}")
+    if not splits or any(s not in SPLITS for s in splits):
+        raise ValueError(f"splits must be a non-empty subset of {SPLITS}, got {splits!r}")
     mean, std = train_mean_std(path)
     norm = NormaliseSingle(mean, std) if model == "custom" else ToImageNet()
     aug = augmentation(fill=mean) if augment else None
-    return {
-        "train": PneumoniaDataset(path, "train", augment=aug, transform=norm),
-        "val": PneumoniaDataset(path, "val", transform=norm),
-        "test": PneumoniaDataset(path, "test", transform=norm),
-    }
+    return {s: PneumoniaDataset(path, s, augment=aug if s == "train" else None,
+                                transform=norm)
+            for s in splits}
 
 
 def make_loader(dataset, batch_size, shuffle, seed, num_workers=0):

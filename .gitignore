@@ -19,3 +19,7 @@ checkpoints/
 kaggle.json
 access_token
 credentials.json
+
+# Training runs and temporary files from atomic writes
+runs/
+*.tmp

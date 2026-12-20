@@ -282,6 +282,22 @@ def test_unknown_model_rejected():
         build_datasets(need(28), "resnet18", augment=False)
 
 
+def test_build_datasets_selected_splits_only(monkeypatch):
+    # Training asks for train and val only: the test split must not be read.
+    path = need(28)
+    read = []
+    original = data_module.load_split
+    monkeypatch.setattr(data_module, "load_split",
+                        lambda p, split: read.append(split) or original(p, split))
+    ds = build_datasets(path, "custom", augment=True, splits=("train", "val"))
+    assert set(ds) == {"train", "val"}
+    assert "test" not in read
+    assert ds["train"].augment is not None and ds["val"].augment is None
+    for bad in ((), ("validation",)):
+        with pytest.raises(ValueError):
+            build_datasets(path, "custom", augment=False, splits=bad)
+
+
 def first_batches(loader, n=2):
     it = iter(loader)
     return [next(it) for _ in range(n)]
