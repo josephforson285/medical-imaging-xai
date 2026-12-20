@@ -1,0 +1,176 @@
+{
+  "started": "2026-12-20T00:54:42+0000",
+  "kaggle": true,
+  "python": "3.13.16",
+  "torch": "2.11.0+cu130",
+  "torchvision": "0.26.0+cu130",
+  "cuda": "13.0",
+  "cudnn": 92700,
+  "gpu": "Tesla T4",
+  "driver": "580.178.04\n580.178.04",
+  "commit": "8a9464a",
+  "settings": {
+    "steps": 150,
+    "batch_size": 64,
+    "lr": 0.0001,
+    "weight_decay": 0.01,
+    "num_workers": 0,
+    "augment": true,
+    "seed": 0
+  },
+  "pytest_exit_code": 0,
+  "pytest_last_line": "================== 74 passed, 2 skipped, 2 warnings in 44.93s ==================",
+  "main": {
+    "custom": {
+      "runs": [
+        {
+          "model": "custom",
+          "pooling": "a4",
+          "strict": true,
+          "steps": 150,
+          "cublas_workspace_config": null,
+          "ok": true,
+          "final_loss": 0.0979062169790268,
+          "tag": "main_custom_1",
+          "seconds": 55.2
+        },
+        {
+          "model": "custom",
+          "pooling": "a4",
+          "strict": true,
+          "steps": 150,
+          "cublas_workspace_config": null,
+          "ok": true,
+          "final_loss": 0.0979062169790268,
+          "tag": "main_custom_2",
+          "seconds": 53.7
+        }
+      ],
+      "comparison": {
+        "tensors": 74,
+        "tensors_differing": 0,
+        "first_differing": [],
+        "max_abs_diff": 0.0,
+        "losses_identical": true,
+        "bit_identical": true
+      }
+    },
+    "resnet": {
+      "runs": [
+        {
+          "model": "resnet",
+          "pooling": "a4",
+          "strict": true,
+          "steps": 150,
+          "cublas_workspace_config": null,
+          "ok": true,
+          "final_loss": 0.06368469446897507,
+          "tag": "main_resnet_1",
+          "seconds": 60.5
+        },
+        {
+          "model": "resnet",
+          "pooling": "a4",
+          "strict": true,
+          "steps": 150,
+          "cublas_workspace_config": null,
+          "ok": true,
+          "final_loss": 0.06368469446897507,
+          "tag": "main_resnet_2",
+          "seconds": 60.1
+        }
+      ],
+      "comparison": {
+        "tensors": 122,
+        "tensors_differing": 0,
+        "first_differing": [],
+        "max_abs_diff": 0.0,
+        "losses_identical": true,
+        "bit_identical": true
+      }
+    }
+  },
+  "negative_control": {
+    "model": "custom",
+    "pooling": "adaptive",
+    "strict": true,
+    "steps": 150,
+    "cublas_workspace_config": null,
+    "ok": true,
+    "final_loss": 0.0979062169790268,
+    "tag": "negative",
+    "seconds": 54.6,
+    "error_names_adaptive_avg_pool2d": false
+  },
+  "baseline": {
+    "custom": {
+      "runs": [
+        {
+          "model": "custom",
+          "pooling": "adaptive",
+          "strict": false,
+          "steps": 150,
+          "cublas_workspace_config": null,
+          "ok": true,
+          "final_loss": 0.0979062169790268,
+          "tag": "base_custom_1",
+          "seconds": 54.1
+        },
+        {
+          "model": "custom",
+          "pooling": "adaptive",
+          "strict": false,
+          "steps": 150,
+          "cublas_workspace_config": null,
+          "ok": true,
+          "final_loss": 0.0979062169790268,
+          "tag": "base_custom_2",
+          "seconds": 53.7
+        }
+      ],
+      "comparison": {
+        "tensors": 74,
+        "tensors_differing": 0,
+        "first_differing": [],
+        "max_abs_diff": 0.0,
+        "losses_identical": true,
+        "bit_identical": true
+      }
+    },
+    "resnet": {
+      "runs": [
+        {
+          "model": "resnet",
+          "pooling": "adaptive",
+          "strict": false,
+          "steps": 150,
+          "cublas_workspace_config": null,
+          "ok": true,
+          "final_loss": 0.06368469446897507,
+          "tag": "base_resnet_1",
+          "seconds": 58.7
+        },
+        {
+          "model": "resnet",
+          "pooling": "adaptive",
+          "strict": false,
+          "steps": 150,
+          "cublas_workspace_config": null,
+          "ok": true,
+          "final_loss": 0.06368469446897507,
+          "tag": "base_resnet_2",
+          "seconds": 59.2
+        }
+      ],
+      "comparison": {
+        "tensors": 122,
+        "tensors_differing": 0,
+        "first_differing": [],
+        "max_abs_diff": 0.0,
+        "losses_identical": true,
+        "bit_identical": true
+      }
+    }
+  },
+  "finished": "2026-12-20T01:04:03+0000"
+}
