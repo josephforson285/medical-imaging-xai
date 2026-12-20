@@ -5,6 +5,7 @@ upsample, normalise_sum1, border_mask, uniform_border_share, border_share,
 mean_map, scale_for_display: the whole-test-set summary and the display.
 spearman, summarise_similarity: the randomisation check's similarity (A8).
 cells, select_display: TP / TN / FP / FN at threshold (b) and the displayed images.
+side_changes: images whose recomputed logit lies on the other side of t (job check).
 randomisation_blocks, reinit_block, cascade: cascading model parameter
 randomisation (A8; Adebayo et al., entry 6, Sec. 3.1).
 
@@ -208,6 +209,25 @@ def cells(y, z, t):
     pred, pos = z >= t, y == 1
     return {"TP": np.flatnonzero(pos & pred), "TN": np.flatnonzero(~pos & ~pred),
             "FP": np.flatnonzero(~pos & pred), "FN": np.flatnonzero(pos & ~pred)}
+
+
+def side_changes(z_stored, z_new, t):
+    """Indices (sorted) where z_stored >= t and z_new >= t disagree.
+
+    The Grad-CAM job takes cells and classes from the stored test logits and
+    stops if a recomputed logit lies on the other side of t (A8,
+    Implementation). Compared in float64, as cells() and src/metrics.py do:
+    under NumPy 2 a float32 array compared with a Python float is compared
+    in float32, which can move a logit just below t to the other side.
+    """
+    z_stored = np.asarray(z_stored, dtype=np.float64)
+    z_new = np.asarray(z_new, dtype=np.float64)
+    if z_stored.ndim != 1 or z_stored.shape != z_new.shape:
+        raise ValueError(f"need two 1-D arrays of equal length, got {z_stored.shape} and {z_new.shape}")
+    if not (np.isfinite(z_stored).all() and np.isfinite(z_new).all() and np.isfinite(t)):
+        raise ValueError("logits and threshold must be finite")
+    t = np.float64(t)
+    return np.flatnonzero((z_stored >= t) != (z_new >= t))
 
 
 def select_display(cell_indices, seed=DISPLAY_SEED, per_cell=DISPLAY_PER_CELL):

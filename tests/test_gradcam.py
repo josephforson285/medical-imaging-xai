@@ -12,6 +12,10 @@ References that do not use src/gradcam.py:
 - hand-worked cases (border shares, mean maps);
 - scipy.stats.spearmanr and rankdata, scikit-learn's confusion_matrix, hand
   values of Spearman's rho, and A8's selection procedure replayed step by step;
+- for side_changes: brute force with Python floats (exact float64), cells(),
+  and a constructed case where a float32 comparison gives the wrong answer;
+- on a CUDA GPU (Kaggle only; skipped elsewhere): a no_grad forward pass
+  (bit for bit), a repeated run, and the same computation on the CPU;
 - for re-initialisation: theory (Kaiming-normal standard deviation with fan_out,
   mean 0, normal kurtosis), torch's own nn.Linear constructor, exact BatchNorm
   values, and bit-identical comparison of the blocks not yet re-initialised.
@@ -33,7 +37,7 @@ from sklearn.metrics import confusion_matrix
 from src.gradcam import (
     CELLS, DISPLAY_PER_CELL, DISPLAY_SEED, average_ranks, border_mask, border_share,
     cascade, cells, gradcam, mean_map, normalise_sum1, randomisation_blocks,
-    reinit_block, scale_for_display, select_display, spearman, summarise_similarity,
+    reinit_block, scale_for_display, select_display, side_changes, spearman, summarise_similarity,
     uniform_border_share, upsample,
 )
 from src.models import CustomCNN, gradcam_target, resnet18
@@ -780,3 +784,121 @@ def test_randomised_models_still_give_maps(kind):
     for _, _, model in cascade(trained_like(kind)):
         maps, z = gradcam(model, x, torch.tensor([True, False]))
         assert maps.shape == (2, 7, 7) and torch.isfinite(maps).all() and torch.isfinite(z).all()
+
+
+# === Piece 5: job checks (side changes) and Grad-CAM on a CUDA GPU ==============
+
+def side_changes_reference(z_stored, z_new, t):
+    """Brute force with Python floats (exact float64), one image at a time."""
+    return [i for i, (a, b) in enumerate(zip(z_stored, z_new))
+            if (float(a) >= float(t)) != (float(b) >= float(t))]
+
+
+def test_side_changes_hand_cases():
+    t = 0.5
+    stored = np.array([-1.0, 0.6, 2.0, 0.5, 0.5, 0.4])
+    new = np.array([-1.0, 0.49, 2.0, 0.5, 0.4999, 0.5])
+    # 1: above -> below; 3: equal to t stays positive; 4: t -> below; 5: below -> exactly t
+    assert side_changes(stored, new, t).tolist() == [1, 4, 5]
+    assert side_changes(stored, stored, t).tolist() == []
+    assert side_changes(new, stored, t).tolist() == [1, 4, 5]      # symmetric
+
+
+def test_side_changes_at_threshold_zero():
+    # S1_seed0's t_b is exactly 0.0; -0.0 >= 0.0 is True in IEEE arithmetic
+    stored = np.array([0.0, 0.0, -1e-30, 3.0])
+    new = np.array([-0.0, -1e-30, 0.0, 3.0])
+    assert side_changes(stored, new, 0.0).tolist() == [1, 2]
+
+
+def test_side_changes_compares_in_float64():
+    # v and its float32 neighbour above; t lies just above v, so float32(t) == v.
+    # Exact: v < t <= v_up, so the pair changes side. Compared in float32 it would not.
+    v = np.float32(0.524023)
+    v_up = np.nextafter(v, np.float32(1))
+    t = float(v) + 1e-12
+    assert np.float32(t) == v and float(v) < t <= float(v_up)
+    stored, new = np.array([v], np.float32), np.array([v_up], np.float32)
+    assert (stored >= t).tolist() == (new >= t).tolist() == [True]   # the float32 trap (NumPy 2)
+    assert side_changes(stored, new, t).tolist() == [0]
+    assert side_changes(stored, new, t).tolist() == side_changes_reference(stored, new, t)
+
+
+def test_side_changes_matches_brute_force_near_threshold():
+    rng = np.random.default_rng(5)
+    for t in (0.0, 0.5240232199430466, -1.3, 2.63754940032959):
+        stored = (t + rng.normal(0, 1e-6, 2000)).astype(np.float32)
+        new = (stored.astype(np.float64) + rng.normal(0, 1e-6, 2000)).astype(np.float32)
+        got = side_changes(stored, new, t).tolist()
+        assert got == side_changes_reference(stored, new, t)
+        assert 100 < len(got) < 1900       # the test exercises both outcomes
+
+
+def test_side_changes_agrees_with_cells():
+    rng = np.random.default_rng(6)
+    y = rng.integers(0, 2, 500)
+    stored, new, t = rng.normal(0, 1, 500), rng.normal(0, 1, 500), 0.1
+    pos_stored = set(np.concatenate([cells(y, stored, t)["TP"], cells(y, stored, t)["FP"]]).tolist())
+    pos_new = set(np.concatenate([cells(y, new, t)["TP"], cells(y, new, t)["FP"]]).tolist())
+    assert side_changes(stored, new, t).tolist() == sorted(pos_stored ^ pos_new)
+
+
+@pytest.mark.parametrize("bad", ["shape", "2d", "nan_stored", "inf_new", "nan_t"])
+def test_side_changes_refuses_bad_input(bad):
+    a, b, t = np.zeros(3), np.zeros(3), 0.0
+    if bad == "shape":
+        b = np.zeros(1)          # would broadcast silently without the shape check
+    elif bad == "2d":
+        a, b = np.zeros((3, 1)), np.zeros((3, 1))
+    elif bad == "nan_stored":
+        a[1] = np.nan
+    elif bad == "inf_new":
+        b[2] = np.inf
+    else:
+        t = float("nan")
+    with pytest.raises(ValueError):
+        side_changes(a, b, t)
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="needs a CUDA GPU (runs in the Kaggle jobs)")
+@pytest.mark.parametrize("kind", KINDS)
+def test_gradcam_on_cuda_under_strict_mode(kind):
+    """On the GPU, in strict mode, at the job's batch size 64: Grad-CAM's
+    backward has a deterministic implementation; its logits equal a no_grad
+    forward pass bit for bit (the job's side check relies on recomputed
+    logits matching the stored ones); repeated maps are bit-identical; maps
+    agree with the CPU computation; randomised models (re-initialised on the
+    CPU, then moved) give valid maps."""
+    from src.repro import check_strict_mode, set_deterministic
+    saved = (torch.are_deterministic_algorithms_enabled(),
+             torch.is_deterministic_algorithms_warn_only_enabled(),
+             torch.backends.cudnn.deterministic, torch.backends.cudnn.benchmark)
+    set_deterministic()
+    try:
+        check_strict_mode("cuda")
+        model_cpu = make_model(kind, torch.float32)
+        x_cpu = make_input(kind, 64, torch.float32)
+        positive = torch.arange(64) % 2 == 0
+        model, x = copy.deepcopy(model_cpu).cuda(), x_cpu.cuda()
+
+        maps, z = gradcam(model, x, positive)
+        with torch.no_grad():
+            z_plain = model(x).squeeze(1)
+        assert torch.equal(z, z_plain)
+        maps_again, z_again = gradcam(model, x, positive)
+        assert torch.equal(maps, maps_again) and torch.equal(z, z_again)
+
+        maps_ref, z_ref = gradcam(model_cpu, x_cpu[:8], positive[:8])
+        torch.testing.assert_close(z[:8].cpu(), z_ref, rtol=1e-4, atol=1e-4)
+        scale = maps_ref.abs().max()
+        assert scale > 0 and (maps[:8].cpu() - maps_ref).abs().max() <= 1e-3 * scale
+
+        for _, _, randomised in cascade(model_cpu):
+            randomised = randomised.cuda()
+            maps_r, z_r = gradcam(randomised, x, positive)
+            with torch.no_grad():
+                assert torch.equal(z_r, randomised(x).squeeze(1))
+            assert maps_r.shape == (64, 7, 7) and torch.isfinite(maps_r).all() and (maps_r >= 0).all()
+    finally:
+        torch.use_deterministic_algorithms(saved[0], warn_only=saved[1])
+        torch.backends.cudnn.deterministic, torch.backends.cudnn.benchmark = saved[2], saved[3]
