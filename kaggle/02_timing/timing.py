@@ -2,7 +2,9 @@
 
 Purpose: estimate training time per epoch for ResNet18 at 224, to plan the
 run budget (protocol "Choices settled" item 4: 3 or 5 seeds). Training split
-only; no validation metrics are computed or used; the test set is not loaded.
+only; no validation metrics are computed or used. (Corrected 2026-12-20: an
+earlier version said the test set is not loaded. build_datasets reads the test
+images into memory, but they are never passed through a model.)
 
 Settings from protocol Section 4: batch 64, BCEWithLogitsLoss, AdamW
 (lr 1e-4, weight decay 0.01), cudnn.deterministic = True, benchmark = False.

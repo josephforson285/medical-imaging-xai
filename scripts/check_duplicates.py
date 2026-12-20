@@ -27,7 +27,7 @@ the paper does not state its resizing method.
 Outputs (decision D2): results/data_checks/duplicates.json and figures in
 results/figures/ for visual inspection.
 
-Usage: python scripts/check_duplicates.py
+Usage: python scripts/check_duplicates.py (from any directory)
 """
 
 import hashlib
@@ -42,9 +42,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 from PIL import Image
 
-DATA = Path("data/pneumoniamnist_224.npz")
-OUT_JSON = Path("results/data_checks/duplicates.json")
-FIG_DIR = Path("results/figures")
+ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT / "data/pneumoniamnist_224.npz"
+OUT_JSON = ROOT / "results/data_checks/duplicates.json"
+FIG_DIR = ROOT / "results/figures"
 SPLITS = ("train", "val", "test")
 THRESHOLD = 0.98                          # Vangala et al., Sec. II-A
 SWEEP = (0.90, 0.95, 0.98, 0.99, 0.995)   # Vangala et al., Sec. II-A

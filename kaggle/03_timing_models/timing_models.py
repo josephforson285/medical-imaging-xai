@@ -1,7 +1,10 @@
 """GPU timing of the custom CNN (A3) and ResNet18 on Kaggle, same session.
 
-Development run, not a result: training split only, no validation metrics,
-test set not loaded. Settings as protocol Section 4 and D17: batch 64,
+Development run, not a result: trains on the training split only; times a
+forward pass over the validation images (outputs discarded, no metrics);
+test images never passed through a model (build_datasets reads them into
+memory; corrected 2026-12-20, an earlier version said "not loaded").
+Settings as protocol Section 4 and D17: batch 64,
 BCEWithLogitsLoss, AdamW (lr 1e-4, weight decay 0.01), deterministic cuDNN,
 num_workers 0, one GPU, augmentation on. ResNet18 with random weights
 (same cost as pretrained). The training step is a minimal stand-in.

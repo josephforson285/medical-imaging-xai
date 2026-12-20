@@ -23,9 +23,9 @@ We state no expected outcomes. Questions 1–3 have the fixed analyses in Sectio
 
 ## 2. Data
 
-- **Dataset:** PneumoniaMNIST from MedMNIST+ at 224×224 (Yang et al., Zenodo, https://doi.org/10.5281/zenodo.10519652), official splits 4,708 / 524 / 624 [cited: entry 5]. Source: Kermany et al. (2018) [cited: entry 2]. Licence: [assumption] to check on the Zenodo page in Phase 1.
+- **Dataset:** PneumoniaMNIST from MedMNIST+ at 224×224 (Yang et al., Zenodo, https://doi.org/10.5281/zenodo.10519652), official splits 4,708 / 524 / 624 [cited: entry 5]. Source: Kermany et al. (2018) [cited: entry 2]. Licence: [assumption] to check on the Zenodo page in Phase 1. *[Checked in Phase 1: CC BY 4.0, Zenodo record 10519652, API field `license`, re-checked 2026-12-20.]*
 - **Splits are used as released.** We do not re-split. The split may not be patient-level [cited: not documented, entries 1, 5]; this is a stated limitation.
-- **Duplicate check (Phase 1):** exact and near-duplicate images across splits, by perceptual hashing. The count is reported. If any test image has a near-duplicate in training or validation, a secondary result is added: test ROC-AUC recomputed without those images. The main test set is never changed.
+- **Duplicate check (Phase 1):** exact and near-duplicate images across splits, by perceptual hashing. The count is reported. If any test image has a near-duplicate in training or validation, a secondary result is added: test ROC-AUC recomputed without those images. The main test set is never changed. *[Method changed by A1: correlation instead of perceptual hashing; see Section 10.]*
 - **Development** (debugging, timing, smoke tests) may use 28/64/128. Those runs are logged, never reported as results, and never touch the test set.
 - **Preprocessing:** intensities scaled to [0, 1], then:
   - Custom CNN: one channel, normalised with the training-set mean and standard deviation (computed on train only).
@@ -41,10 +41,10 @@ We state no expected outcomes. Questions 1–3 have the fixed analyses in Sectio
 | R2 | ResNet18, ImageNet weights, fine-tuned end-to-end | on |
 | S1 | ResNet18, random initialisation | off |
 
-- **Custom CNN:** the architecture is written into this protocol (as an amendment) **before any run whose validation score is used for a decision**. Constraint: last convolutional feature map at least 7×7 (D12), then global average pooling and a linear layer with one output. If development runs are used to choose between designs, at most 3 candidates are tried, each is logged with its validation loss, and the lowest validation loss wins. [reasoned] Without this cap the custom CNN could be tuned on validation while ResNet18 is not, which would bias Question 1.
+- **Custom CNN:** the architecture is written into this protocol (as an amendment) **before any run whose validation score is used for a decision**. Constraint: last convolutional feature map at least 7×7 (D12), then global average pooling and a linear layer with one output. If development runs are used to choose between designs, at most 3 candidates are tried, each is logged with its validation loss, and the lowest validation loss wins. [reasoned] Without this cap the custom CNN could be tuned on validation while ResNet18 is not, which would bias Question 1. *[Settled by A3: one fixed design, no selection; see Section 10.]*
 - **ResNet18:** torchvision weights `IMAGENET1K_V1` (R1, R2) or random initialisation (S1); final layer replaced by a linear layer with one output; Grad-CAM target `layer4[-1]`.
 - **Exploratory:** ResNet18 with frozen backbone (linear probe), if time allows. Its settings are fixed here, before its test results are seen: same recipe as R1, learning rate chosen the same way. Reported in a separate table.
-- **Augmentation (training set only),** applied to the [0, 1] image before normalisation: random rotation ±10°, random translation up to 5 %, random scaling 0.95–1.05, brightness/contrast jitter ±10 %. These ranges are [assumption]: modest values chosen before any run, not tuned, not taken from a paper.
+- **Augmentation (training set only),** applied to the [0, 1] image before normalisation: random rotation ±10°, random translation up to 5 %, random scaling 0.95–1.05, brightness/contrast jitter ±10 %. These ranges are [assumption]: modest values chosen before any run, not tuned, not taken from a paper. *[Implementation details (fill value, order, interpolation) fixed by A2; see Section 10.]*
 - **No horizontal flip.** [reasoned] Chest anatomy is not left–right symmetric (the heart lies mostly on the left), and laterality markers would be mirrored, so a flipped image is not a realistic X-ray.
 
 ## 4. Training
@@ -58,7 +58,7 @@ Adapted from Doerrich et al. [cited: entry 5, Training Pipeline]: from them we t
   - Known limitation [reasoned]: choosing with augmentation off may slightly disadvantage C2 and R2.
   - These 9 runs use validation only and are reported in an appendix.
 - **Model selection:** the checkpoint with the lowest validation loss; early stopping with patience 10 epochs on validation loss.
-- **Seeds:** 3 per configuration (0, 1, 2), set for Python, NumPy and PyTorch. `torch.backends.cudnn.deterministic = True`, `benchmark = False`. [cited: PyTorch reproducibility notes] Results are still not guaranteed bit-identical across GPUs or library versions; the versions used are recorded. 15 confirmatory runs.
+- **Seeds:** 3 per configuration (0, 1, 2), set for Python, NumPy and PyTorch. `torch.backends.cudnn.deterministic = True`, `benchmark = False`. [cited: PyTorch reproducibility notes] Results are still not guaranteed bit-identical across GPUs or library versions; the versions used are recorded. 15 confirmatory runs. *[GPU determinism: see A4, Section 10.]*
 - **Interruptions:** checkpoints (model, optimiser, scheduler, RNG states, epoch) are saved every epoch; a resumed run continues from the last checkpoint. Resumption is logged.
 - No other hyperparameter search.
 - **Known compromise [reasoned]:** the 524 validation images serve learning-rate choice, checkpoint selection, threshold and temperature. Reusing them makes validation scores optimistic; the set is too small to split further. Stated as a limitation. The test set is unaffected.
@@ -77,7 +77,7 @@ Every metric is computed on the test set once, after all configurations are trai
   - Thresholds are stored as logits, so temperature scaling leaves every decision unchanged.
   - [reasoned] Youden's J weights a missed pneumonia and a false alarm equally. Clinically they are not equal, and choosing the trade-off needs clinical input that this study does not have. Threshold (b) is a neutral reference, not an operating point for patient care.
 - **Other secondary metrics,** at both thresholds: accuracy, sensitivity, specificity, precision, F1, confusion matrix. Also PR-AUC, with the test prevalence (0.625) stated as its chance-level baseline.
-- **Cost:** parameter count; training time per epoch; inference time per image measured after 10 warm-up batches, batch size 64, median of 5 repeats, on GPU (Colab T4) and laptop CPU. [assumption] Colab timings vary between sessions; the hardware and session are recorded.
+- **Cost:** parameter count; training time per epoch; inference time per image measured after 10 warm-up batches, batch size 64, median of 5 repeats, on GPU (Colab T4) and laptop CPU. [assumption] Colab timings vary between sessions; the hardware and session are recorded. *[GPU jobs moved to Kaggle (D16), so the GPU timing will be on a Kaggle T4; see A5, Section 10.]*
 - Metric code is tested against scikit-learn before use (D6).
 
 ## 6. Calibration
@@ -128,7 +128,7 @@ All configurations, all seeds, the learning-rate runs and any custom-CNN candida
 
 ### A2. Augmentation implementation details (amendment, accepted by Joseph 2026-12-20)
 - **Changes** Section 3, augmentation: fixes details the protocol left open. Written before any training run. The first version was written before the augmentation code; the "Fill at the edge" bullet, the fill-area figures and the correction in the Fill bullet were added after the code's tests and an independent review, before this amendment was committed (2026-12-20).
-- **Fill:** pixels uncovered by rotation, translation or down-scaling are filled with the training-set mean pixel value (on the [0, 1] scale), not torchvision's default 0. [reasoned] Border pixels of the 224 training images are not dark (mean 0.506, median 0.537; 4.8 % below 0.05; measured 2026-12-20, `scripts/check_borders.py`), so a black fill would add a feature that only augmented training images have. The fill covers 6.5 % of an image on average (95th percentile 12.0 %, maximum 14.6 %; 2,000 draws, same script). The fill equals the training mean, which the custom CNN's normalisation maps to 0; the brightness and contrast step that follows then changes the fill along with the rest of the image, so after the full augmentation it is near 0, not exactly 0 (corrected 2026-12-20 after the independent review; verified by running).
+- **Fill:** pixels uncovered by rotation, translation or down-scaling are filled with the training-set mean pixel value (on the [0, 1] scale), not torchvision's default 0. [reasoned] Border pixels (the outermost 1-pixel ring of each image, corner pixels counted twice) of the 224 training images are not dark (mean 0.506, median 0.537; 4.8 % below 0.05; measured 2026-12-20, `scripts/check_borders.py`), so a black fill would add a feature that only augmented training images have. The fill covers 6.5 % of an image on average (95th percentile 12.0 %, maximum 14.6 %; 2,000 draws, same script). The fill equals the training mean, which the custom CNN's normalisation maps to 0; the brightness and contrast step that follows then changes the fill along with the rest of the image, so after the full augmentation it is near 0, not exactly 0 (corrected 2026-12-20 after the independent review; verified by running).
 - **Fill at the edge:** computed as affine(x − f) + f, so a pixel a fraction m inside the image becomes m·v + (1 − m)·f. [cited: torchvision 0.29.2 source, `_apply_grid_transform`] torchvision's own fill gives m·(m·v − f) + f, which darkens the fill edge by up to 25 % (at m = 0.5); found by a unit test on 2026-12-20, before the amendment was committed.
 - **Interpolation:** bilinear, not torchvision's default nearest-neighbour. [reasoned] Nearest-neighbour leaves blocky edges after small rotations, another artefact absent from real images.
 - **Order:** geometric transform (rotation, translation, scaling in one affine step), then brightness and contrast. Implementation: torchvision `v2.RandomAffine` (wrapped as above) and `v2.ColorJitter` [cited: torchvision 0.29.2 source]: translation is rounded to whole pixels (at most 11 at 224); brightness multiplies the image by b, contrast blends it with its own mean, x' = c·x + (1 − c)·mean(x), with b, c uniform in [0.9, 1.1], applied in random order per image, output clipped to [0, 1].
@@ -149,13 +149,27 @@ All configurations, all seeds, the learning-rate runs and any custom-CNN candida
   12 convolutional layers. Grad-CAM target: the output of stage 6 (256 × 7 × 7, after the last ReLU), the same 7 × 7 resolution as ResNet18's `layer4[-1]`.
 - **Initialisation:** as torchvision's ResNet [cited: torchvision 0.29.2 source, `ResNet.__init__`]: convolutions Kaiming-normal (`mode="fan_out"`, `nonlinearity="relu"`); BatchNorm weight 1, bias 0; linear layer PyTorch default.
 - **No dropout.** [reasoned] ResNet18 has none; weight decay (Section 4) is the only explicit regulariser in both models.
-- **Size** (computed 2026-12-20 with a forward-hook counter that reproduces torchvision's published ResNet18 figures, 11,689,512 parameters and 1.814 G operations [cited: `ResNet18_Weights.IMAGENET1K_V1.meta`]): 2,360,401 parameters and 0.874 G multiply-adds per image (to be reproduced by a test of the `src/` implementation), against 11,177,025 and 1.814 G for ResNet18 with one output. Receptive field of the last convolution: 284 px, more than the 224 px image. GPU time is measured separately (Phase 1), not inferred from these counts.
+- **Size** (computed 2026-12-20 with a forward-hook counter that reproduces torchvision's published ResNet18 figures, 11,689,512 parameters and 1.814 G operations [cited: `ResNet18_Weights.IMAGENET1K_V1.meta`]): 2,360,401 parameters and 0.874 G multiply-adds per image (reproduced by `tests/test_models.py` on the `src/` implementation, 2026-12-20), against 11,177,025 and 1.814 G for ResNet18 with one output. Receptive field of the last convolution: 284 px, more than the 224 px image. GPU time is measured separately (Phase 1), not inferred from these counts.
 - **Why this design [reasoned]:**
   - 7 × 7 final map, as ResNet18, so Grad-CAM maps and the border measure (Section 8) are compared at the same resolution.
-  - A final unit sees the whole image; the 5-stage alternatives considered (14 × 14 final map) see 134–140 px.
+  - A final unit sees the whole image; the 5-stage alternatives considered (14 × 14 final map) see 134–140 px. All designs compared: `scripts/cnn_candidates.py`, output `results/design/cnn_candidates.json` (added 2026-12-20 after the Phase 1 review, so the comparison no longer rests on the throw-away prototype).
   - Small: about a fifth of ResNet18's parameters and half its multiply-adds.
   - A simple repeated pattern (two 3 × 3 convolutions per stage, width doubling after pooling up to 256), easy to describe and reproduce. The pattern follows VGG (Simonyan & Zisserman, 2015); to be checked against that paper before citing it.
 - **Consequence for Question 1 [reasoned]:** C1 vs S1 compares two whole architectures (depth, residual connections, stem, width), not one feature; the paper says so.
+
+### Note on markers in the protocol body (2026-12-20)
+After the Phase 1 review, short markers in the form *[…]* were added to Sections 2, 3, 4, 5 and the closing list, pointing to the amendment or decision that changed each passage. The original text is unchanged; only the markers were added.
+
+### A4. Deterministic GPU training (amendment, accepted by Joseph 2026-12-20; the Kaggle check below must pass before any training run)
+- **Changes** Section 4, seeds and reproducibility. Written before any training run.
+- **Problem:** `torch.nn.AdaptiveAvgPool2d` is non-deterministic when differentiated on a CUDA tensor; strict mode raises an error for it [cited: `torch.use_deterministic_algorithms` docstring, torch 2.16]. Both models use it: the custom CNN's global average pooling (A3) and ResNet18's `avgpool`. With `cudnn.deterministic = True` alone, two runs with the same seed can therefore still differ.
+- **Change 1, pooling:** global average pooling is computed as `x.mean(dim=(2, 3))` in both models (for ResNet18 by replacing `avgpool`). [reasoned] The forward result is the same average; the floating-point summation order may differ from `AdaptiveAvgPool2d`, so values can differ in the last bits (on the laptop CPU, torch 2.16, both forward and backward agreed exactly on a random 8 × 256 × 7 × 7 input, 2026-12-20; not yet compared on GPU). The backward pass spreads each gradient evenly over the 7 × 7 positions, with no accumulation into shared memory. The architecture and the Grad-CAM targets (A3, Section 8) are unchanged.
+- **Change 2, strict mode:** every training and Grad-CAM run calls `torch.use_deterministic_algorithms(True)` (default `warn_only=False`), so any other non-deterministic operation raises an error instead of passing silently. Convolutions switch to deterministic versions in this mode [cited: same docstring]. Max-pooling in 2D is not listed there.
+- **Check before any training run (Kaggle, torch 2.11):** two identical short runs (same seed, same data, a few hundred steps) on one T4 must give bit-identical weights. If strict mode raises an error for an operation in torch 2.11, the operation is recorded here and a deterministic replacement is chosen before any run. `CUBLAS_WORKSPACE_CONFIG` is not mentioned in the torch 2.16 docstring or the 2.11 reproducibility notes we read; it is set only if the check or an error requires it.
+- **Limit [cited: PyTorch reproducibility notes, 2.11]:** results are still not guaranteed to be identical across PyTorch releases or platforms. The claim is reproducibility on the recorded Kaggle setup (GPU type, driver, torch version).
+
+### A5. GPU cost measurement on Kaggle (amendment, accepted by Joseph 2026-12-20)
+- **Changes** Section 5, cost: GPU timings are measured on a Kaggle T4 (one GPU, D16, D17), not a Colab T4. Laptop CPU timings unchanged. [assumption] Kaggle timings may also vary between sessions; the GPU, driver, torch version and session are recorded, as Section 5 already requires.
 
 ---
 
@@ -164,7 +178,7 @@ All configurations, all seeds, the learning-rate runs and any custom-CNN candida
 1. Primary metric: ROC-AUC.
 2. No class weights in the loss.
 3. S1 and the learning-rate selection are included.
-4. Seeds: 3. May rise to 5 by amendment if Phase 1 timing on Colab allows, before any confirmatory run.
+4. Seeds: 3. May rise to 5 by amendment if Phase 1 timing on Colab allows, before any confirmatory run. *[Timing was done on Kaggle (D17); the choice waits for the weekly quota.]*
 5. Augmentation ranges as in Section 3.
 
-Still to add by amendment before the confirmatory runs: the custom CNN architecture (Section 3).
+Still to add by amendment before the confirmatory runs: the custom CNN architecture (Section 3). *[Done: A3.]*

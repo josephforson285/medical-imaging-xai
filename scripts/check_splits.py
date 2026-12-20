@@ -13,7 +13,7 @@ Reference values (see papers/reading-notes.md):
 - Shannon equitability 0.82 / 0.82 / 0.95 (train / val / test):
   MedMNIST+ Table 1, p. 4; definition Eq. 3 (entry 5)
 
-Usage: python scripts/check_splits.py
+Usage: python scripts/check_splits.py (from any directory)
 """
 
 import json
@@ -22,8 +22,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-DATA = Path("data")
-OUT = Path("results/data_checks/split_counts.json")
+ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT / "data"
+OUT = ROOT / "results/data_checks/split_counts.json"
 FILES = {28: DATA / "pneumoniamnist.npz", 224: DATA / "pneumoniamnist_224.npz"}
 SPLITS = ("train", "val", "test")
 LABELS = {0: "normal", 1: "pneumonia"}  # medmnist INFO["pneumoniamnist"]["label"]

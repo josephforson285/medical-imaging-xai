@@ -373,3 +373,18 @@ def test_build_datasets_224(model, channels):
         image, label = ds[split][0]
         assert image.shape == (channels, 224, 224) and image.dtype == torch.float32
         assert label.dtype == torch.float32
+
+
+# --- published counts (independent of any file we generated) -----------------
+
+@pytest.mark.parametrize("size", [28, 224])
+def test_counts_match_published(size):
+    # Split sizes: MedMNIST v2 dataset description and MedMNIST+ (reading notes,
+    # entries 1 and 5). Train + val = Kermany's training set, 3,883 pneumonia / 1,349
+    # normal; test = Kermany's test set, 390 / 234 (Cell 172, p. 1127; entry 2).
+    path = need(size)
+    labels = {s: load_split(path, s)[1] for s in SPLITS}
+    assert [len(labels[s]) for s in SPLITS] == [4708, 524, 624]
+    train_val = np.concatenate([labels["train"], labels["val"]])
+    assert int((train_val == 1).sum()) == 3883 and int((train_val == 0).sum()) == 1349
+    assert int((labels["test"] == 1).sum()) == 390 and int((labels["test"] == 0).sum()) == 234
