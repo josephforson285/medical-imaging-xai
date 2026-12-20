@@ -199,6 +199,23 @@ After the Phase 1 review, short markers in the form *[…]* were added to Sectio
 | ResNet18 from scratch (S1) | 0.072497 (2, 13) | 0.079902 (9, 20) | **0.072384** (19, 30) | 1e-3 |
 
 - **Observed, not interpreted:** for two models the margin is small (pretrained: 0.026295 vs 0.026616; from scratch: 0.072384 vs 0.072497), from one seed each. The rule was fixed before the runs and is applied as written; the single-seed choice is the limitation already stated in Section 4.
+- *[Correction 2026-12-20: the 9 run files in `results/lr_runs/runs/` were left out of the original commit by a `.gitignore` rule (`runs/`) and added in commit 7d27d9e; `scripts/choose_lr.py` regenerates `lr_choice.json` from them byte for byte. Commit ddf6c95 above is the hash before the history rewrite (now 215ff41; `docs/commit-map.md`).]*
+
+### Record: confirmatory runs (Section 4; 2026-12-20, not an amendment)
+- **Run:** Kaggle job `kaggle/09_confirmatory/`, one job, 2026-12-20 11:58–13:30 UTC (5537 s; 1.46 h of it in training and validation epochs). Every run: Tesla T4 (one visible), driver 580.178.04, torch 2.11.0+cu130, torchvision 0.26.0+cu130, CUDA 13.0, cuDNN 92700, Python 3.13.16, NumPy 2.1.3, commit 6c11416. Settings as in Section 4 and A6, with the learning rates of the record above; seeds 0, 1, 2; batch size 64, `num_workers` 0. Training reads only the training and validation splits (`src/train.py`; tested with a data file without test arrays); the test split was not read.
+- **Outcome:** all 15 runs stopped early, each in one session (no interruption, no resume). Outputs: `results/confirmatory/` (run files and job summary); the selected weights (`best.pt`) are kept outside the repository.
+- **Independent check** (a script separate from the job's own checks): settings per run; logged learning rate against the cosine closed form; improvement flags against strict improvement; best epoch and loss against the log; stop exactly 10 epochs after the best; no NaN or inf; environment and commit; each `best.pt` against its run file, loaded into its model with all weights finite. No problems found. Nine deliberate mistakes planted in copies of the files (seed, augmentation, learning rate, best epoch, NaN, stop rule, improvement flag, commit, swapped run) were each detected.
+- **Validation loss at the selected epoch** (selected epoch, epochs run). Validation only: these numbers selected the checkpoints, so they are optimistic (Section 4, known compromise), and they are not the study's comparison, which is on test (Sections 5, 7).
+
+| Config | Seed 0 | Seed 1 | Seed 2 |
+|---|---|---|---|
+| C1 | 0.047575 (14, 25) | 0.060817 (12, 23) | 0.046199 (22, 33) |
+| C2 | 0.061163 (6, 17) | 0.051927 (16, 27) | 0.046384 (17, 28) |
+| R1 | 0.022823 (10, 21) | 0.017986 (2, 13) | 0.021315 (15, 26) |
+| R2 | 0.044979 (8, 19) | 0.038444 (2, 13) | 0.034541 (7, 18) |
+| S1 | 0.069440 (4, 15) | 0.062712 (6, 17) | 0.075829 (8, 19) |
+
+- **Test suite in the job (deviation, own error):** the suite did not run. Collection stopped at `tests/test_lr_choice.py`, which imported a helper as `tests.test_train`; on Kaggle an installed package named `tests` (`/usr/local/lib/python3.13/dist-packages/tests/`) shadows the repository's `tests/` folder. The job continued to training because it records the suite result without acting on it. Consequence: none for the training code, which is unchanged since the learning-rate job's commit (ddf6c95, now 215ff41), whose suite passed on Kaggle (104 passed, 2 skipped); only `src/lr_choice.py` and its tests were new. Fixed in commit b46317a (helper moved to `tests/conftest.py`); full suite on Kaggle at b46317a: 131 passed, 2 skipped (cached ImageNet weights absent offline), with the shadowing package confirmed (`results/env_checks/kaggle_tests_b46317a.json`). The evaluation job will stop unless its suite passes.
 
 ---
 
