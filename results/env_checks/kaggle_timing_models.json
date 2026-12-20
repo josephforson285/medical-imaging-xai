@@ -1,0 +1,46 @@
+{
+  "started": "2026-12-20T00:11:31+0000",
+  "commit": "0ff78ac",
+  "python": "3.13.16",
+  "torch": "2.11.0+cu130",
+  "torchvision": "0.26.0+cu130",
+  "cpu_count": 4,
+  "gpu": "Tesla T4",
+  "settings": {
+    "batch_size": 64,
+    "lr": 0.0001,
+    "weight_decay": 0.01,
+    "cudnn_deterministic": true,
+    "cudnn_benchmark": false,
+    "num_workers": 0,
+    "augment": true,
+    "epochs": 3
+  },
+  "models": {
+    "custom": {
+      "params": 2360401,
+      "A_gpu_seconds_per_step": 0.17643309500000062,
+      "C_train_epoch_seconds": [
+        13.455646640000055,
+        13.546230120000018,
+        13.608808976999967
+      ],
+      "batches_per_epoch": 74,
+      "C_val_pass_seconds": 0.45756006099998103,
+      "peak_gpu_memory_gb": 2.136405504
+    },
+    "resnet18": {
+      "params": 11177025,
+      "A_gpu_seconds_per_step": 0.1938040371666678,
+      "C_train_epoch_seconds": [
+        15.081070722999925,
+        15.292859615999987,
+        15.632541982999896
+      ],
+      "batches_per_epoch": 74,
+      "C_val_pass_seconds": 0.6137398329999542,
+      "peak_gpu_memory_gb": 1.731317248
+    }
+  },
+  "finished": "2026-12-20T00:13:30+0000"
+}

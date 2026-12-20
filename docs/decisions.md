@@ -124,6 +124,15 @@ Each entry has an ID, a date, a status (**proposed**, **accepted**, **superseded
   - ImageNet weights for R1/R2 without internet (private dataset, or internet for those jobs).
 
   The 3-vs-5-seed decision waits for these.
+- **Follow-up, custom CNN timing (2026-12-20):** `kaggle/03_timing_models/`, output `results/env_checks/kaggle_timing_models.json`, code commit 0ff78ac; both models in one session, D17 settings, 3 epochs each (development run, training split only).
+  - Custom CNN (A3): 13.5–13.6 s per epoch, validation pass 0.46 s, peak GPU memory 2.1 GB. ResNet18: 15.1–15.6 s, 0.61 s, 1.7 GB; within about 3 % of the first timing session.
+  - The custom CNN needs 0.88 of ResNet18's time per epoch, although it has 0.48 of its multiply-adds: operation counts do not predict GPU time here. The cause was not investigated; it does not affect any decision.
+  - Budget, upper bound (100 epochs, no early stopping; 14.0 s and 16.0 s per epoch with validation):
+    - 3 seeds: 24 runs, about 10.1 GPU hours;
+    - 5 seeds: 34 runs, about 14.4 GPU hours.
+
+    The exploratory linear probe is not included.
+  - Still unknown: the weekly Kaggle GPU quota, needed for the seed decision.
 
 ---
 
