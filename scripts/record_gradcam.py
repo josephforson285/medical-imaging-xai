@@ -77,6 +77,15 @@ def main(argv=None):
         assert hashlib.sha256(local.read_bytes()).hexdigest() == arrays_sha
     assert git("ls-files", "results/gradcam/summary_arrays.npz") == ""
 
+    # figures: the sidecar, the figure script's commit, the figure checker rerun
+    FIG = json.loads((R / "figures/gradcam_figures.json").read_text())
+    fig_commit = git("log", "-1", "--format=%h", "--", "scripts/figures_gradcam.py")
+    assert FIG["code_commit"].startswith(fig_commit) and not FIG["dry_run"] and FIG["data"]["published_md5"]
+    figchk = run(ROOT / "scripts/check_figures_gradcam.py", "--planted")
+    n_fig_planted = int(re.search(r"all (\d+) planted mistakes detected", figchk).group(1))
+    n_panels = sum(len(v["panels"]) for v in FIG["displayed"].values())
+    pres = FIG["presentation"]
+
     # commits
     out_commit = git("log", "-1", "--format=%h", "--", "results/gradcam/gradcam.npz")
     code_last = git("log", "-1", "--format=%h", "--", "scripts/analyse_gradcam.py", "src/")
@@ -250,7 +259,16 @@ def main(argv=None):
     w(f"  - Border share: one of the ten means lies above the uniform reference ({f(U, 4)}): {above[0][0]}, predicted "
       f"{above[0][1]}, {f(above[0][2], 4)}. The others range from {f(min(below), 4)} to {f(max(below), 4)}.")
     w("  - The maps were not compared with any annotation; nothing here shows where lesions are, or concerns clinical "
-      "use (Section 8). The figures (displayed images and mean maps) are still to be made.")
+      "use (Section 8).")
+    w(f"- **Figures** (`results/figures/`, plotting only, no model): `gradcam_displayed_<model>.png`, the {n_panels} "
+      f"displayed images (each as stored, grey {pres['xray_range'][0]}-{pres['xray_range'][1]}, and with its map: map "
+      f"÷ its maximum, {pres['cmap']} at {int(pres['alpha'] * 100)} % opacity, dashed {pres['border_px']}-pixel "
+      f"border); `gradcam_mean_maps.png`, the mean map per model and predicted class × 224² (1 = uniform), one colour "
+      f"scale (0 to {FIG['mean_maps_vmax']:.2f}); `gradcam_randomisation.png`, the medians and ranges of the table "
+      f"above. Made once by `scripts/figures_gradcam.py` (commit {fig_commit}) from the published data file (MD5 as "
+      f"published); the presentation was fixed before that run (Joseph, 2026-12-20). `scripts/check_figures_gradcam.py` "
+      f"checks every panel and value in `gradcam_figures.json`, and the PNG hashes, against the source files; "
+      f"{n_fig_planted} planted mistakes detected.")
     w("- **Deviations:** A8 itself is a deviation (written after the test metrics). The job and the summary followed A8 "
       "and its Implementation bullet; no further deviation.")
     Path(args.out).write_text("\n".join(lines) + "\n")

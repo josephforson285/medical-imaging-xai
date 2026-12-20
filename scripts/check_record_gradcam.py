@@ -7,7 +7,7 @@ commit is recomputed here (from the JSON files, git, a rerun of scripts/check_gr
 regeneration of summary_arrays.npz in a temporary folder).
 
 Usage: python scripts/check_record_gradcam.py [--protocol docs/protocol.md] [--planted]
-  --planted  plant 18 mistakes in copies of the record's text, one at a time; each must be detected
+  --planted  plant 20 mistakes in copies of the record's text, one at a time; each must be detected
 Exit code 1 on any problem.
 """
 
@@ -57,7 +57,12 @@ def facts():
             "code_last": git("log", "-1", "--format=%H", "--", "scripts/analyse_gradcam.py", "src/"),
             "code_changed_since_job": git("diff", "--stat", G["commit"], "HEAD", "--", "scripts/analyse_gradcam.py", "src/"),
             "scripts_commit": git("log", "-1", "--format=%H", "--", *CHECK_SCRIPTS),
-            "tests": (RG / "kaggle_tests.txt").read_text()}
+            "tests": (RG / "kaggle_tests.txt").read_text(),
+            "fig": json.loads((ROOT / "results/figures/gradcam_figures.json").read_text()),
+            "fig_commit": git("log", "-1", "--format=%H", "--", "scripts/figures_gradcam.py"),
+            "fig_planted": int(re.search(r"all (\d+) planted mistakes detected", subprocess.run(
+                [sys.executable, "-I", str(ROOT / "scripts/check_figures_gradcam.py"), "--planted"], cwd=ROOT,
+                capture_output=True, text=True, check=True).stdout).group(1))}
 
 
 def check(sec, F):
@@ -292,6 +297,21 @@ def check(sec, F):
               r"The others range from ([\d.]+) to ([\d.]+)\.",
               above[0][0], above[0][1], lambda g: abs(float(g) - means[above[0]]) <= 5e-5,
               lambda g: abs(float(g) - min(rest)) <= 5e-5, lambda g: abs(float(g) - max(rest)) <= 5e-5)
+    # figures
+    fig = F["fig"]
+    claim(r"`gradcam_displayed_<model>.png`, the (\d+) displayed images", sum(len(v["panels"]) for v in fig["displayed"].values()))
+    if sum(len(v["panels"]) for v in fig["displayed"].values()) != sum(S["runs"][r]["n_displayed"] for r in ORDER):
+        bad("figure panels differ from the displayed count")
+    claim(r"grey (\d+)-(\d+), and with its map: map ÷ its maximum, (\w+) at (\d+) % opacity, dashed (\d+)-pixel border",
+          *fig["presentation"]["xray_range"], fig["presentation"]["cmap"], round(fig["presentation"]["alpha"] * 100),
+          fig["presentation"]["border_px"])
+    claim(r"one colour scale \(0 to ([\d.]+)\)", lambda g: abs(float(g) - fig["mean_maps_vmax"]) <= 0.005)
+    claim(r"Made once by `scripts/figures_gradcam.py` \(commit (\w+)\)", prefix_of(F["fig_commit"]))
+    if not (fig["code_commit"] == F["fig_commit"] and not fig["dry_run"] and fig["data"]["published_md5"]):
+        bad("figure run provenance")
+    claim(r"(\d+) planted mistakes detected\.", F["fig_planted"])
+    if "still to be made" in sec:
+        bad("stale sentence about the figures")
     return problems
 
 
@@ -314,6 +334,8 @@ PLANTS = [
     ("laptop torch", "torch 2.16.0+cpu, torchvision", "torch 2.11.0+cpu, torchvision"),
     ("planted count", "plants ten mistakes", "plants nine mistakes"),
     ("arrays hash", "SHA-256 05560a23...), not committed", "SHA-256 05560a32...), not committed"),
+    ("figure opacity", "viridis at 50 % opacity", "viridis at 40 % opacity"),
+    ("figure panels", "the 131 displayed images", "the 130 displayed images"),
 ]
 
 
