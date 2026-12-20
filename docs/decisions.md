@@ -152,4 +152,4 @@ Each entry has an ID, a date, a status (**proposed**, **accepted**, **superseded
 ## Open questions
 - **Disk space:** resolved: space was freed, and `.venv` and the data are installed (28 GB free on 2026-12-20).
 - **Python version:** resolved. The local `.venv` uses Python 3.13 (corrected; this line first said 3.14, see D11); Kaggle jobs run Python 3.13 (D16).
-- **Repo visibility:** no longer blocks the jobs: code reaches Kaggle as the private dataset `josephforson/medical-imaging-xai-code` (D16 follow-up, `kaggle/push_code.sh`). When to make the GitHub repo public is still open; to settle first: the commit author email, a LICENSE and a README.
+- **Repo visibility:** no longer blocks the jobs: code reaches Kaggle as the private dataset `josephforson/medical-imaging-xai-code` (D16 follow-up, `kaggle/push_code.sh`). When to make the GitHub repo public is still open. Settled 2026-12-20: the commit author email stays (the repository belongs with that identity), MIT licence, README, history cleaned before the first push (`docs/commit-map.md`). Still to confirm: GitHub account, repository name and visibility.
