@@ -237,6 +237,67 @@ After the Phase 1 review, short markers in the form *[…]* were added to Sectio
 - **Duplicates (Section 2, A1):** no test image has an exact copy or a near-duplicate (ρ ≥ 0.98) in training or validation (highest ρ: 0.927 to training, 0.911 to validation; `results/data_checks/duplicates.json`), so the secondary result of Section 2 does not apply. The 3 exact pairs within test stay; the main test set is never changed. The 8 validation images that copy training images stay in validation for threshold (b) and temperature, as they did for checkpoint selection; stated as a limitation (Joseph's decision, 2026-12-20).
 - **Grad-CAM (Section 8):** a separate later job, after these metrics are computed.
 
+
+### Record: evaluation (Sections 5-7, A7; 2026-12-20, not an amendment)
+- **Version 1, stopped before any data (own error):** Kaggle job `kaggle/10_evaluation/`, commit 621309f, started 17:04 UTC. It stopped at its test gate: 13 tests failed because the temperature test's reference used `LogisticRegression(alpha=0)`, a scikit-learn 1.10 form; Kaggle has scikit-learn 1.6.1 (`penalty=None`). No checkpoint, data file or test image was read, so the test set was not used. The new tests had not been run on Kaggle before the job. Fixed in commit ed6b97f (checked with scikit-learn 1.10 and 1.6.1; the old test file under 1.6.1 fails the same 13 tests); full suite on Kaggle at ed6b97f: 310 passed, 2 skipped (cached ImageNet weights). Outputs: `results/evaluation/v1_stopped_at_test_gate/`, `results/env_checks/kaggle_tests_ed6b97f.json`.
+- **Version 2, the single use of the test set:** same job file, commit ed6b97f, 2026-12-20 17:56-17:59 UTC (166 s); Tesla T4 (one visible), driver 580.178.04, torch 2.11.0+cu130, CUDA 13.0, cuDNN 92700, deterministic mode. Checks, in order: suite 310 passed, 2 skipped (cached ImageNet weights only); the 15 checkpoints match `results/confirmatory/weights_sha256.json`; for all 15 models the validation loss recomputed from the new logits equals the stored one (worst relative difference 5.2e-7, tolerance 1e-5), before any test image; label counts 135/389 (validation) and 234/390 (test). Output: `results/evaluation/` (`logits.npz`, SHA-256 dd93cd24..., `evaluation.json`, `gpu_timing.json`, `kaggle_tests.txt`).
+- **Analysis:** `scripts/analyse.py`, unchanged since commit 2f730f6 (before job version 1), run once on `logits.npz` with `gpu_timing.json` at commit cc7fe97: 2,000 stratified resamples, seed 20261220 (A7). Output: `results/evaluation/analysis.json`. Independent check: scikit-learn applied to `logits.npz` reproduces all 15 test ROC-AUCs and balanced accuracies at threshold (b) to within 1e-16. No deviation from A7.
+- **Results** (test set; mean ± sample SD over seeds 0, 1, 2; rounded to 4 decimals, temperature and threshold to 3; quantities fitted on validation are marked):
+
+| Metric (test) | C1 | C2 | R1 | R2 | S1 |
+|---|---|---|---|---|---|
+| ROC-AUC | 0.9567 ± 0.0048 | 0.9806 ± 0.0091 | 0.9824 ± 0.0080 | 0.9898 ± 0.0033 | 0.9620 ± 0.0118 |
+| PR-AUC (AP) | 0.9528 ± 0.0049 | 0.9850 ± 0.0080 | 0.9834 ± 0.0101 | 0.9932 ± 0.0025 | 0.9728 ± 0.0110 |
+| Balanced accuracy (a) | 0.8278 ± 0.0063 | 0.8567 ± 0.0470 | 0.8842 ± 0.0209 | 0.9051 ± 0.0134 | 0.8271 ± 0.0331 |
+| Balanced accuracy (b) | 0.8682 ± 0.0116 | 0.9003 ± 0.0299 | 0.8959 ± 0.0261 | 0.9225 ± 0.0153 | 0.8477 ± 0.0228 |
+| Sensitivity (b) | 0.9915 ± 0.0053 | 0.9957 ± 0.0015 | 0.9983 ± 0.0015 | 0.9932 ± 0.0015 | 0.9889 ± 0.0015 |
+| Specificity (b) | 0.7450 ± 0.0285 | 0.8048 ± 0.0583 | 0.7934 ± 0.0534 | 0.8519 ± 0.0291 | 0.7066 ± 0.0471 |
+| NLL | 0.5594 ± 0.0586 | 0.3225 ± 0.0758 | 0.4246 ± 0.1233 | 0.2367 ± 0.0519 | 0.4639 ± 0.1091 |
+| NLL after temperature | 0.4539 ± 0.0202 | 0.3561 ± 0.1344 | 0.3607 ± 0.0624 | 0.2353 ± 0.0286 | 0.4617 ± 0.1293 |
+| Brier | 0.1095 ± 0.0052 | 0.0818 ± 0.0244 | 0.0779 ± 0.0156 | 0.0564 ± 0.0086 | 0.1063 ± 0.0226 |
+| Brier after temperature | 0.1057 ± 0.0052 | 0.0840 ± 0.0283 | 0.0758 ± 0.0137 | 0.0565 ± 0.0073 | 0.1062 ± 0.0238 |
+| ECE | 0.1273 ± 0.0050 | 0.1071 ± 0.0304 | 0.0901 ± 0.0161 | 0.0676 ± 0.0059 | 0.1241 ± 0.0280 |
+| Temperature T (validation) | 1.286 ± 0.114 | 0.917 ± 0.192 | 1.193 ± 0.245 | 0.991 ± 0.162 | 1.029 ± 0.182 |
+| Threshold (b), logit (validation) | 1.478 ± 0.827 | 1.004 ± 0.300 | 1.155 ± 2.236 | 0.772 ± 0.370 | 0.654 ± 0.598 |
+
+- **Comparisons** (Section 7; A − B; paired bootstrap; "detectable" = 95 % interval excludes 0 and all three per-seed differences share a sign). Primary: C1 − R1 on ROC-AUC.
+
+| ROC-AUC: A − B | Estimate | 95 % | 99.17 % | Per seed (0, 1, 2) | Detectable |
+|---|---|---|---|---|---|
+| C1 − R1 | -0.0257 | [-0.0361, -0.0160] | [-0.0399, -0.0128] | -0.0203, -0.0335, -0.0232 | yes |
+| C2 − R2 | -0.0092 | [-0.0158, -0.0037] | [-0.0182, -0.0025] | -0.0193, -0.0077, -0.0005 | yes |
+| C1 − C2 | -0.0239 | [-0.0350, -0.0141] | [-0.0393, -0.0113] | -0.0090, -0.0282, -0.0345 | yes |
+| R1 − R2 | -0.0074 | [-0.0149, -0.0014] | [-0.0172, +0.0002] | -0.0079, -0.0024, -0.0118 | yes |
+| S1 − R1 | -0.0203 | [-0.0309, -0.0101] | [-0.0344, -0.0072] | -0.0146, -0.0422, -0.0042 | yes |
+| C1 − S1 | -0.0053 | [-0.0165, +0.0041] | [-0.0222, +0.0074] | -0.0058, +0.0088, -0.0190 | no |
+
+| Balanced accuracy (b): A − B | Estimate | 95 % | 99.17 % | Per seed (0, 1, 2) | Detectable |
+|---|---|---|---|---|---|
+| C1 − R1 | -0.0276 | [-0.0437, -0.0128] | [-0.0500, -0.0052] | -0.0662, +0.0085, -0.0252 | no |
+| C2 − R2 | -0.0222 | [-0.0360, -0.0088] | [-0.0408, -0.0051] | -0.0372, -0.0073, -0.0222 | yes |
+| C1 − C2 | -0.0321 | [-0.0480, -0.0157] | [-0.0532, -0.0096] | -0.0179, -0.0543, -0.0239 | yes |
+| R1 − R2 | -0.0266 | [-0.0433, -0.0098] | [-0.0493, -0.0047] | +0.0111, -0.0701, -0.0209 | no |
+| S1 − R1 | -0.0481 | [-0.0677, -0.0298] | [-0.0750, -0.0235] | -0.0850, -0.0372, -0.0222 | yes |
+| C1 − S1 | +0.0205 | [+0.0023, +0.0402] | [-0.0037, +0.0454] | +0.0188, +0.0457, -0.0030 | no |
+
+- **Temperature effect** (Section 6 estimand: after − before, mean over seeds; same bootstrap and reading rule):
+
+| Temperature effect (after − before) | Estimate | 95 % | 99.17 % | Per seed (0, 1, 2) | Detectable |
+|---|---|---|---|---|---|
+| C1 NLL | -0.1055 | [-0.1324, -0.0795] | [-0.1418, -0.0727] | -0.0829, -0.0735, -0.1601 | yes |
+| C1 Brier | -0.0037 | [-0.0049, -0.0026] | [-0.0053, -0.0022] | -0.0033, -0.0025, -0.0055 | yes |
+| C2 NLL | +0.0336 | [+0.0241, +0.0440] | [+0.0216, +0.0473] | +0.1129, +0.0037, -0.0158 | no |
+| C2 Brier | +0.0022 | [+0.0014, +0.0029] | [+0.0012, +0.0032] | +0.0073, +0.0002, -0.0010 | no |
+| R1 NLL | -0.0639 | [-0.0840, -0.0456] | [-0.0907, -0.0401] | -0.1045, +0.0231, -0.1102 | no |
+| R1 Brier | -0.0021 | [-0.0029, -0.0014] | [-0.0032, -0.0011] | -0.0038, +0.0008, -0.0034 | no |
+| R2 NLL | -0.0014 | [-0.0035, +0.0008] | [-0.0042, +0.0016] | -0.0232, +0.0243, -0.0053 | no |
+| R2 Brier | +0.0000 | [-0.0003, +0.0004] | [-0.0005, +0.0005] | -0.0011, +0.0015, -0.0004 | no |
+| S1 NLL | -0.0022 | [-0.0061, +0.0015] | [-0.0077, +0.0028] | +0.0335, +0.0169, -0.0569 | no |
+| S1 Brier | -0.0000 | [-0.0005, +0.0004] | [-0.0006, +0.0006] | +0.0018, +0.0007, -0.0026 | no |
+
+- **Cost** (A7): parameters 2,360,401 (custom CNN) and 11,177,025 (ResNet18); inference on the Kaggle T4, median of 5 repeats: 0.876 ms per image (custom CNN) and 1.026 ms (ResNet18); training seconds per epoch, mean over seeds: C1 15.35, C2 15.42, R1 16.60, R2 16.71, S1 16.68. Laptop CPU timing is still to be measured (A7); it enters the same script as an additional input.
+- **Observed, not interpreted:** sensitivity is about 0.99 in every configuration, specificity much lower (0.71-0.85 at threshold (b)); the pneumonia share is 0.742 in validation and 0.625 in test (Section 5 anticipated a possible class-mix shift; whether it explains this is not tested here). R1's threshold (b) varies widely between seeds (SD 2.24). For R1 − R2 on ROC-AUC the 99.17 % interval reaches +0.0002. Temperature scaling lowered test NLL and Brier detectably only for C1; for C2 the intervals lie above 0 (worse after scaling) but the seeds disagree. No result here concerns clinical use.
+
 ---
 
 ## Choices settled on 2026-12-19
