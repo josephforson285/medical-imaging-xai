@@ -1,0 +1,47 @@
+{
+  "started": "2026-12-20T01:11:23+0000",
+  "python": "3.13.16",
+  "torch": "2.11.0+cu130",
+  "torchvision": "0.26.0+cu130",
+  "cuda": "13.0",
+  "gpu": "Tesla T4",
+  "commit": "afba3b6",
+  "pytest_exit_code": 0,
+  "pytest_last_line": "================== 81 passed, 2 skipped, 2 warnings in 44.92s ==================",
+  "canary_strict_off": {
+    "status": "ok",
+    "message": null,
+    "warnings": []
+  },
+  "grad_fn_adaptive_1x1": "MeanBackward1",
+  "grad_fn_adaptive_2x2": "AdaptiveAvgPool2DBackward0",
+  "canary_strict_on": {
+    "status": "error",
+    "message": "adaptive_avg_pool2d_backward_cuda does not have a deterministic implementation, but you set 'torch.use_deterministic_algorithms(True)'. You can turn off determinism just for this operation, or you can use the 'warn_only=True' option, if that's acceptable for your application. You can also file an issue at https://github.com/pytorch/pytorch/issues to help us prioritize adding deterministic support for this operation.",
+    "warnings": []
+  },
+  "check_strict_mode_on": {
+    "status": "ok",
+    "message": null,
+    "warnings": []
+  },
+  "adaptive_1x1_backward_strict_on": {
+    "status": "ok",
+    "message": null,
+    "warnings": []
+  },
+  "canary_warn_only": {
+    "status": "ok",
+    "message": null,
+    "warnings": [
+      "adaptive_avg_pool2d_backward_cuda does not have a deterministic implementation, but you set 'torch.use_deterministic_algorithms(True, warn_only=True)'. You can file an issue at https://github.com/pytorch/pytorch/issues to help us prioritize adding deterministic support for this operation. (Triggered internally at /pytorch/aten/src/ATen/Context.cpp:160.)"
+    ]
+  },
+  "check_strict_mode_warn_only": {
+    "status": "error",
+    "message": "strict mode is not on (call set_deterministic first)",
+    "warnings": []
+  },
+  "expected_all_met": true,
+  "finished": "2026-12-20T01:12:21+0000"
+}
