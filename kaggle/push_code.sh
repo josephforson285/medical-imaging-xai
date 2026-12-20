@@ -10,7 +10,8 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-PATHS=(src tests pytest.ini results/data_checks/split_counts.json scripts/analyse.py results/confirmatory/weights_sha256.json)
+PATHS=(src tests pytest.ini results/data_checks/split_counts.json scripts/analyse.py results/confirmatory/weights_sha256.json
+       scripts/analyse_gradcam.py results/evaluation/logits.npz results/evaluation/analysis.json)
 MESSAGE="${1:?version message required}"
 
 if [ -n "$(git status --porcelain -- "${PATHS[@]}")" ]; then

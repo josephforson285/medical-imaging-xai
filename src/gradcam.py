@@ -7,7 +7,7 @@ spearman, summarise_similarity: the randomisation check's similarity (A8).
 cells, select_display: TP / TN / FP / FN at threshold (b) and the displayed images.
 side_changes: images whose recomputed logit lies on the other side of t (job check).
 randomisation_blocks, reinit_block, cascade: cascading model parameter
-randomisation (A8; Adebayo et al., entry 6, Sec. 3.1).
+randomisation (A8; Adebayo et al., entry 6, Sec. 3.1); state_dict_sha256 records them.
 
 Map (A8; Selvaraju et al., entry 3, Eq. 1-2): feature maps A (K x 7 x 7) at
 the target layer; score s = z for pneumonia, s = -z for normal; weights
@@ -15,6 +15,7 @@ alpha_k = mean over the 7 x 7 positions of ds/dA_k; map L = ReLU(sum_k alpha_k A
 """
 
 import copy
+import hashlib
 
 import numpy as np
 import torch
@@ -294,6 +295,18 @@ def reinit_block(modules):
                 elif (any(True for _ in m.parameters(recurse=False))
                       or any(True for _ in m.buffers(recurse=False))):
                     raise TypeError(f"no initialisation defined for {type(m).__name__}")
+
+
+def state_dict_sha256(model):
+    """SHA-256 over the model's state_dict in order: for each entry its name,
+    dtype, shape and raw bytes (on the CPU). Records the random networks of
+    the cascade, so they can be compared across machines and versions."""
+    h = hashlib.sha256()
+    for name, t in model.state_dict().items():
+        t = t.detach().cpu().contiguous()
+        h.update(f"{name}|{t.dtype}|{tuple(t.shape)}|".encode())
+        h.update(t.numpy().tobytes())
+    return h.hexdigest()
 
 
 def cascade(model):

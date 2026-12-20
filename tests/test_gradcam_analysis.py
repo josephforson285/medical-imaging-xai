@@ -425,3 +425,15 @@ def test_script_end_to_end(tmp_path):
 
     with pytest.raises(SystemExit, match="not overwriting"):
         script_main(inputs + [str(tmp_path / "out1")])
+
+    # --split-counts: another counts file is used (and recorded); wrong counts stop the script
+    counts = {"splits": {s: {"size_224": {"counts": {"normal": n0, "pneumonia": n1}}}
+                         for s, n0, n1 in (("val", 135, 389), ("test", 234, 391))}}
+    (tmp_path / "counts.json").write_text(json.dumps(counts))
+    with pytest.raises(ValueError, match="test label counts"):
+        script_main(inputs + [str(tmp_path / "out3"), "--split-counts", str(tmp_path / "counts.json")])
+    counts["splits"]["test"]["size_224"]["counts"]["pneumonia"] = 390
+    (tmp_path / "counts.json").write_text(json.dumps(counts))
+    script_main(inputs + [str(tmp_path / "out4"), "--split-counts", str(tmp_path / "counts.json")])
+    res4 = json.loads((tmp_path / "out4" / "summary.json").read_text())
+    assert res4["inputs"]["split_counts"]["file"] == "counts.json" and res4["runs"] == res["runs"]

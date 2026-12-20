@@ -37,7 +37,7 @@ from sklearn.metrics import confusion_matrix
 from src.gradcam import (
     CELLS, DISPLAY_PER_CELL, DISPLAY_SEED, average_ranks, border_mask, border_share,
     cascade, cells, gradcam, mean_map, normalise_sum1, randomisation_blocks,
-    reinit_block, scale_for_display, select_display, side_changes, spearman, summarise_similarity,
+    reinit_block, scale_for_display, select_display, side_changes, spearman, state_dict_sha256, summarise_similarity,
     uniform_border_share, upsample,
 )
 from src.models import CustomCNN, gradcam_target, resnet18
@@ -902,3 +902,44 @@ def test_gradcam_on_cuda_under_strict_mode(kind):
     finally:
         torch.use_deterministic_algorithms(saved[0], warn_only=saved[1])
         torch.backends.cudnn.deterministic, torch.backends.cudnn.benchmark = saved[2], saved[3]
+
+
+def state_dict_sha256_reference(model):
+    """hashlib over the same fields, written out per tensor with numpy."""
+    import hashlib
+    h = hashlib.sha256()
+    for name, t in model.state_dict().items():
+        a = t.detach().cpu().numpy()
+        h.update(f"{name}|{t.dtype}|{tuple(a.shape)}|".encode() + np.ascontiguousarray(a).tobytes())
+    return h.hexdigest()
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_state_dict_sha256(kind):
+    model = make_model(kind, torch.float32)
+    h = state_dict_sha256(model)
+    assert h == state_dict_sha256_reference(model) == state_dict_sha256(copy.deepcopy(model))
+    assert len(h) == 64
+    changed = copy.deepcopy(model)
+    with torch.no_grad():
+        p = next(changed.parameters())
+        p.view(-1)[0] = torch.nextafter(p.view(-1)[0], torch.tensor(1.0))   # one value, one ulp
+    assert state_dict_sha256(changed) != h
+    buffers = copy.deepcopy(model)                                 # buffers count too
+    next(m for m in buffers.modules() if isinstance(m, nn.BatchNorm2d)).num_batches_tracked += 1
+    assert state_dict_sha256(buffers) != h
+    assert state_dict_sha256(model.double()) != h                  # dtype counts
+
+
+def test_state_dict_sha256_names_and_shapes_count():
+    a, b = nn.Linear(2, 3), nn.Linear(2, 3)
+    b.load_state_dict(a.state_dict())
+    assert state_dict_sha256(a) == state_dict_sha256(b)
+    # same bytes, other shape
+    c, d = nn.Module(), nn.Module()
+    c.register_buffer("x", torch.arange(6.0).reshape(2, 3))
+    d.register_buffer("x", torch.arange(6.0).reshape(3, 2))
+    assert state_dict_sha256(c) != state_dict_sha256(d)
+    e = nn.Module()
+    e.register_buffer("y", torch.arange(6.0).reshape(2, 3))     # same bytes, other name
+    assert state_dict_sha256(c) != state_dict_sha256(e)

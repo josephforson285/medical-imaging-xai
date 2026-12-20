@@ -11,6 +11,7 @@ and Spearman rho per image, mean map per predicted class). Refuses to overwrite.
 The rules are in src/gradcam_analysis.py and src/gradcam.py (tested in tests/).
 This script is not changed after the Grad-CAM job has run.
 Usage: python scripts/analyse_gradcam.py <gradcam.npz> <logits.npz> <analysis.json> <out_dir>
+       [--split-counts F]   (another counts file only for dry runs on fake data; recorded)
 """
 
 import argparse
@@ -40,6 +41,7 @@ def main(argv=None):
     ap.add_argument("logits")
     ap.add_argument("analysis")
     ap.add_argument("out_dir")
+    ap.add_argument("--split-counts", default=str(SPLIT_COUNTS))
     args = ap.parse_args(argv)
     out_dir = Path(args.out_dir)
     summary_path, arrays_path = out_dir / "summary.json", out_dir / "summary_arrays.npz"
@@ -47,7 +49,7 @@ def main(argv=None):
         if p.exists():
             raise SystemExit(f"{p} exists; not overwriting")
 
-    counts = json.loads(SPLIT_COUNTS.read_text())["splits"]
+    counts = json.loads(Path(args.split_counts).read_text())["splits"]
     expected = {s: (counts[s]["size_224"]["counts"]["normal"], counts[s]["size_224"]["counts"]["pneumonia"])
                 for s in ("val", "test")}
     y_val, y_test, logits = load_logits(args.logits, expected)
@@ -58,7 +60,7 @@ def main(argv=None):
 
     result, arrays = summarise(y_val, y_test, logits, thresholds, y_gradcam, gradcam, names)
     inputs = {"gradcam": args.gradcam, "logits": args.logits, "analysis": args.analysis,
-              "split_counts": str(SPLIT_COUNTS)}
+              "split_counts": args.split_counts}
     # file names only: full paths would put local folder names into a committed file
     result["inputs"] = {k: {"file": Path(v).name, "sha256": sha256(v)} for k, v in inputs.items()}
     result["code_commit"] = code_commit()
