@@ -23,3 +23,5 @@ credentials.json
 # Training runs and temporary files from atomic writes
 runs/
 *.tmp
+# ...but the run records (JSON) copied into results/ are committed
+!results/*/runs/
