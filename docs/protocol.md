@@ -134,6 +134,29 @@ All configurations, all seeds, the learning-rate runs and any custom-CNN candida
 - **Order:** geometric transform (rotation, translation, scaling in one affine step), then brightness and contrast. Implementation: torchvision `v2.RandomAffine` (wrapped as above) and `v2.ColorJitter` [cited: torchvision 0.29.2 source]: translation is rounded to whole pixels (at most 11 at 224); brightness multiplies the image by b, contrast blends it with its own mean, x' = c·x + (1 − c)·mean(x), with b, c uniform in [0.9, 1.1], applied in random order per image, output clipped to [0, 1].
 - **Unchanged:** the ranges in Section 3, training set only, no flip.
 
+### A3. Custom CNN architecture (amendment, accepted by Joseph 2026-12-20)
+- **Changes** Section 3, custom CNN: fixes the architecture the protocol left open. Written before any custom CNN run and before its implementation in `src/`; the size figures below come from a throw-away prototype used only to count parameters and operations (no training).
+- **One fixed design, no selection.** The option to choose among up to 3 candidates by validation loss is not used. [reasoned] ResNet18 is not tuned either, so tuning only the custom CNN would bias Question 1 (C1 vs R1); it also avoids another use of the validation set.
+- **Architecture** (input 1 × 224 × 224, normalised with the training mean and standard deviation, Section 2):
+
+  | Stage | Layers | Output |
+  |---|---|---|
+  | 1 | 2 × [3×3 conv (padding 1, no bias) → BatchNorm → ReLU], 16 channels | 16 × 224 × 224 |
+  | 2–5 | 2×2 max-pool (stride 2), then 2 × [conv → BatchNorm → ReLU], 32 / 64 / 128 / 256 channels | down to 256 × 14 × 14 |
+  | 6 | 2×2 max-pool, then 2 × [conv → BatchNorm → ReLU], 256 channels | 256 × 7 × 7 |
+  | Head | global average pooling → linear 256 → 1 | 1 logit |
+
+  12 convolutional layers. Grad-CAM target: the output of stage 6 (256 × 7 × 7, after the last ReLU), the same 7 × 7 resolution as ResNet18's `layer4[-1]`.
+- **Initialisation:** as torchvision's ResNet [cited: torchvision 0.29.2 source, `ResNet.__init__`]: convolutions Kaiming-normal (`mode="fan_out"`, `nonlinearity="relu"`); BatchNorm weight 1, bias 0; linear layer PyTorch default.
+- **No dropout.** [reasoned] ResNet18 has none; weight decay (Section 4) is the only explicit regulariser in both models.
+- **Size** (computed 2026-12-20 with a forward-hook counter that reproduces torchvision's published ResNet18 figures, 11,689,512 parameters and 1.814 G operations [cited: `ResNet18_Weights.IMAGENET1K_V1.meta`]): 2,360,401 parameters and 0.874 G multiply-adds per image (to be reproduced by a test of the `src/` implementation), against 11,177,025 and 1.814 G for ResNet18 with one output. Receptive field of the last convolution: 284 px, more than the 224 px image. GPU time is measured separately (Phase 1), not inferred from these counts.
+- **Why this design [reasoned]:**
+  - 7 × 7 final map, as ResNet18, so Grad-CAM maps and the border measure (Section 8) are compared at the same resolution.
+  - A final unit sees the whole image; the 5-stage alternatives considered (14 × 14 final map) see 134–140 px.
+  - Small: about a fifth of ResNet18's parameters and half its multiply-adds.
+  - A simple repeated pattern (two 3 × 3 convolutions per stage, width doubling after pooling up to 256), easy to describe and reproduce. The pattern follows VGG (Simonyan & Zisserman, 2015); to be checked against that paper before citing it.
+- **Consequence for Question 1 [reasoned]:** C1 vs S1 compares two whole architectures (depth, residual connections, stem, width), not one feature; the paper says so.
+
 ---
 
 ## Choices settled on 2026-12-19
