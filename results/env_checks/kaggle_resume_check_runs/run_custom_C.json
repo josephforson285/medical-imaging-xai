@@ -1,0 +1,79 @@
+{
+  "settings": {
+    "arch": "custom",
+    "augment": true,
+    "lr": 0.001,
+    "seed": 0,
+    "batch_size": 64,
+    "weight_decay": 0.01,
+    "t_max": 100,
+    "eta_min": 0.0,
+    "max_epochs": 3,
+    "patience": 10,
+    "num_workers": 0,
+    "device_type": "cuda",
+    "data_file": "pneumoniamnist_224.npz"
+  },
+  "sessions": [
+    {
+      "start_epoch": 0,
+      "started": "2026-12-20T02:22:01+0000",
+      "python": "3.13.16",
+      "torch": "2.11.0+cu130",
+      "torchvision": "0.26.0+cu130",
+      "numpy": "2.1.3",
+      "cuda": "13.0",
+      "cudnn": 92700,
+      "gpu": "Tesla T4",
+      "gpu_count": 1,
+      "driver": "580.178.04\n580.178.04",
+      "commit": "55d39c2"
+    },
+    {
+      "start_epoch": 1,
+      "started": "2026-12-20T02:22:30+0000",
+      "python": "3.13.16",
+      "torch": "2.11.0+cu130",
+      "torchvision": "0.26.0+cu130",
+      "numpy": "2.1.3",
+      "cuda": "13.0",
+      "cudnn": 92700,
+      "gpu": "Tesla T4",
+      "gpu_count": 1,
+      "driver": "580.178.04\n580.178.04",
+      "commit": "55d39c2"
+    }
+  ],
+  "log": [
+    {
+      "epoch": 0,
+      "lr": 0.001,
+      "train_loss": 0.21276182178392083,
+      "val_loss": 0.15188986336001914,
+      "improved": true,
+      "train_seconds": 15.33539070300003,
+      "val_seconds": 0.584747536000009
+    },
+    {
+      "epoch": 1,
+      "lr": 0.0009997532801828658,
+      "train_loss": 0.12848426933347318,
+      "val_loss": 0.1027365194932195,
+      "improved": true,
+      "train_seconds": 15.58537771500005,
+      "val_seconds": 0.57744646499998
+    },
+    {
+      "epoch": 2,
+      "lr": 0.0009990133642141358,
+      "train_loss": 0.11658917125646806,
+      "val_loss": 0.13428983706554384,
+      "improved": false,
+      "train_seconds": 15.218788019000044,
+      "val_seconds": 0.561620883000046
+    }
+  ],
+  "best_epoch": 1,
+  "best_val_loss": 0.1027365194932195,
+  "stopped": "max_epochs"
+}

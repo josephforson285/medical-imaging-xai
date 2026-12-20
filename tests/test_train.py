@@ -206,6 +206,13 @@ def test_atomic_save_keeps_old_file_on_crash(tmp_path, monkeypatch):
     assert torch.load(path, weights_only=True)["v"].item() == 1
 
 
+def test_driver_version_one_line_per_gpu():
+    # the Kaggle output that showed the problem: two GPUs, one driver
+    assert train.driver_version("580.178.04\n580.178.04\n") == "580.178.04"
+    assert train.driver_version("1.0\n2.0\n") == "1.0,2.0"
+    assert train.driver_version("") is None
+
+
 # --- fit: resume, stopping, refusal -------------------------------------------------
 
 class NoisyData(Dataset):

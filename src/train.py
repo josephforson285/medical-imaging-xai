@@ -229,6 +229,14 @@ def code_commit():
     return head + ("+dirty" if dirty else "")
 
 
+def driver_version(nvidia_smi_output):
+    """One driver version from nvidia-smi's per-GPU lines. nvidia-smi ignores
+    CUDA_VISIBLE_DEVICES and lists every GPU (seen on Kaggle, 2026-12-20);
+    the versions are joined with commas only if they differ."""
+    versions = sorted(set(nvidia_smi_output.split()))
+    return ",".join(versions) or None
+
+
 def environment():
     """Versions, GPU and commit, recorded for every session of a run (A6)."""
     cuda = torch.cuda.is_available()
@@ -243,9 +251,9 @@ def environment():
            "driver": None, "commit": code_commit()}
     if cuda:
         try:
-            env["driver"] = subprocess.run(
+            env["driver"] = driver_version(subprocess.run(
                 ["nvidia-smi", "--query-gpu=driver_version", "--format=csv,noheader"],
-                capture_output=True, text=True).stdout.strip() or None
+                capture_output=True, text=True).stdout)
         except OSError:
             pass
     return env
