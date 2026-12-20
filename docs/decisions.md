@@ -141,6 +141,10 @@ Each entry has an ID, a date, a status (**proposed**, **accepted**, **superseded
 - **Reference hash:** computed on 2026-12-20 from the file downloaded from download.pytorch.org; its prefix matched torchvision's file name, and its size (46,830,571 bytes) matched torchvision's metadata (44.661 MiB).
 - **Why not a private copy [reasoned]:** torchvision states that pre-trained weights "may have their own licenses or terms and conditions derived from the dataset used for training" and leaves permission to the user [cited: torchvision models documentation]. ImageNet's terms of access could not be read (image-net.org refused connections, 2026-12-20). Re-hosting is avoided until they are checked.
 - **To do before publication:** read ImageNet's terms of access and state the use of ImageNet-pretrained weights in the paper.
+- **Test on Kaggle (2026-12-20):** job `kaggle/04_weights/` (internet on, code commit df8e8a2), output `results/env_checks/kaggle_weights.json`.
+  - The file was not cached before the run, was downloaded, and passed the SHA-256 check (46,830,571 bytes).
+  - Two weight sums equal the laptop's values: conv1 0.2767811817, layer4.1.bn2 running variance 6.5006712917.
+  - Forward pass on the GPU gives shape (2, 1). Versions: torch 2.11.0, torchvision 0.26.0.
 
 ---
 
