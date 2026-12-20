@@ -44,7 +44,7 @@ Each entry has an ID, a date, a status (**proposed**, **accepted**, **superseded
 
 ## D8. Repository presentation
 - **Date:** 2026-12-19 · **Status:** accepted
-- **Decision:** the public repository contains only project material; local tool configuration stays outside it, and commits carry no co-author lines.
+- **Decision:** the public repository contains only project material; local tool configuration stays outside it, and commits carry no co-author lines. *(Wording generalised 2026-12-20, before the first push.)*
 
 ## D9. Nothing is "done" until it has been reviewed
 - **Date:** 2026-12-19 · **Status:** accepted
