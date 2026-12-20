@@ -1,0 +1,33 @@
+{
+  "batch_size": 64,
+  "warmup_batches": 10,
+  "batches_per_repeat": 10,
+  "models": {
+    "custom": [
+      0.5601110900000208,
+      0.5609298279999848,
+      0.5613873300000023,
+      0.5596976769999742,
+      0.5620939959999873
+    ],
+    "resnet18": [
+      0.655119357999979,
+      0.6569233799999665,
+      0.6562979880000057,
+      0.6583339840000235,
+      0.6609824719999438
+    ]
+  },
+  "environment": {
+    "gpu": "Tesla T4",
+    "gpu_count": 1,
+    "driver": "580.178.04",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0",
+    "cudnn": 92700,
+    "device": "cuda",
+    "deterministic": true,
+    "cudnn_benchmark": false,
+    "threads": 2
+  }
+}
