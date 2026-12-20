@@ -27,3 +27,5 @@ runs/
 !results/*/runs/
 # local dry runs of Kaggle jobs (fake data)
 kaggle/*/dry_run/
+# the evaluation logits are committed despite *.npz above: raw result, labels and logits only (protocol A7)
+!results/evaluation/logits.npz
