@@ -1,0 +1,14 @@
+{
+  "started": "2026-12-20T17:04:30+0000",
+  "kaggle": true,
+  "cuda_visible_devices": "0",
+  "commit": "621309f",
+  "last_update": "2026-12-20T17:06:28+0000",
+  "pytest": {
+    "exit_code": 1,
+    "last_line": "======= 13 failed, 297 passed, 2 skipped, 2 warnings in 97.47s (0:01:37) =======",
+    "accepted": false,
+    "reason": "pytest exit code 1"
+  },
+  "stopped": "test suite not accepted: pytest exit code 1"
+}
