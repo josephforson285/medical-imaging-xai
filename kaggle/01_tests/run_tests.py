@@ -27,6 +27,11 @@ out["python"] = sys.version.split()[0]
 out["torch"] = torch.__version__
 out["torchvision"] = torchvision.__version__
 out["cuda_available"] = torch.cuda.is_available()
+for _name in ("numpy", "scipy", "sklearn"):   # libraries the tests compare against
+    try:
+        out[_name] = __import__(_name).__version__
+    except ImportError:
+        out[_name] = None
 try:
     import pytest
     out["pytest"] = pytest.__version__

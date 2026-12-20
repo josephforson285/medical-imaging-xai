@@ -7,6 +7,7 @@ cases. Where A7 differs from scikit-learn (F1 with no predicted positives,
 ECE bin edges), the difference itself is tested.
 """
 
+import inspect
 import math
 
 import numpy as np
@@ -232,7 +233,14 @@ def test_ece_by_hand():
 # --- temperature ----------------------------------------------------------------
 
 def beta_sklearn(y, z):
-    lr = LogisticRegression(alpha=0.0, fit_intercept=False, solver="newton-cholesky",
+    """Unpenalised logistic regression without intercept: its coefficient is beta.
+
+    scikit-learn 1.10 writes "no penalty" as alpha=0 (penalty was removed);
+    earlier versions (>= 1.2), as on Kaggle in 2026-12, as penalty=None.
+    """
+    no_penalty = ({"alpha": 0.0} if "alpha" in inspect.signature(LogisticRegression).parameters
+                  else {"penalty": None})
+    lr = LogisticRegression(**no_penalty, fit_intercept=False, solver="newton-cholesky",
                             tol=1e-12, max_iter=1000)
     return lr.fit(z.reshape(-1, 1), y).coef_[0, 0]
 
