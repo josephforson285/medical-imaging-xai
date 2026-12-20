@@ -322,6 +322,91 @@ After the Phase 1 review, short markers in the form *[…]* were added to Sectio
   - Border share: per model and predicted class, the mean over the defined maps (equal to the border share of the mean map, which is checked), median, minimum and maximum, with the number of all-zero maps left out. Upsampling and normalisation in float64.
   - The job writes maps and logits only; every reported number is computed from them by `scripts/analyse_gradcam.py`, committed before the job and not changed after it.
 
+### Record: Grad-CAM (Section 8, A8; 2026-12-20, not an amendment)
+- **Run:** Kaggle job `kaggle/11_gradcam/`, version 1, commit c4a79d8, 2026-12-20 21:04-21:08 UTC (222 s, of which the test suite 150 s); Tesla T4 (one visible), driver 580.178.04, torch 2.11.0+cu130, torchvision 0.26.0+cu130, CUDA 13.0, cuDNN 92700, Python 3.13.16, NumPy 2.1.3, SciPy 1.16.3; internet off; the checkpoints come from the confirmatory job's output (job 09, a kernel source). Models: the seed-0 run of each configuration (A8).
+- **Checks, in order; each had to pass before the next step** (`kaggle/11_gradcam/gradcam_job.py`):
+  1. The bundled `results/evaluation/logits.npz` and `analysis.json` have their committed SHA-256 (dd93cd24..., 980883...).
+  2. Test suite: 453 passed, 2 skipped (the cached-ImageNet-weights tests only; the job has no internet and needs none). The CUDA Grad-CAM test under strict mode ran and passed for both architectures.
+  3. The 5 seed-0 checkpoints match `results/confirmatory/weights_sha256.json`, and their settings match their run names; deterministic mode and its self-check (A4) passed.
+  4. For every run, t_b in `analysis.json` equals Youden's threshold refitted on the stored validation logits; the dataset labels equal the stored ones (validation 135/389, test 234/390, normal/pneumonia).
+  5. Before any test image: validation logits recomputed without gradients equal the stored ones (largest absolute difference 0.0, all 5 models; tolerance 1e-4).
+  6. Trained maps of all 624 test images: the logits recomputed with the maps equal the stored ones (largest absolute difference 0.0); no image changed side of t_b (the stored test logit closest to t_b lies 0.0047 from it, C2); no trained map is all zero.
+  7. Cascading randomisation: 7 steps for the custom CNN, 6 for ResNet18, 32 in all, with the SHA-256 of each step's weights recorded. At the last step the weights are identical within each architecture (C1 = C2; R1 = R2 = S1; 29 distinct hashes of 32), as re-initialising every block after `torch.manual_seed(0)` implies.
+- **Output** (commit dc3ad35): `results/gradcam/gradcam.npz` (SHA-256 23fd3da0..., as recorded by the job), `gradcam.json`, `kaggle_tests.txt` (the job's test output). The downloaded files equal the committed ones byte for byte.
+- **Summary:** `scripts/analyse_gradcam.py` and the `src` code it uses, last changed in commit 1abe1ff, before the job's commit, and unchanged since, run once on the job output at commit dc3ad35 (clean tree). Before summarising it repeats the checks of steps 4 and 6 (t_b against Youden refitted, labels, side changes, tolerance) and checks that each mean border share equals the border share of the mean map. Output: `results/gradcam/summary.json`, with the SHA-256 of its four inputs (`gradcam.npz`, `logits.npz`, `analysis.json`, `split_counts.json`); and `summary_arrays.npz` (per-image values and mean maps, SHA-256 05560a23...), not committed (Joseph's decision, 2026-12-20): it is derived, and the same script regenerates it byte for byte (checked 2026-12-20).
+- **Independent check:** `scripts/check_gradcam_summary.py` (commit f2a706a) recomputes `summary.json` without `src.gradcam` or `src.gradcam_analysis`: bilinear upsampling by an explicit 224 × 7 weight matrix, the border by an integer pixel rule, Spearman's ρ by `scipy.stats.spearmanr`, statistics by Python's `statistics` module, A8's display selection replayed, and the cells by brute force (they also equal the threshold-(b) confusion matrices in `analysis.json`). All counts and indices agree exactly; the 243 numerical values agree to within 2.2e-16. Its `--planted` mode plants ten mistakes one at a time in copies of `summary.json` (border shares, ρ statistics, counts, a displayed index, a cell count, the uniform reference); each is detected.
+- **Laptop check of the re-initialisation** (A8, Implementation): `scripts/check_reinit_hashes.py` (commit 1277572) on the laptop CPU, torch 2.16.0+cpu, torchvision 0.29.2+cpu, weights only, no data: each checkpoint is first checked against `weights_sha256.json`, then the cascade is repeated. The SHA-256 of the weights equals the job's at all 32 steps (`results/gradcam/laptop_reinit_hashes.json`).
+- **This record:** generated from the result files by `scripts/record_gradcam.py` and checked against them by `scripts/check_record_gradcam.py` (commit f2a706a; its `--planted` mode plants mistakes in copies of the text).
+- **Cells and displayed images** (seed-0 models, test set, threshold (b); t_b fitted on validation, rounded to 3 decimals; displayed = min(8, n) per cell, A8):
+
+| Model | t_b (validation) | TP | TN | FP | FN | Displayed images | Closest stored test logit to t_b |
+|---|---|---|---|---|---|---|---|
+| C1 | 0.524 | 389 | 167 | 67 | 1 | 25 | 0.0268 |
+| C2 | 1.141 | 388 | 176 | 58 | 2 | 26 | 0.0047 |
+| R1 | 2.638 | 389 | 198 | 36 | 1 | 25 | 0.0475 |
+| R2 | 0.355 | 387 | 194 | 40 | 3 | 27 | 0.0278 |
+| S1 | 0.000 | 386 | 160 | 74 | 4 | 28 | 0.0344 |
+
+- **Border share** of the trained maps (A8: 22 pixels per side; each map upsampled and divided by its sum; a uniform map gives 0.3543). Per model and predicted class: number of maps, all-zero maps left out, and the mean, median, minimum and maximum over the maps used; rounded to 4 decimals. Each mean equals the border share of the class's mean map (checked by the summary script and the independent check).
+
+| Model | Predicted class | Maps | All-zero | Mean | Median | Min | Max |
+|---|---|---|---|---|---|---|---|
+| C1 | pneumonia | 456 | 0 | 0.2925 | 0.2950 | 0.1583 | 0.4709 |
+| C1 | normal | 168 | 0 | 0.2575 | 0.2531 | 0.1370 | 0.4278 |
+| C2 | pneumonia | 446 | 0 | 0.2524 | 0.2558 | 0.1166 | 0.3589 |
+| C2 | normal | 178 | 0 | 0.2702 | 0.2618 | 0.1230 | 0.4800 |
+| R1 | pneumonia | 425 | 0 | 0.3435 | 0.3443 | 0.2778 | 0.5241 |
+| R1 | normal | 199 | 0 | 0.1889 | 0.1886 | 0.0083 | 0.3071 |
+| R2 | pneumonia | 427 | 0 | 0.3298 | 0.3324 | 0.1433 | 0.5289 |
+| R2 | normal | 197 | 0 | 0.2081 | 0.2026 | 0.0881 | 0.3833 |
+| S1 | pneumonia | 460 | 0 | 0.3728 | 0.3572 | 0.2980 | 0.6624 |
+| S1 | normal | 164 | 0 | 0.1883 | 0.1927 | 0.0400 | 0.2984 |
+
+- **Randomisation check** (A8; cascading: at step k the top k blocks are re-initialised). Spearman's ρ between each image's trained map and its map at that step, for all 624 test images and, as Section 8 originally planned, for the displayed images only; undefined values (a constant map) are counted and left out; median, minimum and maximum rounded to 3 decimals.
+
+| Model | Step | Block added | All: undefined | All: median | All: min | All: max | Displayed: undefined (of n) | Displayed: median | Displayed: min | Displayed: max |
+|---|---|---|---|---|---|---|---|---|---|---|
+| C1 | 1 | `fc` | 228 | 0.031 | -0.816 | 0.898 | 8 of 25 | 0.002 | -0.516 | 0.788 |
+| C1 | 2 | `stages[5]` | 0 | 0.100 | -0.408 | 0.560 | 0 of 25 | 0.101 | -0.211 | 0.374 |
+| C1 | 3 | `stages[4]` | 2 | 0.116 | -0.488 | 0.583 | 0 of 25 | 0.050 | -0.260 | 0.370 |
+| C1 | 4 | `stages[3]` | 4 | -0.063 | -0.568 | 0.860 | 0 of 25 | -0.015 | -0.490 | 0.560 |
+| C1 | 5 | `stages[2]` | 5 | -0.140 | -0.593 | 0.690 | 2 of 25 | -0.089 | -0.388 | 0.497 |
+| C1 | 6 | `stages[1]` | 0 | -0.099 | -0.529 | 0.735 | 0 of 25 | -0.124 | -0.460 | 0.518 |
+| C1 | 7 | `stages[0]` | 1 | -0.067 | -0.612 | 0.625 | 0 of 25 | -0.125 | -0.522 | 0.438 |
+| C2 | 1 | `fc` | 11 | -0.031 | -0.747 | 0.420 | 0 of 26 | -0.240 | -0.643 | 0.329 |
+| C2 | 2 | `stages[5]` | 0 | 0.018 | -0.478 | 0.451 | 0 of 26 | 0.032 | -0.210 | 0.250 |
+| C2 | 3 | `stages[4]` | 4 | 0.029 | -0.445 | 0.598 | 0 of 26 | 0.062 | -0.395 | 0.331 |
+| C2 | 4 | `stages[3]` | 1 | -0.136 | -0.543 | 0.748 | 0 of 26 | -0.051 | -0.540 | 0.482 |
+| C2 | 5 | `stages[2]` | 0 | -0.174 | -0.491 | 0.802 | 0 of 26 | -0.131 | -0.488 | 0.638 |
+| C2 | 6 | `stages[1]` | 0 | -0.190 | -0.616 | 0.751 | 0 of 26 | -0.067 | -0.445 | 0.684 |
+| C2 | 7 | `stages[0]` | 1 | -0.220 | -0.599 | 0.687 | 0 of 26 | -0.195 | -0.471 | 0.507 |
+| R1 | 1 | `fc` | 0 | 0.082 | -0.602 | 0.970 | 0 of 25 | 0.175 | -0.350 | 0.892 |
+| R1 | 2 | `layer4` | 0 | 0.014 | -0.527 | 0.552 | 0 of 25 | 0.034 | -0.176 | 0.503 |
+| R1 | 3 | `layer3` | 0 | -0.137 | -0.559 | 0.471 | 0 of 25 | -0.053 | -0.393 | 0.224 |
+| R1 | 4 | `layer2` | 0 | -0.162 | -0.628 | 0.485 | 0 of 25 | -0.097 | -0.383 | 0.190 |
+| R1 | 5 | `layer1` | 0 | -0.194 | -0.702 | 0.537 | 0 of 25 | -0.059 | -0.484 | 0.337 |
+| R1 | 6 | `stem` | 0 | -0.193 | -0.636 | 0.469 | 0 of 25 | -0.173 | -0.533 | 0.335 |
+| R2 | 1 | `fc` | 0 | 0.531 | -0.688 | 0.946 | 0 of 27 | 0.619 | -0.081 | 0.842 |
+| R2 | 2 | `layer4` | 0 | -0.089 | -0.471 | 0.363 | 0 of 27 | -0.112 | -0.391 | 0.197 |
+| R2 | 3 | `layer3` | 0 | -0.124 | -0.561 | 0.470 | 0 of 27 | -0.130 | -0.360 | 0.311 |
+| R2 | 4 | `layer2` | 0 | -0.169 | -0.639 | 0.486 | 0 of 27 | -0.148 | -0.493 | 0.149 |
+| R2 | 5 | `layer1` | 0 | -0.196 | -0.692 | 0.450 | 0 of 27 | -0.170 | -0.598 | 0.214 |
+| R2 | 6 | `stem` | 0 | -0.193 | -0.661 | 0.518 | 0 of 27 | -0.198 | -0.520 | 0.386 |
+| S1 | 1 | `fc` | 0 | 0.123 | -0.435 | 0.660 | 0 of 28 | 0.121 | -0.328 | 0.363 |
+| S1 | 2 | `layer4` | 0 | 0.034 | -0.590 | 0.638 | 0 of 28 | -0.065 | -0.314 | 0.265 |
+| S1 | 3 | `layer3` | 0 | -0.181 | -0.582 | 0.318 | 0 of 28 | -0.160 | -0.409 | 0.069 |
+| S1 | 4 | `layer2` | 0 | -0.131 | -0.590 | 0.416 | 0 of 28 | -0.189 | -0.452 | 0.155 |
+| S1 | 5 | `layer1` | 0 | -0.080 | -0.479 | 0.547 | 0 of 28 | -0.058 | -0.479 | 0.179 |
+| S1 | 6 | `stem` | 0 | -0.078 | -0.523 | 0.519 | 0 of 28 | -0.035 | -0.433 | 0.200 |
+
+- **Observed, not interpreted:**
+  - Every undefined ρ comes from an all-zero map of the randomised model (at every step the count equals the job's count of all-zero maps, and no map has a non-finite value). Most are at C1's first step (`fc` only): 228 of 624. The other 29 are spread over C1 and C2 (table above); the three ResNet18 models have none.
+  - Median ρ at the first step (`fc` only): C1 0.031, C2 -0.031, R1 0.082, R2 0.531, S1 0.123. At every later step, every model's median lies between -0.220 and 0.116; at the last step (fully re-initialised network): C1 -0.067, C2 -0.220, R1 -0.193, R2 -0.193, S1 -0.078.
+  - At every step of every model, the lowest per-image ρ is at most -0.408 and the highest at least 0.318.
+  - Border share: one of the ten means lies above the uniform reference (0.3543): S1, predicted pneumonia, 0.3728. The others range from 0.1883 to 0.3435.
+  - The maps were not compared with any annotation; nothing here shows where lesions are, or concerns clinical use (Section 8). The figures (displayed images and mean maps) are still to be made.
+- **Deviations:** A8 itself is a deviation (written after the test metrics). The job and the summary followed A8 and its Implementation bullet; no further deviation.
+
 ---
 
 ## Choices settled on 2026-12-19
