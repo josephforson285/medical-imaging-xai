@@ -9,9 +9,12 @@ References that do not use src/gradcam.py:
   gradient varies over positions and the mean over positions matters;
 - a NumPy bilinear resize written from the half-pixel definition;
 - the border rule of A8 applied pixel by pixel with exact fractions;
-- hand-worked cases (border shares, mean maps).
+- hand-worked cases (border shares, mean maps);
+- scipy.stats.spearmanr and rankdata, scikit-learn's confusion_matrix, hand
+  values of Spearman's rho, and A8's selection procedure replayed step by step.
 """
 
+import warnings
 from fractions import Fraction
 
 import numpy as np
@@ -19,9 +22,13 @@ import pytest
 import torch
 import torch.nn as nn
 
+import scipy.stats
+from sklearn.metrics import confusion_matrix
+
 from src.gradcam import (
-    border_mask, border_share, gradcam, mean_map, normalise_sum1, scale_for_display,
-    uniform_border_share, upsample,
+    CELLS, DISPLAY_PER_CELL, DISPLAY_SEED, average_ranks, border_mask, border_share,
+    cells, gradcam, mean_map, normalise_sum1, scale_for_display, select_display,
+    spearman, summarise_similarity, uniform_border_share, upsample,
 )
 from src.models import CustomCNN, gradcam_target, resnet18
 
@@ -405,3 +412,186 @@ def test_scale_for_display():
         assert scaled[i].max() == 1.0
         torch.testing.assert_close(scaled[i], maps[i] / maps[i].max(), rtol=0, atol=0)
     assert torch.all(scaled[2] == 0)
+
+
+# === Piece 3: Spearman, cells, displayed images ================================
+
+def gradcam_like(n, seed, zero_share=0.5):
+    """(n, 7, 7) maps >= 0 with many exact zeros (ties), as after the ReLU,
+    plus a few rounded values (more ties)."""
+    rng = np.random.default_rng(seed)
+    m = rng.normal(size=(n, 7, 7))
+    m[rng.random((n, 7, 7)) < zero_share] = 0
+    m = np.maximum(m, 0)
+    m[:, 0, :3] = np.round(m[:, 0, :3], 1)
+    return m
+
+
+def test_average_ranks_against_scipy_and_hand():
+    assert average_ranks(np.array([3.0, 1.0, 3.0, 2.0])).tolist() == [3.5, 1.0, 3.5, 2.0]
+    assert average_ranks(np.array([0.0, 0.0, 0.0])).tolist() == [2.0, 2.0, 2.0]
+    for x in gradcam_like(20, 0).reshape(20, -1):
+        np.testing.assert_array_equal(average_ranks(x), scipy.stats.rankdata(x, method="average"))
+
+
+def test_spearman_hand_values():
+    # no ties: rho = 1 - 6 sum d^2 / (n (n^2 - 1)) = 1 - 6 * 2 / 60 = 0.8
+    assert spearman([[1, 2, 3, 4]], [[1, 3, 2, 4]])[0] == pytest.approx(0.8, abs=1e-15)
+    # ties: ranks (1, 2.5, 2.5, 4) and (1, 4, 2.5, 2.5); centred (-1.5, 0, 0, 1.5) and
+    # (-1.5, 1.5, 0, 0): 2.25 / sqrt(4.5 * 4.5) = 0.5
+    assert spearman([[1, 2, 2, 3]], [[1, 3, 2, 2]])[0] == pytest.approx(0.5, abs=1e-15)
+    x = gradcam_like(1, 1)
+    assert spearman(x, x)[0] == 1.0
+    assert spearman(x, -x)[0] == -1.0
+    assert spearman(x, np.exp(3 * x))[0] == 1.0          # rank based: monotone maps agree
+
+
+def test_spearman_matches_scipy_with_ties():
+    a, b = gradcam_like(200, 2), gradcam_like(200, 3)
+    b[:50] = a[:50] * 2 + gradcam_like(50, 4, zero_share=0.8)   # related pairs too
+    rho = spearman(a, b)
+    expected = [scipy.stats.spearmanr(x.ravel(), y.ravel()).statistic for x, y in zip(a, b)]
+    assert not np.isnan(rho).any()
+    np.testing.assert_allclose(rho, expected, rtol=0, atol=1e-12)
+    assert np.all(np.abs(rho) <= 1)
+    assert rho[:50].mean() > 0.5 and abs(rho[50:].mean()) < 0.1
+    np.testing.assert_array_equal(spearman(b, a), rho)        # symmetric
+
+
+@pytest.mark.parametrize("case", ["constant", "all_zero", "nan", "inf", "-inf"])
+@pytest.mark.parametrize("side", [0, 1])
+def test_spearman_undefined(case, side):
+    a, b = gradcam_like(3, 5), gradcam_like(3, 6)
+    bad = (a, b)[side]
+    if case == "constant":
+        bad[1] = 0.7
+    elif case == "all_zero":
+        bad[1] = 0
+    else:
+        bad[1, 2, 2] = {"nan": np.nan, "inf": np.inf, "-inf": -np.inf}[case]
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")        # undefined by rule, not by computing 0/0
+        rho = spearman(a, b)
+    assert np.isnan(rho[1])
+    assert not np.isnan(rho[[0, 2]]).any()
+    if case == "nan" or case in ("constant", "all_zero"):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")          # scipy warns on constant input
+            assert np.isnan(scipy.stats.spearmanr(a[1].ravel(), b[1].ravel()).statistic)
+    else:
+        # A8 differs from scipy here: scipy ranks inf as a value and returns a number
+        assert not np.isnan(scipy.stats.spearmanr(a[1].ravel(), b[1].ravel()).statistic)
+
+
+def test_spearman_accepts_torch_maps_and_checks_shapes():
+    a, b = torch.rand(2, 7, 7), torch.rand(2, 7, 7)
+    np.testing.assert_allclose(spearman(a, b), spearman(a.numpy(), b.numpy()))
+    with pytest.raises(ValueError):
+        spearman(np.zeros((2, 7, 7)), np.zeros((3, 7, 7)))
+    with pytest.raises(ValueError):
+        spearman(np.zeros(49), np.zeros(49))
+
+
+def test_summarise_similarity():
+    s = summarise_similarity([0.5, np.nan, -0.2, 0.9])
+    assert s == {"n_defined": 3, "n_undefined": 1, "median": 0.5, "min": -0.2, "max": 0.9}
+    assert summarise_similarity([0.1, 0.3, np.nan, 0.6, 0.2])["median"] == pytest.approx(0.25)
+    assert summarise_similarity([np.nan, np.nan]) == {
+        "n_defined": 0, "n_undefined": 2, "median": None, "min": None, "max": None}
+
+
+def test_cells_hand_case_and_tie_at_threshold():
+    y = np.array([1, 1, 0, 0, 1, 0])
+    z = np.array([2.0, 0.5, 0.5, -1.0, -3.0, 0.49])
+    c = cells(y, z, 0.5)                         # z == t counts as pneumonia (A7)
+    assert list(c) == list(CELLS)
+    assert {k: v.tolist() for k, v in c.items()} == {
+        "TP": [0, 1], "TN": [3, 5], "FP": [2], "FN": [4]}
+
+
+def test_cells_match_sklearn_confusion_matrix():
+    rng = np.random.default_rng(7)
+    y = rng.integers(0, 2, 624)
+    z = rng.normal(size=624) + 1.5 * y
+    t = 0.3
+    c = cells(y, z, t)
+    tn, fp, fn, tp = confusion_matrix(y, (z >= t).astype(int), labels=[0, 1]).ravel()
+    assert [len(c[k]) for k in CELLS] == [tp, tn, fp, fn]
+    together = np.concatenate([c[k] for k in CELLS])
+    assert np.array_equal(np.sort(together), np.arange(624))     # a partition
+    assert all(np.all(np.diff(c[k]) > 0) for k in CELLS)          # sorted
+    assert np.all(y[c["TP"]] == 1) and np.all(z[c["TP"]] >= t)
+    assert np.all(y[c["FN"]] == 1) and np.all(z[c["FN"]] < t)
+
+
+@pytest.mark.parametrize("bad", ["label2", "shape", "nan_z", "nan_t", "2d"])
+def test_cells_refuses_bad_input(bad):
+    y, z, t = np.array([0, 1, 1]), np.array([0.1, 0.2, 0.3]), 0.0
+    if bad == "label2":
+        y = np.array([0, 2, 1])
+    elif bad == "shape":
+        z = z[:2]
+    elif bad == "nan_z":
+        z = np.array([0.1, np.nan, 0.3])
+    elif bad == "nan_t":
+        t = np.nan
+    else:
+        y, z = y[None], z[None]
+    with pytest.raises(ValueError):
+        cells(y, z, t)
+
+
+def test_display_constants_from_a8():
+    assert CELLS == ("TP", "TN", "FP", "FN")
+    assert DISPLAY_SEED == 20261221 and DISPLAY_PER_CELL == 8
+
+
+def test_select_display_replays_a8_step_by_step():
+    # TP has 3 images: all are taken, but choice still consumes random state
+    c = {"TP": np.array([40, 5, 17]), "TN": np.arange(100, 120),
+         "FP": np.arange(200, 209), "FN": np.array([], dtype=np.int64)}
+    rng = np.random.default_rng(20261221)
+    expected = {}
+    for name in ("TP", "TN", "FP", "FN"):
+        pop = np.sort(c[name])
+        expected[name] = np.sort(rng.choice(pop, size=min(8, len(pop)), replace=False))
+    got = select_display(c)
+    assert list(got) == ["TP", "TN", "FP", "FN"]
+    for name in expected:
+        np.testing.assert_array_equal(got[name], expected[name])
+    assert got["TP"].tolist() == [5, 17, 40] and got["FN"].size == 0
+    # skipping the call for a full cell would change the later cells
+    rng2 = np.random.default_rng(20261221)
+    assert not np.array_equal(np.sort(rng2.choice(np.arange(100, 120), 8, replace=False)),
+                              got["TN"])
+
+
+def test_select_display_properties():
+    rng = np.random.default_rng(11)
+    perm = rng.permutation(624)
+    c = {"TP": np.sort(perm[:350]), "TN": np.sort(perm[350:520]),
+         "FP": np.sort(perm[520:620]), "FN": np.sort(perm[620:])}
+    got = select_display(c)
+    for name in CELLS:
+        assert len(got[name]) == min(8, len(c[name]))
+        assert np.all(np.diff(got[name]) > 0)                 # ascending, distinct
+        assert np.isin(got[name], c[name]).all()
+    np.testing.assert_array_equal(got["FN"], c["FN"])
+    again = select_display(c)
+    assert all(np.array_equal(got[k], again[k]) for k in CELLS)
+    other = select_display(c, seed=1)
+    assert not all(np.array_equal(got[k], other[k]) for k in CELLS)
+    shuffled = {k: rng.permutation(v) for k, v in c.items()}  # input order does not matter
+    assert all(np.array_equal(got[k], select_display(shuffled)[k]) for k in CELLS)
+
+
+def test_select_display_known_answer():
+    """Fixed answer computed with NumPy 2.5.5 (laptop): the Kaggle suite
+    (NumPy 2.1.3) passing this shows both versions draw the same images."""
+    c = {"TP": np.arange(0, 624, 4), "TN": np.arange(1, 624, 4),
+         "FP": np.arange(2, 624, 4), "FN": np.array([3, 7, 11])}
+    got = {k: v.tolist() for k, v in select_display(c).items()}
+    assert got == {"TP": [100, 124, 288, 368, 476, 500, 520, 536],
+                   "TN": [121, 201, 257, 289, 345, 449, 541, 545],
+                   "FP": [42, 90, 94, 122, 182, 482, 522, 534],
+                   "FN": [3, 7, 11]}

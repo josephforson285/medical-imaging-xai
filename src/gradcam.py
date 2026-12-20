@@ -3,12 +3,15 @@
 gradcam: 7 x 7 maps at gradcam_target(model) for a batch of images.
 upsample, normalise_sum1, border_mask, uniform_border_share, border_share,
 mean_map, scale_for_display: the whole-test-set summary and the display.
+spearman, summarise_similarity: the randomisation check's similarity (A8).
+cells, select_display: TP / TN / FP / FN at threshold (b) and the displayed images.
 
 Map (A8; Selvaraju et al., entry 3, Eq. 1-2): feature maps A (K x 7 x 7) at
 the target layer; score s = z for pneumonia, s = -z for normal; weights
 alpha_k = mean over the 7 x 7 positions of ds/dA_k; map L = ReLU(sum_k alpha_k A_k).
 """
 
+import numpy as np
 import torch
 import torch.nn.functional as F
 
@@ -16,6 +19,9 @@ from src.models import gradcam_target
 
 IMAGE_SIZE = 224
 BORDER_FRACTION = 0.1   # Section 8: the outer 10 % of the width or height
+CELLS = ("TP", "TN", "FP", "FN")   # A8: cells in this order
+DISPLAY_SEED = 20261221           # A8: numpy.random.default_rng(20261221), one per model
+DISPLAY_PER_CELL = 8              # Section 8
 
 
 def gradcam(model, x, positive, target=None):
@@ -136,3 +142,78 @@ def scale_for_display(maps):
     scaled = torch.zeros_like(maps)
     scaled[~blank] = maps[~blank] / peak[~blank][:, None, None]
     return scaled, blank
+
+
+def average_ranks(x):
+    """Ranks 1..n of a 1-D array, tied values given their average rank."""
+    _, inverse, counts = np.unique(x, return_inverse=True, return_counts=True)
+    below = np.cumsum(counts) - counts          # values smaller than each distinct value
+    return (below + (counts + 1) / 2)[inverse]
+
+
+def spearman(a, b):
+    """Spearman rank correlation of each pair of maps (A8), in float64.
+
+    a, b: arrays (n, ...) of equal shape; each row is flattened (49 values
+    for 7 x 7 maps). Returns (n,): the Pearson correlation of the average
+    ranks, NaN (undefined) where either map is constant (including all
+    zero) or has a non-finite value. Unlike scipy.stats.spearmanr, which
+    ranks inf as a value, any non-finite value makes the pair undefined.
+    """
+    a, b = np.asarray(a, dtype=np.float64), np.asarray(b, dtype=np.float64)
+    if a.shape != b.shape or a.ndim < 2:
+        raise ValueError(f"need two arrays (n, ...) of equal shape, got {a.shape} and {b.shape}")
+    a, b = a.reshape(len(a), -1), b.reshape(len(b), -1)
+    out = np.full(len(a), np.nan)
+    for i, (x, y) in enumerate(zip(a, b)):
+        if not (np.isfinite(x).all() and np.isfinite(y).all()):
+            continue
+        if x.min() == x.max() or y.min() == y.max():
+            continue
+        rx, ry = average_ranks(x), average_ranks(y)
+        rx, ry = rx - rx.mean(), ry - ry.mean()
+        out[i] = (rx @ ry) / np.sqrt((rx @ rx) * (ry @ ry))
+    return out
+
+
+def summarise_similarity(rho):
+    """Median, minimum, maximum over the defined values, and the counts (A8)."""
+    rho = np.asarray(rho, dtype=np.float64)
+    ok = ~np.isnan(rho)
+    summary = {"n_defined": int(ok.sum()), "n_undefined": int((~ok).sum())}
+    if ok.any():
+        summary.update(median=float(np.median(rho[ok])), min=float(rho[ok].min()),
+                       max=float(rho[ok].max()))
+    else:
+        summary.update(median=None, min=None, max=None)
+    return summary
+
+
+def cells(y, z, t):
+    """Test indices per cell at threshold t: predicted pneumonia if z >= t
+    (A7 decision rule), label 1 = pneumonia. Returns {cell: sorted indices}."""
+    y, z = np.asarray(y), np.asarray(z, dtype=np.float64)
+    if y.ndim != 1 or y.shape != z.shape:
+        raise ValueError(f"y and z must be 1-D of equal length, got {y.shape} and {z.shape}")
+    if not np.isin(y, (0, 1)).all():
+        raise ValueError("labels must be 0 or 1")
+    if not (np.isfinite(z).all() and np.isfinite(t)):
+        raise ValueError("logits and threshold must be finite")
+    pred, pos = z >= t, y == 1
+    return {"TP": np.flatnonzero(pos & pred), "TN": np.flatnonzero(~pos & ~pred),
+            "FP": np.flatnonzero(~pos & pred), "FN": np.flatnonzero(pos & ~pred)}
+
+
+def select_display(cell_indices, seed=DISPLAY_SEED, per_cell=DISPLAY_PER_CELL):
+    """Displayed images of one model (A8): one default_rng(seed); for the
+    cells TP, TN, FP, FN in this order, rng.choice of min(per_cell, n) of the
+    cell's indices (sorted ascending), without replacement; returned in
+    ascending order. choice is called even when all n are taken, as A8
+    states: for n > 1 it consumes random state, which changes later cells."""
+    rng = np.random.default_rng(seed)
+    out = {}
+    for name in CELLS:
+        population = np.sort(np.asarray(cell_indices[name]))
+        chosen = rng.choice(population, size=min(per_cell, len(population)), replace=False)
+        out[name] = np.sort(chosen)
+    return out
