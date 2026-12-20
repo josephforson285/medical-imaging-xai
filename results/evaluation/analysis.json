@@ -3700,6 +3700,39 @@
       "deterministic": true,
       "cudnn_benchmark": false,
       "threads": 2
+    },
+    "inference_seconds_per_image_cpu": {
+      "custom": 0.02837822560156269,
+      "resnet18": 0.033724346570312494
+    },
+    "timing_environment_cpu": {
+      "device": "cpu",
+      "cpu_model": "13th Gen Intel(R) Core(TM) i5-1334U",
+      "logical_cpus": 12,
+      "threads": 10,
+      "interop_threads": 10,
+      "omp_num_threads_env": null,
+      "mkldnn": true,
+      "governor": "powersave",
+      "on_ac_power": true,
+      "python": "3.13.18",
+      "torch": "2.16.0+cpu",
+      "numpy": "2.5.5",
+      "os": "Linux",
+      "deterministic": true,
+      "commit": "eac1ab0889522313551b8f5913a241d4be562a72",
+      "started": "2026-12-20T20:17:02+0200",
+      "loadavg_before": [
+        1.037109375,
+        2.31640625,
+        2.146484375
+      ],
+      "finished": "2026-12-20T20:20:44+0200",
+      "loadavg_after": [
+        10.86865234375,
+        6.9013671875,
+        4.04541015625
+      ]
     }
   },
   "inputs": {
@@ -3714,6 +3747,10 @@
     "gpu_timing": {
       "file": "gpu_timing.json",
       "sha256": "f43ff21e70cc064e63322b1833d0ab4aa0f63d542676754b6b6830abce999e57"
+    },
+    "cpu_timing": {
+      "file": "cpu_timing.json",
+      "sha256": "0adc40b586e8a727c2bb7eb8f03b1b4e67b0b6060dc650b2e6054c2661a5d56b"
     },
     "run_files_sha256": {
       "C1_seed0": "51f0b91d6def798017960ca03ddc252d29e6a526c8d20a94995532a8124da69a",
@@ -3733,5 +3770,5 @@
       "S1_seed2": "b2322a27b296c1a7cb490fb46230216258a77ce58f0b19a3861c324707920460"
     }
   },
-  "code_commit": "cc7fe97c1785a74c20f22d65bef83baf55fefe57"
+  "code_commit": "1cf34c4a017e5a944f874461b65127d789404f82"
 }
