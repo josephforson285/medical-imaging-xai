@@ -9,6 +9,9 @@ All models return logits of shape (B, 1); the loss needs (B,), so the
 training loop squeezes dimension 1.
 """
 
+import hashlib
+import os
+
 import torch
 import torch.nn as nn
 import torchvision
@@ -58,13 +61,48 @@ class CustomCNN(nn.Module):
         return self.fc(torch.flatten(self.pool(x), 1))
 
 
+# SHA-256 of resnet18-f37072fd.pth (IMAGENET1K_V1), computed 2026-12-20 on the
+# file downloaded from download.pytorch.org; torch.hub checked its prefix
+# f37072fd on download, and its size (46,830,571 bytes) matches torchvision's
+# metadata (44.661 MiB).
+RESNET18_V1_SHA256 = "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec"
+
+
+def sha256_of(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def ensure_resnet18_weights():
+    """Make sure the verified IMAGENET1K_V1 file is in torch's cache; return its path.
+
+    torch.hub loads a cached file without checking its hash (it checks only
+    when downloading; torch 2.16 source), so the full SHA-256 is checked here
+    every time. If the file is missing it is downloaded (needs internet).
+    """
+    weights = torchvision.models.ResNet18_Weights.IMAGENET1K_V1
+    path = os.path.join(torch.hub.get_dir(), "checkpoints", os.path.basename(weights.url))
+    if not os.path.exists(path):
+        weights.get_state_dict(progress=False, check_hash=True)
+    digest = sha256_of(path)
+    if digest != RESNET18_V1_SHA256:
+        raise ValueError(f"{path}: SHA-256 {digest} is not the IMAGENET1K_V1 file")
+    return path
+
+
 def resnet18(pretrained):
     """torchvision ResNet18 with the final layer replaced by linear 512 -> 1.
 
-    pretrained=True loads IMAGENET1K_V1 (R1, R2); False is random init (S1).
-    Loading the weights needs them in torch's cache or internet access.
+    pretrained=True loads IMAGENET1K_V1 (R1, R2) after checking the file's
+    SHA-256; False is random init (S1).
     """
-    weights = torchvision.models.ResNet18_Weights.IMAGENET1K_V1 if pretrained else None
+    weights = None
+    if pretrained:
+        ensure_resnet18_weights()
+        weights = torchvision.models.ResNet18_Weights.IMAGENET1K_V1
     model = torchvision.models.resnet18(weights=weights)
     model.fc = nn.Linear(model.fc.in_features, 1)
     return model

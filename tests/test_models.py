@@ -5,13 +5,20 @@ separate method (closed-form sums), not taken from src/models.py.
 """
 
 import math
+import os
 
 import pytest
 import torch
 import torch.nn as nn
 import torchvision
 
-from src.models import CustomCNN, count_macs, count_params, gradcam_target, resnet18
+import shutil
+
+import src.models as models_module
+from src.models import (
+    RESNET18_V1_SHA256, CustomCNN, count_macs, count_params, ensure_resnet18_weights,
+    gradcam_target, resnet18, sha256_of,
+)
 
 # A3 table: (output channels, output width) per stage, for a 1 x 224 x 224 input
 A3_STAGES = [(16, 224), (32, 112), (64, 56), (128, 28), (256, 14), (256, 7)]
@@ -259,6 +266,7 @@ def test_resnet18_weights_choice(monkeypatch):
         return real(weights=None)
 
     monkeypatch.setattr(torchvision.models, "resnet18", fake)
+    monkeypatch.setattr(models_module, "ensure_resnet18_weights", lambda: None)  # offline
     resnet18(pretrained=True)
     resnet18(pretrained=False)
     assert asked[0] is torchvision.models.ResNet18_Weights.IMAGENET1K_V1
@@ -270,3 +278,68 @@ def test_count_macs_on_model_device():
     # Input is created on the model's device (CPU here; CUDA on Kaggle).
     model = CustomCNN()
     assert count_macs(model, (1, 224, 224)) == closed_form_custom()[1]
+
+
+
+# --- pretrained weights (R1, R2): verified file, loadable offline -------------
+
+CACHED = os.path.join(torch.hub.get_dir(), "checkpoints", "resnet18-f37072fd.pth")
+
+
+def need_cached_weights():
+    if not os.path.exists(CACHED):
+        pytest.skip(f"{CACHED} not present (download once with internet)")
+    return CACHED
+
+
+def test_sha256_of_known_vector(tmp_path):
+    # FIPS 180-2 test vector, also checked with sha256sum and openssl
+    f = tmp_path / "abc"
+    f.write_bytes(b"abc")
+    assert sha256_of(f) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+
+
+def test_expected_hash_matches_torchvision_file_name():
+    # torch.hub names files <name>-<first 8 hex of SHA-256>.pth
+    url = torchvision.models.ResNet18_Weights.IMAGENET1K_V1.url
+    assert RESNET18_V1_SHA256.startswith(url.rsplit("-", 1)[1].split(".")[0])
+
+
+def copy_into_hub(tmp_path, monkeypatch, tamper=False):
+    hub = tmp_path / "hub"
+    (hub / "checkpoints").mkdir(parents=True)
+    target = hub / "checkpoints" / "resnet18-f37072fd.pth"
+    shutil.copy(need_cached_weights(), target)
+    if tamper:
+        with open(target, "r+b") as f:
+            f.seek(1000)
+            byte = f.read(1)
+            f.seek(1000)
+            f.write(bytes([byte[0] ^ 0xFF]))
+    monkeypatch.setattr(torch.hub, "get_dir", lambda: str(hub))
+
+    def no_download(*args, **kwargs):
+        raise AssertionError("tried to download")
+
+    monkeypatch.setattr(torch.hub, "download_url_to_file", no_download)
+    return target
+
+
+def test_pretrained_loads_from_copy_without_download(tmp_path, monkeypatch):
+    # The Kaggle mechanism: a verified copy in the hub cache, no internet.
+    target = copy_into_hub(tmp_path, monkeypatch)
+    model = resnet18(pretrained=True)
+    state = torch.load(target, map_location="cpu", weights_only=True)
+    for name in ("conv1.weight", "layer1.0.conv1.weight", "layer4.1.bn2.running_var"):
+        assert torch.equal(model.state_dict()[name], state[name])
+    assert model.fc.out_features == 1
+
+
+def test_tampered_copy_is_refused(tmp_path, monkeypatch):
+    copy_into_hub(tmp_path, monkeypatch, tamper=True)
+    # match our own message, so a load error from the corrupted file itself
+    # cannot make the test pass
+    with pytest.raises(ValueError, match="SHA-256"):
+        ensure_resnet18_weights()
+    with pytest.raises(ValueError, match="SHA-256"):
+        resnet18(pretrained=True)

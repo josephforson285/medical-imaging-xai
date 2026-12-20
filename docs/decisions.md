@@ -134,6 +134,14 @@ Each entry has an ID, a date, a status (**proposed**, **accepted**, **superseded
     The exploratory linear probe is not included.
   - Still unknown: the weekly Kaggle GPU quota, needed for the seed decision.
 
+## D18. ImageNet weights for R1 and R2: downloaded in the job, hash checked
+- **Date:** 2026-12-20 · **Status:** accepted (Joseph, 2026-12-20)
+- **Decision:** the R1 and R2 Kaggle jobs run with internet enabled, and torchvision downloads `resnet18-f37072fd.pth` (IMAGENET1K_V1) from download.pytorch.org. All other jobs stay offline. No copy of the weights is uploaded to Kaggle.
+- **Check:** `src/models.py` verifies the file's full SHA-256 (`f37072fd47e89c5e…`) before every pretrained load. [cited: torch 2.16 source, `torch.hub.load_state_dict_from_url`] torch.hub checks only the 8-character prefix, and only while downloading; a cached file is loaded unchecked.
+- **Reference hash:** computed on 2026-12-20 from the file downloaded from download.pytorch.org; its prefix matched torchvision's file name, and its size (46,830,571 bytes) matched torchvision's metadata (44.661 MiB).
+- **Why not a private copy [reasoned]:** torchvision states that pre-trained weights "may have their own licenses or terms and conditions derived from the dataset used for training" and leaves permission to the user [cited: torchvision models documentation]. ImageNet's terms of access could not be read (image-net.org refused connections, 2026-12-20). Re-hosting is avoided until they are checked.
+- **To do before publication:** read ImageNet's terms of access and state the use of ImageNet-pretrained weights in the paper.
+
 ---
 
 ## Open questions
