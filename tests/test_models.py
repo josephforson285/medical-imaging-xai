@@ -343,3 +343,41 @@ def test_tampered_copy_is_refused(tmp_path, monkeypatch):
         ensure_resnet18_weights()
     with pytest.raises(ValueError, match="SHA-256"):
         resnet18(pretrained=True)
+
+
+# --- amendment A4: deterministic global average pooling ----------------------
+
+@pytest.mark.parametrize("make", [lambda: CustomCNN(), lambda: resnet18(pretrained=False)])
+def test_no_adaptive_avgpool_left(make):
+    # A4: AdaptiveAvgPool2d's backward is non-deterministic on CUDA.
+    model = make()
+    assert not any(isinstance(m, nn.AdaptiveAvgPool2d) for m in model.modules())
+    assert sum(isinstance(m, models_module.GlobalAvgPool) for m in model.modules()) == 1
+
+
+def test_global_avgpool_matches_adaptive_avgpool():
+    # Reference: torch's AdaptiveAvgPool2d(1), forward and backward, float64.
+    torch.manual_seed(0)
+    x = torch.randn(4, 8, 7, 7, dtype=torch.float64, requires_grad=True)
+    g = torch.randn(4, 8, 1, 1, dtype=torch.float64)
+    ref = nn.AdaptiveAvgPool2d(1)(x)
+    out = models_module.GlobalAvgPool()(x)
+    assert out.shape == ref.shape == (4, 8, 1, 1)
+    torch.testing.assert_close(out, ref, rtol=0, atol=1e-15)
+    (g_ref,) = torch.autograd.grad(ref, x, g)
+    (g_out,) = torch.autograd.grad(out, x, g)
+    torch.testing.assert_close(g_out, g_ref, rtol=0, atol=1e-15)
+    # closed form: each input gets its output's gradient / (7 * 7)
+    torch.testing.assert_close(g_out, g.expand_as(x) / 49, rtol=0, atol=1e-15)
+
+
+def test_resnet18_logits_unchanged_by_a4():
+    # Same weights, torchvision's own AdaptiveAvgPool2d put back: logits must agree.
+    torch.manual_seed(0)
+    model = resnet18(pretrained=False).eval()
+    ref = resnet18(pretrained=False).eval()
+    ref.load_state_dict(model.state_dict())
+    ref.avgpool = nn.AdaptiveAvgPool2d(1)
+    x = torch.randn(2, 3, 224, 224)
+    with torch.no_grad():
+        torch.testing.assert_close(model(x), ref(x), rtol=0, atol=1e-6)

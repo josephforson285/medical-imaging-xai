@@ -4,6 +4,7 @@
 - resnet18: torchvision ResNet18 with a one-output head (R1, R2, S1).
 - gradcam_target: the layer whose output Grad-CAM uses (Section 8).
 - count_params, count_macs: model size, as reported in A3 and Section 5.
+- GlobalAvgPool: global average pooling as a plain mean (amendment A4).
 
 All models return logits of shape (B, 1); the loss needs (B,), so the
 training loop squeezes dimension 1.
@@ -25,9 +26,21 @@ def conv_bn_relu(c_in, c_out):
             nn.BatchNorm2d(c_out), nn.ReLU(inplace=True)]
 
 
+class GlobalAvgPool(nn.Module):
+    """Mean over height and width; output (B, C, 1, 1), as AdaptiveAvgPool2d(1).
+
+    Amendment A4: AdaptiveAvgPool2d's backward is non-deterministic on CUDA
+    (torch.use_deterministic_algorithms docstring, torch 2.16); a mean has a
+    deterministic backward (each gradient divided evenly over H x W).
+    """
+
+    def forward(self, x):
+        return x.mean(dim=(2, 3), keepdim=True)
+
+
 class CustomCNN(nn.Module):
     """Amendment A3: 6 stages of two conv-BN-ReLU layers, 2x2 max-pool before
-    stages 2-6, global average pooling, linear 256 -> 1.
+    stages 2-6, global average pooling (GlobalAvgPool, A4), linear 256 -> 1.
 
     Input (B, 1, 224, 224) gives stage outputs 224, 112, 56, 28, 14, 7 pixels
     wide; stage 6 output (B, 256, 7, 7) is the Grad-CAM target.
@@ -42,7 +55,7 @@ class CustomCNN(nn.Module):
             stages.append(nn.Sequential(*layers))
             c_in = c_out
         self.stages = nn.Sequential(*stages)
-        self.pool = nn.AdaptiveAvgPool2d(1)
+        self.pool = GlobalAvgPool()
         self.fc = nn.Linear(c_in, 1)
         self._init_weights()
 
@@ -97,13 +110,15 @@ def resnet18(pretrained):
     """torchvision ResNet18 with the final layer replaced by linear 512 -> 1.
 
     pretrained=True loads IMAGENET1K_V1 (R1, R2) after checking the file's
-    SHA-256; False is random init (S1).
+    SHA-256; False is random init (S1). torchvision's avgpool
+    (AdaptiveAvgPool2d) is replaced by GlobalAvgPool (A4); it has no weights.
     """
     weights = None
     if pretrained:
         ensure_resnet18_weights()
         weights = torchvision.models.ResNet18_Weights.IMAGENET1K_V1
     model = torchvision.models.resnet18(weights=weights)
+    model.avgpool = GlobalAvgPool()
     model.fc = nn.Linear(model.fc.in_features, 1)
     return model
 
