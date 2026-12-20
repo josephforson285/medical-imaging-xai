@@ -429,6 +429,10 @@ After the Phase 1 review, short markers in the form *[…]* were added to Sectio
 - **Not claimed:** "no" does not show that a model ignores such features (Section 1, Q4); overlap shows where the map is bright, not what the model uses (entry 6). No lesion localisation, no clinical meaning.
 - **Reporting:** the write-up follows the GRRAS items (entry 7); the agreement study is named as an interrater agreement study (item 1).
 - **Assumption not met** (stated): Cohen's κ assumes independent units [cited: entry 8, p. 38]; Part 2 repeats X-rays across models. The cluster bootstrap allows for this in the interval; the point value still weights an X-ray by its number of maps.
+- **Implementation** (Joseph, 2026-12-21, before any rating):
+  - Sheet: R is drawn as a line with a light uniform tint inside (one colour, not a colour map), because a line alone is ambiguous here. Measured on the 131 displayed maps from `gradcam.npz` (map arrays only; no image displayed; `scipy.ndimage.label`, 4-connectivity): R touches the image edge in 123 maps; it has 1 part in 97 maps, 2 in 26 and 3 in 8; no R has a hole.
+  - R's area per map (share of the 224 × 224 pixels; measured range 0.088 to 0.950, median 0.331; recomputed independently with torch `interpolate` and `binary_fill_holes`) is reported with the overlap answers: per map in the results, and per model and cell as median, minimum and maximum. [reasoned] A larger R overlaps more of any image, so an overlap is less specific when R is large. Descriptive only; no rating changes.
+  - Rater instructions: `docs/a9_rater_instructions.md`, committed before rating.
 
 ---
 
