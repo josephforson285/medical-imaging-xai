@@ -6,14 +6,23 @@ References that do not use src/gradcam.py:
   alpha_k = sign * w_k / 49 and L = ReLU(sign * sum_k w_k A_k / 49) (CAM),
   computed with no autograd from a separate forward pass;
 - finite differences, for a toy network whose head is non-linear, so the
-  gradient varies over positions and the mean over positions matters.
+  gradient varies over positions and the mean over positions matters;
+- a NumPy bilinear resize written from the half-pixel definition;
+- the border rule of A8 applied pixel by pixel with exact fractions;
+- hand-worked cases (border shares, mean maps).
 """
 
+from fractions import Fraction
+
+import numpy as np
 import pytest
 import torch
 import torch.nn as nn
 
-from src.gradcam import gradcam
+from src.gradcam import (
+    border_mask, border_share, gradcam, mean_map, normalise_sum1, scale_for_display,
+    uniform_border_share, upsample,
+)
 from src.models import CustomCNN, gradcam_target, resnet18
 
 
@@ -212,3 +221,187 @@ def test_works_under_strict_mode():
     finally:
         torch.use_deterministic_algorithms(saved[0], warn_only=saved[1])
         torch.backends.cudnn.deterministic, torch.backends.cudnn.benchmark = saved[2], saved[3]
+
+
+# === Piece 2: upsampling, normalisation, border share, display =================
+
+def bilinear_weights(n_in, n_out):
+    """(n_out, n_in) weights of half-pixel bilinear resizing: output pixel d
+    sits at input position (d + 0.5) n_in / n_out - 0.5, clamped to [0, n_in - 1],
+    and mixes the two nearest input cells linearly."""
+    W = np.zeros((n_out, n_in))
+    for d in range(n_out):
+        src = min(max((d + 0.5) * n_in / n_out - 0.5, 0.0), n_in - 1)
+        i0 = int(np.floor(src))
+        i1 = min(i0 + 1, n_in - 1)
+        lam = src - i0
+        W[d, i0] += 1 - lam
+        W[d, i1] += lam
+    return W
+
+
+def random_maps(n, seed=0, dtype=torch.float64):
+    g = torch.Generator().manual_seed(seed)
+    return torch.rand(n, 7, 7, generator=g, dtype=dtype)
+
+
+def test_upsample_matches_numpy_bilinear():
+    maps = random_maps(3)
+    W = bilinear_weights(7, 224)
+    expected = np.stack([W @ m @ W.T for m in maps.numpy()])
+    out = upsample(maps)
+    assert out.shape == (3, 224, 224) and out.dtype == torch.float64
+    np.testing.assert_allclose(out.numpy(), expected, rtol=0, atol=1e-12)
+    out32 = upsample(maps.float())
+    np.testing.assert_allclose(out32.numpy(), expected, rtol=0, atol=1e-6)
+
+
+def test_upsample_outer_16_pixels_repeat_edge_cells():
+    maps = random_maps(1)
+    out = upsample(maps)[0]
+    assert torch.all(out[:16, :16] == maps[0, 0, 0])         # corners: exactly the cell
+    assert torch.all(out[:16, -16:] == maps[0, 0, -1])
+    assert torch.all(out[-16:, :16] == maps[0, -1, 0])
+    assert torch.all(out[-16:, -16:] == maps[0, -1, -1])
+    assert torch.all(out[:16] == out[0])                     # rows 0..15 repeat row 0
+    assert torch.all(out[-16:] == out[-1])
+    assert not torch.equal(out[16], out[15])                 # pixel 16 already blends
+
+
+@pytest.mark.parametrize("c", [1, 2, 3, 4, 5])
+def test_upsample_inner_cell_centred_on_its_block(c):
+    # One inner cell set to 1: along each axis the profile is 1 - |position - c|,
+    # symmetric about pixel 32c + 15.5, the centre of the cell's 32-pixel block.
+    maps = torch.zeros(1, 7, 7, dtype=torch.float64)
+    maps[0, c, c] = 1.0
+    row = upsample(maps)[0, 32 * c + 16]
+    for k in range(32):
+        assert row[32 * c + 15 - k].item() == pytest.approx(row[32 * c + 16 + k].item(), abs=1e-15)
+    # pixels 32c + 15 and 32c + 16 sit 1/64 of a cell either side of the centre;
+    # the row 32c + 16 is itself 1/64 off, so each weight is (1 - 1/64)^2
+    assert row[32 * c + 15].item() == pytest.approx((1 - 1 / 64) ** 2, abs=1e-15)
+    assert row[32 * c + 16].item() == pytest.approx((1 - 1 / 64) ** 2, abs=1e-15)
+    # support ends 1 cell from the centre: pixel 32c - 17 is at c - 1 - 1/64
+    assert row[32 * c - 17].item() == 0 and row[32 * c + 48].item() == 0
+    assert row[32 * c - 16].item() > 0 and row[32 * c + 47].item() > 0
+
+
+def test_upsample_keeps_zero_and_sign():
+    maps = random_maps(2)
+    maps[1] = 0
+    out = upsample(maps)
+    assert torch.all(out[1] == 0)
+    assert torch.all(out[0] >= 0) and out[0].sum() > 0
+
+
+def test_uniform_map_stays_uniform():
+    out = upsample(torch.full((1, 7, 7), 0.3, dtype=torch.float64))
+    torch.testing.assert_close(out, torch.full((1, 224, 224), 0.3, dtype=torch.float64))
+
+
+def border_mask_brute_force(size=224):
+    """A8 wording, pixel by pixel: the pixel's centre lies in the outer 10 %
+    of the width or of the height."""
+    def outer(i):
+        f = Fraction(2 * i + 1, 2 * size)   # centre as a fraction of the side
+        return f < Fraction(1, 10) or f > Fraction(9, 10)
+    return np.array([[outer(r) or outer(c) for c in range(size)] for r in range(size)])
+
+
+def test_border_mask_matches_brute_force_and_hand_counts():
+    mask = border_mask()
+    assert mask.shape == (224, 224) and mask.dtype == torch.bool
+    assert np.array_equal(mask.numpy(), border_mask_brute_force())
+    mid = mask[112]                         # a middle row: 22 border pixels per side
+    assert mid[:22].all() and not mid[22:202].any() and mid[202:].all()
+    assert int(mask.sum()) == 224 ** 2 - 180 ** 2 == 17776
+
+
+def test_uniform_reference_is_exact():
+    ref = uniform_border_share(border_mask())
+    assert ref == pytest.approx(1 - (180 / 224) ** 2, abs=1e-15)
+    assert ref == float(Fraction(17776, 50176))
+    assert round(ref, 4) == 0.3543
+    norm, _ = normalise_sum1(torch.ones(1, 224, 224))
+    assert border_share(norm, border_mask())[0].item() == pytest.approx(ref, abs=1e-14)
+
+
+def test_border_share_hand_cases():
+    mask = border_mask()
+    maps = torch.zeros(3, 224, 224, dtype=torch.float64)
+    maps[0, 100:120, 100:120] = 1.0                  # centre only
+    maps[1, 0, :] = 2.0                              # top row only
+    maps[2, 5, 5], maps[2, 112, 112] = 1.0, 3.0      # 1 in border, 3 inside
+    norm, defined = normalise_sum1(maps)
+    share = border_share(norm, mask)
+    assert defined.all()
+    torch.testing.assert_close(share, torch.tensor([0.0, 1.0, 0.25], dtype=torch.float64))
+
+
+def test_border_share_scale_invariant():
+    maps = upsample(random_maps(2))
+    a, _ = normalise_sum1(maps)
+    b, _ = normalise_sum1(maps * 37.5)
+    torch.testing.assert_close(border_share(a, border_mask()), border_share(b, border_mask()))
+
+
+def test_normalise_sums_to_one_and_marks_zero_maps():
+    maps = upsample(random_maps(3, dtype=torch.float32))
+    maps[1] = 0
+    norm, defined = normalise_sum1(maps)
+    assert norm.dtype == torch.float64
+    assert defined.tolist() == [True, False, True]
+    sums = norm[defined].sum(dim=(1, 2))
+    torch.testing.assert_close(sums, torch.ones(2, dtype=torch.float64), rtol=0, atol=1e-12)
+    assert torch.isnan(norm[1]).all()
+    assert torch.isnan(border_share(norm, border_mask())[1])
+    np.testing.assert_allclose(norm[0].numpy(), (maps[0].double() / maps[0].double().sum()).numpy(),
+                               rtol=1e-12)
+
+
+@pytest.mark.parametrize("bad", ["negative", "nan", "inf", "dims"])
+def test_maps_checked(bad):
+    maps = random_maps(2)
+    if bad == "negative":
+        maps[0, 3, 3] = -1e-9
+    elif bad == "nan":
+        maps[1, 0, 0] = float("nan")
+    elif bad == "inf":
+        maps[1, 0, 0] = float("inf")
+    else:
+        maps = maps[0]
+    for f in (upsample, normalise_sum1, scale_for_display):
+        with pytest.raises(ValueError):
+            f(maps)
+
+
+def test_mean_map_hand_case():
+    maps = torch.zeros(4, 2, 2, dtype=torch.float64)
+    maps[0] = torch.tensor([[1.0, 0.0], [0.0, 0.0]])
+    maps[1] = torch.tensor([[1.0, 1.0], [1.0, 1.0]])   # sum-1: all 0.25
+    maps[3] = torch.tensor([[0.0, 0.0], [0.0, 5.0]])   # sum-1: 1 at (1, 1); map 2 is zero
+    norm, defined = normalise_sum1(maps)
+    m, n_used, n_zero = mean_map(norm, defined, torch.tensor([True, True, True, False]))
+    torch.testing.assert_close(m, torch.tensor([[0.625, 0.125], [0.125, 0.125]], dtype=torch.float64))
+    assert (n_used, n_zero) == (2, 1)
+    m, n_used, n_zero = mean_map(norm, defined, torch.tensor([False, False, True, True]))
+    torch.testing.assert_close(m, torch.tensor([[0.0, 0.0], [0.0, 1.0]], dtype=torch.float64))
+    assert (n_used, n_zero) == (1, 1)
+    assert mean_map(norm, defined, torch.tensor([False, False, True, False])) == (None, 0, 1)
+    # the zero map 2 is outside this selection, so none is left out
+    m, n_used, n_zero = mean_map(norm, defined, torch.tensor([True, True, False, False]))
+    torch.testing.assert_close(m, torch.tensor([[0.625, 0.125], [0.125, 0.125]], dtype=torch.float64))
+    assert (n_used, n_zero) == (2, 0)
+
+
+def test_scale_for_display():
+    maps = random_maps(3)
+    maps[2] = 0
+    original = maps.clone()
+    scaled, blank = scale_for_display(maps)
+    assert torch.equal(maps, original)
+    assert blank.tolist() == [False, False, True]
+    for i in range(2):
+        assert scaled[i].max() == 1.0
+        torch.testing.assert_close(scaled[i], maps[i] / maps[i].max(), rtol=0, atol=0)
+    assert torch.all(scaled[2] == 0)
