@@ -146,8 +146,39 @@ PDFs live in this folder and are not committed. Each entry gives: citation, what
 
 ---
 
+## 6. Sanity checks for saliency maps
+**Adebayo, J., Gilmer, J., Muelly, M., Goodfellow, I., Hardt, M. & Kim, B.** *Sanity checks for saliency maps.* NeurIPS 2018. arXiv: https://arxiv.org/abs/1810.03292 (v3, 6 Nov 2020, read in full incl. Appendices A–B; page numbers below are the PDF's).
+
+**What it is.** Two randomisation tests that ask whether a saliency map depends on the model and on the data at all. If the map of a randomised model is similar to the trained model's, the map is insensitive to the model's parameters and not helpful for tasks such as model debugging (p. 2).
+
+**The tests**
+- **Model parameter randomisation** (Sec. 3, pp. 4–5): compare the map of the trained model with the map of the same architecture with re-initialised weights.
+  - *Cascading:* re-initialise from the top layer (logits) downwards, one block at a time, until the whole network is random (Sec. 3.1).
+  - *Independent:* re-initialise one layer at a time, all others trained (Sec. 3.2).
+- **Data randomisation** (Sec. 4, p. 6): train the same architecture on randomly permuted training labels (to > 95 % training accuracy) and compare maps with those of the model trained on true labels.
+- **Re-initialisation** (App. B, p. 14): truncated normal (CNN: mean 0, sd 0.01); uniform gave the same results. For Inception v3, all filter weights, biases and batch-norm variables of each block (17 phases).
+
+**Similarity measures** (Sec. 2.2, p. 4; App. B, pp. 14–15)
+- Spearman rank correlation of the two maps, with and without absolute values; SSIM; Pearson correlation of HOG features. SSIM and HOG only for ImageNet.
+- Calibration of the measures: a gradient map against a random mask, and two random masks, give values near 0 on all four (|value| ≤ 0.005, except 0.078 for HOG on two uniform masks; 50 ImageNet validation images).
+
+**Findings**
+- Gradients and Grad-CAM pass; Guided Backprop and Guided Grad-CAM are invariant to the higher layers' weights and fail (p. 3, contribution 3).
+- Grad-CAM "is sensitive to model weights if the randomization is downstream of the last convolutional layer" (Sec. 3.1, p. 4).
+- Under random labels, Grad-CAM maps change to "disconnected patches" (Sec. 4, p. 6).
+- Visual inspection misleads: some maps of random networks still show the input's structure, like an edge detector (Sec. 1, Fig. 1; Sec. 5.4). Absolute-value Spearman can stay high when the sign of a map has changed (Sec. 3.1, p. 5).
+- A model's architecture alone can produce structured maps (Sec. 5.1).
+
+**What it means for us** [reasoned unless cited]
+- **Our check (protocol Section 8) is the paper's model parameter randomisation test.** The protocol leaves open which variant, the re-initialisation and the details below; they need an amendment before the Grad-CAM job.
+- **Grad-CAM maps are non-negative** (ReLU, App. A.4, p. 13 [cited]), so Spearman with and without absolute values coincide for our maps. A randomised network can give an all-zero map after the ReLU; Spearman is then undefined, so a rule for that case is needed.
+- **Passing the check is necessary, not sufficient.** It shows the maps depend on the learned weights; it does not show they are faithful or locate lesions. The paper says the tests can rule a method out for a task, and presents itself as "a stepping stone" towards more rigorous evaluation "rather than a verdict on existing methods" (Sec. 6, p. 10).
+- **Their results are on ImageNet, MNIST and Fashion MNIST** (App. B). App. B also describes an Inception v4 trained on paediatric bone-age radiographs, fully re-initialised, "as indicated in figure 1"; Figure 1 in v3 shows only ImageNet images (checked on the page), so no radiograph result was found. Nothing here is a result for our models or chest X-rays; our own check is needed.
+- **Data randomisation** would need extra training runs on permuted labels; not in our protocol. If not done, a stated limitation.
+
+---
+
 ## Next to read
-6. Adebayo et al., *Sanity Checks for Saliency Maps*, NeurIPS 2018. https://arxiv.org/abs/1810.03292. Tests whether saliency maps depend on the model at all; gives us a cheap check for Grad-CAM.
 7. Zech et al., *Variable generalization performance of a deep learning model to detect pneumonia in chest radiographs*, PLOS Medicine 2018. https://doi.org/10.1371/journal.pmed.1002683. CNNs picking up hospital-specific shortcuts in chest X-rays; supports our limitations section.
 8. Nixon et al., *Measuring Calibration in Deep Learning*, CVPR Workshops 2019. https://arxiv.org/abs/1904.01685. Problems with ECE binning; helps fix our calibration metric.
 9. Saerens, Latinne & Decaestecker, *Adjusting the outputs of a classifier to new a priori probabilities: a simple procedure*, Neural Computation 14(1), 2002. https://doi.org/10.1162/089976602753284446 (to verify). Source for the claim in the protocol (Section 6) that a class-mix shift needs an additive logit correction, which temperature scaling cannot provide.
