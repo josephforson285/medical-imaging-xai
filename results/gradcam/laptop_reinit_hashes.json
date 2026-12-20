@@ -1,0 +1,211 @@
+{
+  "torch": "2.16.0+cpu",
+  "torchvision": "0.29.2+cpu",
+  "device": "cpu",
+  "code_commit": "127757293ccf6b3e1e2731ae7325a13960a92243",
+  "all_equal": true,
+  "runs": {
+    "C1_seed0": [
+      {
+        "step": 1,
+        "block": "fc",
+        "sha256": "38b87363c299a58961a98413c32014642af7c4d758c039481daf3d10c7f6428b",
+        "equal_to_job": true
+      },
+      {
+        "step": 2,
+        "block": "stages[5]",
+        "sha256": "1bac6be56e44b4e39982a9450b22bfdffa1cbc2b9bd5cd05c004145b8a2cebae",
+        "equal_to_job": true
+      },
+      {
+        "step": 3,
+        "block": "stages[4]",
+        "sha256": "1b954d4bb69e8708c04f27dc502fb39f8f1236cbf6771c195f2cc026a7263bc7",
+        "equal_to_job": true
+      },
+      {
+        "step": 4,
+        "block": "stages[3]",
+        "sha256": "c3f167a6280ce0bad20c07f0864abcfb92a64db121bb56096d82ecf37fdce248",
+        "equal_to_job": true
+      },
+      {
+        "step": 5,
+        "block": "stages[2]",
+        "sha256": "cfaf2b311a466ada0dcc892a38119beb3c4e97f77472199ce98d6667b4676b37",
+        "equal_to_job": true
+      },
+      {
+        "step": 6,
+        "block": "stages[1]",
+        "sha256": "2a8dcff4036cb052138ebdf43e7025cb89b76c0fba7fec754b3ef3cd0ca7fc64",
+        "equal_to_job": true
+      },
+      {
+        "step": 7,
+        "block": "stages[0]",
+        "sha256": "8c5847b08469f1ab03920df0179ae8b7d17c5200bd33260cef7c2580584833df",
+        "equal_to_job": true
+      }
+    ],
+    "C2_seed0": [
+      {
+        "step": 1,
+        "block": "fc",
+        "sha256": "398707a5fc7bbeca3c45f72ecf3ff3c97a2c3633c0001e89c603a96731c4cad4",
+        "equal_to_job": true
+      },
+      {
+        "step": 2,
+        "block": "stages[5]",
+        "sha256": "30ebf163aea0b7a7122502df0479d7637f535acf488ac355f56315a7dfabd428",
+        "equal_to_job": true
+      },
+      {
+        "step": 3,
+        "block": "stages[4]",
+        "sha256": "165671007c92d521ea1c3b6adedf43d20b4d9e00640fd85f5118f972b5549060",
+        "equal_to_job": true
+      },
+      {
+        "step": 4,
+        "block": "stages[3]",
+        "sha256": "cd48f7e92350c11cd9401d23e6733e0abdced1a4ffb2a3ea0beafecb3f9d1687",
+        "equal_to_job": true
+      },
+      {
+        "step": 5,
+        "block": "stages[2]",
+        "sha256": "3257ccbcba290daeb672dade1faf3fcfcbb3bde08e0917b6451045b6becb1080",
+        "equal_to_job": true
+      },
+      {
+        "step": 6,
+        "block": "stages[1]",
+        "sha256": "0923dea42a7823bda62c896a77ba9236fb00e311e05ac23bdc6c10f7c1bb7864",
+        "equal_to_job": true
+      },
+      {
+        "step": 7,
+        "block": "stages[0]",
+        "sha256": "8c5847b08469f1ab03920df0179ae8b7d17c5200bd33260cef7c2580584833df",
+        "equal_to_job": true
+      }
+    ],
+    "R1_seed0": [
+      {
+        "step": 1,
+        "block": "fc",
+        "sha256": "786dfa24d81f21ed5adc72521ff2cae0d14e0dcae084095972700200c8e7a6f2",
+        "equal_to_job": true
+      },
+      {
+        "step": 2,
+        "block": "layer4",
+        "sha256": "f69294d3ba22b8abed5cdb3ada69a43f534a38280083d6e7a12d479072deee92",
+        "equal_to_job": true
+      },
+      {
+        "step": 3,
+        "block": "layer3",
+        "sha256": "77597f6ca48afbb59b1b31b4dd082664d2bc348334db46fea39979f476feee09",
+        "equal_to_job": true
+      },
+      {
+        "step": 4,
+        "block": "layer2",
+        "sha256": "89e88079ffd3e50488ef46c9775873d290ba097cb058d189db2845f399effe4d",
+        "equal_to_job": true
+      },
+      {
+        "step": 5,
+        "block": "layer1",
+        "sha256": "502052854c60f09aff8917ca015b8b2fc830e12e7c7d71cba9caf789fd4761b2",
+        "equal_to_job": true
+      },
+      {
+        "step": 6,
+        "block": "stem",
+        "sha256": "0b4f4e15efdb569df1064784990bb28365be9e3bb9d2b50f5acf1ec1fcbe816e",
+        "equal_to_job": true
+      }
+    ],
+    "R2_seed0": [
+      {
+        "step": 1,
+        "block": "fc",
+        "sha256": "e4bcf473cdd587cec11c59ef994fc82b3b3a0d94bf3482d881e8ef3d6a214f08",
+        "equal_to_job": true
+      },
+      {
+        "step": 2,
+        "block": "layer4",
+        "sha256": "127eba025a7e2ff9c7095b6c989c3213eedc26c77bfe886195b9c3a16e3ee1a4",
+        "equal_to_job": true
+      },
+      {
+        "step": 3,
+        "block": "layer3",
+        "sha256": "cdd8a442366fcac590893c237d56e5fa05a22a05fe4de93eec11e164aa3ca656",
+        "equal_to_job": true
+      },
+      {
+        "step": 4,
+        "block": "layer2",
+        "sha256": "45c816939a5678eb1babf66fe0ecec4fb7499ec60d509e8ef21cf2e2939fccd0",
+        "equal_to_job": true
+      },
+      {
+        "step": 5,
+        "block": "layer1",
+        "sha256": "4db0c12071881991d8c9939c8a904cdc651a39c4db00809e9e9e3f48cb2a1062",
+        "equal_to_job": true
+      },
+      {
+        "step": 6,
+        "block": "stem",
+        "sha256": "0b4f4e15efdb569df1064784990bb28365be9e3bb9d2b50f5acf1ec1fcbe816e",
+        "equal_to_job": true
+      }
+    ],
+    "S1_seed0": [
+      {
+        "step": 1,
+        "block": "fc",
+        "sha256": "538bd417dfb6866ef49ddb782b45ee7e49a25126740a5c7929bdc1785e1c9131",
+        "equal_to_job": true
+      },
+      {
+        "step": 2,
+        "block": "layer4",
+        "sha256": "c48a58a40a4d288cd1dfef5e09cc9eaedd2ebfcaeae274f36274d0c49a23e3a2",
+        "equal_to_job": true
+      },
+      {
+        "step": 3,
+        "block": "layer3",
+        "sha256": "2bbf21b148af4f42c985240e0a43ee80854ee2f7f95761e4740aa390038b1e73",
+        "equal_to_job": true
+      },
+      {
+        "step": 4,
+        "block": "layer2",
+        "sha256": "11fe7a544e233e6ca02904134ec15aa67c0ea04cea0074c661aca1f19a05ff74",
+        "equal_to_job": true
+      },
+      {
+        "step": 5,
+        "block": "layer1",
+        "sha256": "9daa05e39d7799f6d201323b22db6f399bd5f5e8e9bdc9362e36273c4c4e0fd0",
+        "equal_to_job": true
+      },
+      {
+        "step": 6,
+        "block": "stem",
+        "sha256": "0b4f4e15efdb569df1064784990bb28365be9e3bb9d2b50f5acf1ec1fcbe816e",
+        "equal_to_job": true
+      }
+    ]
+  }
+}
