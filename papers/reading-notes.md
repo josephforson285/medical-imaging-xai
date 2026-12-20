@@ -178,7 +178,63 @@ PDFs live in this folder and are not committed. Each entry gives: citation, what
 
 ---
 
+## 7. Reporting guideline for reliability and agreement studies (GRRAS)
+**Kottner, J., Audigé, L., Brorson, S., Donner, A., Gajewski, B.J., Hróbjartsson, A., Roberts, C., Shoukri, M. & Streiner, D.L.** *Guidelines for Reporting Reliability and Agreement Studies (GRRAS) were proposed.* J Clin Epidemiol 64(1):96–106, 2011, https://doi.org/10.1016/j.jclinepi.2010.03.002. Read in full in the republication, Int J Nurs Stud 48(6):661–671, 2011 (stated on its p. 661 as republished from the J Clin Epidemiol article); page numbers below are that version's.
+
+**What it is.** Fifteen reporting items for interrater and intrarater reliability and agreement studies, by eight experts through repeated drafts to consensus (Sec. 2, p. 662; Table 1, p. 663). Also meant for agreement studies that are part of a larger study, where they "provide some minimum requirements" (p. 663).
+
+**Key facts**
+- **Agreement vs reliability** (p. 662; Appendix A, pp. 668–669): agreement is the degree to which scores or ratings are identical; reliability is the ability to differentiate among subjects or objects. Kappa statistics are listed as reliability measures; proportions of agreement and of specific agreement as agreement measures for nominal data (Table 2, p. 666).
+- **Item 2** (p. 664): define categories explicitly, state the number of categories used and which were actually applied.
+- **Items 3, 4, 12** (pp. 664, 667): describe the subjects and the raters (qualifications, training, experience).
+- **Items 6, 7** (pp. 664–665): explain how the sample size was chosen; describe the sampling method.
+- **Item 8** (p. 665): describe the rating process, including what information raters had and how they were blinded.
+- **Item 9** (p. 665): state whether ratings were made independently.
+- **Item 10** (pp. 665–666): describe the statistical analysis, state assumptions a priori, report the software. Kappa depends on prevalence; low kappa can reflect rare or hard-to-separate categories (p. 666). With clustered data, report whether data were pooled and how (p. 666).
+- **Item 11** (p. 666): actual number of raters, subjects and replicate observations.
+- **Item 13** (p. 667): report a combination of coefficients, for example kappa with percentage agreement; single summary measures give limited information. "Confidence intervals as measures of statistical uncertainty should be reported."
+- **Item 14** (p. 667): labels such as Landis and Koch's "slight" to "almost perfect" are "clearly arbitrary" and do not show practical relevance.
+- **Item 15** (pp. 667–668): give detailed results, for example the full agreement tables, so others can recalculate.
+
+**What it means for us** [reasoned unless cited]
+- Our visual check (A9, draft) is an interrater agreement study inside a larger study; GRRAS applies as a reporting checklist.
+- **Item 13 conflicts with our draft's "no CI for κ".** The reason for dropping it (items repeat) is a clustering problem that GRRAS asks us to handle and report (p. 666), not a reason to omit uncertainty. Options: Part 1 items (distinct X-rays) are distinct units; Part 2 maps could be resampled by X-ray (cluster bootstrap). To decide with Joseph.
+- GRRAS lists proportions of specific agreement for nominal data (Table 2, p. 666); the source for their definition (Cicchetti & Feinstein 1990, Part II) is not yet read.
+- No verbal labels for κ (item 14).
+
+## 8. Cohen's kappa
+**Cohen, J.** *A coefficient of agreement for nominal scales.* Educational and Psychological Measurement 20(1):37–46, 1960, https://doi.org/10.1177/001316446002000104. Read in full (PDF from a third-party site; pages as printed).
+
+**Key facts**
+- **Assumptions** (p. 38): units independent; categories independent, mutually exclusive and exhaustive; judges operate independently. No criterion of correctness; the judges are deemed equally competent.
+- **Definition** (p. 40, Eq. 1–2): κ = (p_o − p_c)/(1 − p_c), with p_c the sum over categories of the products of the two judges' marginal proportions (p. 38). κ is the proportion of chance-expected disagreements that do not occur.
+- **Limits** (pp. 41–42): κ = 1 only with perfect agreement, which requires identical marginals; the lower limit depends on the marginals. **Maximum κ** given the marginals (Eq. 6, p. 42): κ_M = (p_oM − p_c)/(1 − p_c), p_oM the sum of the smaller marginal of each category.
+- **Standard error** (Eq. 7, p. 43): σ_κ ≈ √(p_o(1 − p_o)/(N(1 − p_c)²)), an approximation (treats p_c as fixed), stated adequate for N ≥ 100; normal-theory limits κ ± 1.96σ_κ (p. 44). Testing κ against 0 is "of as little value" as for any reliability coefficient (p. 44).
+- **Worked example** (Table 2, p. 45; 3 categories, N = 200): p_o = .70, p_c = .41, κ = .492, κ_M = .831, σ_κ = .055, 95 % limits .384–.600.
+
+**What it means for us** [reasoned unless cited]
+- **Known-answer test:** reproduced on 2026-12-21 with `sklearn.metrics.cohen_kappa_score` (1.10.0): κ 0.4915; by direct formula p_o 0.70, p_c 0.41, κ_M 0.8305, σ_κ 0.0549. Use as a test case.
+- **Assumption 1 is broken in Part 2 of A9** (the same X-ray appears in up to 5 maps), so Cohen's σ_κ does not apply there as stated; Part 1 (80 distinct X-rays) meets it more closely.
+- "Unclear" as a third answer keeps categories exhaustive and mutually exclusive, as assumption 2 requires.
+
+## 9. The kappa paradoxes
+**Feinstein, A.R. & Cicchetti, D.V.** *High agreement but low kappa: I. The problems of two paradoxes.* J Clin Epidemiol 43(6):543–549, 1990, https://doi.org/10.1016/0895-4356(90)90158-L (DOI checked in Europe PMC, 2026-12-21). Read in full.
+
+**Key facts**
+- **First paradox** (p. 544): with high p_e, a high p_o gives a low κ. Example: p_o = 0.85 gives κ = 0.70 (Table 1) or 0.32 (Table 2), depending on the marginal totals.
+- **Second paradox** (p. 545): κ is higher with asymmetrical than with symmetrical imbalance of the marginals (Tables 3–4: p_o 0.60, κ 0.13 vs 0.26), and with imperfect than perfect symmetry (Tables 5–6: p_o 0.90, κ 0.44 vs 0.74).
+- **κ_max does not fix either paradox** and worsens the second (pp. 546–547).
+- The chance correction assumes each observer has a fixed prior probability of positive responses, which the authors consider inappropriate for blinded observers (p. 548). Their remedy (other indexes) is in Part II.
+
+**What it means for us** [reasoned unless cited]
+- A9's note that κ can be low despite high agreement now has a source (p. 544); report p_o, κ and the full table together, as GRRAS item 13 also asks.
+- **Known-answer tests:** the six κ values (0.70, 0.32, 0.13, 0.26, 0.44, 0.74) reproduced with scikit-learn on 2026-12-21 (0.6995, 0.3182, 0.1304, 0.2593, 0.4444, 0.7368).
+- Part I points to Part II for "alternative indexes" and a strategy to resolve the paradoxes (p. 548); not yet read, so whether it defines the proportions of specific agreement listed by GRRAS is unchecked.
+
+---
+
 ## Next to read
-7. Zech et al., *Variable generalization performance of a deep learning model to detect pneumonia in chest radiographs*, PLOS Medicine 2018. https://doi.org/10.1371/journal.pmed.1002683. CNNs picking up hospital-specific shortcuts in chest X-rays; supports our limitations section.
-8. Nixon et al., *Measuring Calibration in Deep Learning*, CVPR Workshops 2019. https://arxiv.org/abs/1904.01685. Problems with ECE binning; helps fix our calibration metric.
-9. Saerens, Latinne & Decaestecker, *Adjusting the outputs of a classifier to new a priori probabilities: a simple procedure*, Neural Computation 14(1), 2002. https://doi.org/10.1162/089976602753284446 (to verify). Source for the claim in the protocol (Section 6) that a class-mix shift needs an additive logit correction, which temperature scaling cannot provide.
+10. Zech et al., *Variable generalization performance of a deep learning model to detect pneumonia in chest radiographs*, PLOS Medicine 2018. https://doi.org/10.1371/journal.pmed.1002683. CNNs picking up hospital-specific shortcuts in chest X-rays; supports our limitations section.
+11. Nixon et al., *Measuring Calibration in Deep Learning*, CVPR Workshops 2019. https://arxiv.org/abs/1904.01685. Problems with ECE binning; helps fix our calibration metric.
+12. Saerens, Latinne & Decaestecker, *Adjusting the outputs of a classifier to new a priori probabilities: a simple procedure*, Neural Computation 14(1), 2002. https://doi.org/10.1162/089976602753284446 (to verify). Source for the claim in the protocol (Section 6) that a class-mix shift needs an additive logit correction, which temperature scaling cannot provide.
+13. Cicchetti, D.V. & Feinstein, A.R., *High agreement but low kappa: II. Resolving the paradoxes*, J Clin Epidemiol 43:551–558, 1990, https://doi.org/10.1016/0895-4356(90)90159-M (DOI and pages checked in Europe PMC, 2026-12-21). Alternative indexes to κ (entry 9, p. 548); to check whether it defines the proportions of specific agreement that GRRAS lists for nominal data (entry 7, Table 2). Needed only if A9 reports them.
