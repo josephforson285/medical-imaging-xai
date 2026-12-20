@@ -13,7 +13,6 @@ import pytest
 
 from src.lr_choice import ARCHS, LRS, choose, run_problems, run_score
 from src.train import train_run
-from tests.test_train import fake_npz
 
 NAN = float("nan")
 
@@ -158,7 +157,7 @@ def test_input_is_not_modified():
 
 # --- the format train_run writes --------------------------------------------------------
 
-def test_real_run_json_has_no_problems(tmp_path, monkeypatch):
+def test_real_run_json_has_no_problems(tmp_path, monkeypatch, fake_npz):
     import src.train as train
     data = fake_npz(tmp_path / "fake.npz")
     monkeypatch.setattr(train, "BATCH_SIZE", 8)

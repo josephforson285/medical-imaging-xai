@@ -60,6 +60,18 @@ for name in ("pneumoniamnist.npz", "pneumoniamnist_224.npz"):
     assert len(found) == 1, (name, found)
     os.symlink(found[0], f"{repo}/data/{name}")
 
+# Which package does `import tests` find with the repo first on sys.path, as
+# pytest.ini's pythonpath sets it? The repo's tests/ has no __init__.py, so a
+# regular package named `tests` anywhere on the path wins (found 2026-12-20:
+# job 09's collection error). Recorded, not acted on.
+probe = subprocess.run(
+    [sys.executable, "-c",
+     "import importlib.util, sys; sys.path.insert(0, sys.argv[1]); "
+     "s = importlib.util.find_spec('tests'); "
+     "print(s.origin, list(s.submodule_search_locations or []))", repo],
+    capture_output=True, text=True)
+out["tests_package_found"] = (probe.stdout + probe.stderr).strip()
+
 if out["pytest"] is not None:
     result = subprocess.run(
         [sys.executable, "-m", "pytest", "-v", "-rA", "-W", "default", "-p", "no:cacheprovider"],

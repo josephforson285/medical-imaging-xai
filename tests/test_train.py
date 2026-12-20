@@ -379,19 +379,10 @@ def test_resume_refuses_other_settings(tmp_path):
 
 # --- train_run: real models, real pipeline, small fake data file -------------------
 
-def fake_npz(path, size=64, n_train=20, n_val=7, seed=0):
-    """Train and val only: if train_run read the test split, np.load would fail."""
-    rng = np.random.default_rng(seed)
-    np.savez(path,
-             train_images=rng.integers(0, 256, (n_train, size, size), dtype=np.uint8),
-             train_labels=rng.integers(0, 2, (n_train, 1), dtype=np.uint8),
-             val_images=rng.integers(0, 256, (n_val, size, size), dtype=np.uint8),
-             val_labels=rng.integers(0, 2, (n_val, 1), dtype=np.uint8))
-    return path
-
+# fake_npz (fixture in conftest.py) writes the small fake data file.
 
 @pytest.mark.parametrize("arch, augment", [("custom", True), ("resnet_scratch", False)])
-def test_train_run_resume_is_bit_identical(tmp_path, monkeypatch, arch, augment):
+def test_train_run_resume_is_bit_identical(tmp_path, monkeypatch, fake_npz, arch, augment):
     data = fake_npz(tmp_path / "fake.npz")
     monkeypatch.setattr(train, "BATCH_SIZE", 8)   # 20 images: batches of 8, 8, 4
 
