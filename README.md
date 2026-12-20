@@ -8,8 +8,7 @@ A pre-registered methods study on paediatric chest X-rays (PneumoniaMNIST, MedMN
 
 Work in progress. **No results yet.** Results will be reported only after all runs have finished and every choice has been frozen, including the ones that turn out badly.
 
-- Done: data checks, data pipeline, models, a deterministic and resumable training loop, environment checks on the Kaggle GPU.
-- Running: learning-rate selection (validation set only).
+- Done: data checks, data pipeline, models, a deterministic and resumable training loop, environment checks on the Kaggle GPU, learning-rate selection (validation set only; protocol Section 10).
 - To do: confirmatory runs, evaluation, calibration, Grad-CAM, report.
 
 ## Questions

@@ -188,6 +188,18 @@ After the Phase 1 review, short markers in the form *[…]* were added to Sectio
 - **GPU resume check (Kaggle, 2026-12-20, commit 55d39c2; `kaggle/07_resume_check/`, output `results/env_checks/kaggle_resume_check.json`):** Tesla T4, torch 2.11.0+cu130, one GPU visible. Full test suite: 103 passed, 2 skipped (cached ImageNet weights absent offline, by design). Development runs, not results: custom CNN and ResNet18 from scratch, augmentation on, learning rate 1e-3, seed 0, 3 epochs on the training split with validation after each (test split not read). Per model, a run killed with SIGKILL during epoch 1 and resumed in a new process was bit-identical to an uninterrupted run in every value of `checkpoint.pt` and `best.pt` (weights, optimiser, scheduler, early stopping, log without timings, random states, loader generators). A negative control resumed without restoring the random states differed (144 and 236 checkpoint values), so the comparison can fail. The recorded driver field listed the driver twice, because nvidia-smi lists both physical GPUs; fixed afterwards (`driver_version` in `src/train.py`).
 
 
+### Record: learning-rate runs (Section 4; 2026-12-20, not an amendment)
+- **Run:** Kaggle job `kaggle/08_lr_runs/`, Tesla T4, torch 2.11.0+cu130, commit ddf6c95; 9 runs, seed 100, augmentation off, validation split only (the test split was not read). All 9 stopped early; every run file was checked independently (settings, logged learning rate against the cosine closed form, best epoch against the log, stop exactly 10 epochs after the best, no NaN or inf, one session each). Test suite in the job: 104 passed, 2 skipped (the cached-weights tests: the suite runs before any run downloads the weights). Elapsed 1.03 h. Outputs: `results/lr_runs/`.
+- **Choice** by `scripts/choose_lr.py` (rule of Section 4, `src/lr_choice.py`), minimum validation loss per rate (best epoch, epochs run):
+
+| Model | 1e-4 | 3e-4 | 1e-3 | Chosen |
+|---|---|---|---|---|
+| Custom CNN (C1, C2) | 0.053020 (13, 24) | **0.035482** (27, 38) | 0.041827 (7, 18) | 3e-4 |
+| ResNet18 pretrained (R1, R2) | 0.026616 (10, 21) | **0.026295** (2, 13) | 0.047151 (9, 20) | 3e-4 |
+| ResNet18 from scratch (S1) | 0.072497 (2, 13) | 0.079902 (9, 20) | **0.072384** (19, 30) | 1e-3 |
+
+- **Observed, not interpreted:** for two models the margin is small (pretrained: 0.026295 vs 0.026616; from scratch: 0.072384 vs 0.072497), from one seed each. The rule was fixed before the runs and is applied as written; the single-seed choice is the limitation already stated in Section 4.
+
 ---
 
 ## Choices settled on 2026-12-19

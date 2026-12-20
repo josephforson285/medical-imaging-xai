@@ -1,0 +1,232 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.16, pytest-8.4.2, pluggy-1.7.0 -- /usr/bin/python3
+rootdir: /tmp/repo
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.15.1, langsmith-0.14.12, platformdirs-4.13.5, typeguard-4.6.0
+collecting ... collected 106 items
+
+tests/test_data.py::test_scaling_endpoints_and_dtype PASSED              [  0%]
+tests/test_data.py::test_scaling_rejects_non_uint8 PASSED                [  1%]
+tests/test_data.py::test_unknown_split_rejected PASSED                   [  2%]
+tests/test_data.py::test_counts_match_reference[train-28] PASSED         [  3%]
+tests/test_data.py::test_counts_match_reference[train-224] PASSED        [  4%]
+tests/test_data.py::test_counts_match_reference[val-28] PASSED           [  5%]
+tests/test_data.py::test_counts_match_reference[val-224] PASSED          [  6%]
+tests/test_data.py::test_counts_match_reference[test-28] PASSED          [  7%]
+tests/test_data.py::test_counts_match_reference[test-224] PASSED         [  8%]
+tests/test_data.py::test_items_are_scaled_copies_of_raw_pixels[28] PASSED [  9%]
+tests/test_data.py::test_items_are_scaled_copies_of_raw_pixels[224] PASSED [ 10%]
+tests/test_data.py::test_dataset_keeps_uint8_in_memory PASSED            [ 11%]
+tests/test_data.py::test_train_stats_match_histogram_reference[28] PASSED [ 12%]
+tests/test_data.py::test_train_stats_match_histogram_reference[224] PASSED [ 13%]
+tests/test_data.py::test_train_stats_match_torch_reference PASSED        [ 14%]
+tests/test_data.py::test_train_stats_read_train_split_only PASSED        [ 15%]
+tests/test_data.py::test_train_stats_differ_from_all_splits PASSED       [ 16%]
+tests/test_data.py::test_normalised_train_set_has_mean_0_std_1 PASSED    [ 16%]
+tests/test_data.py::test_val_uses_training_statistics PASSED             [ 17%]
+tests/test_data.py::test_imagenet_matches_torchvision_normalize PASSED   [ 18%]
+tests/test_data.py::test_imagenet_channels_differ_only_by_their_statistics PASSED [ 19%]
+tests/test_data.py::test_imagenet_rejects_three_channel_input PASSED     [ 20%]
+tests/test_data.py::test_imagenet_constants_match_torchvision_weights PASSED [ 21%]
+tests/test_data.py::test_augmentation_settings_match_protocol PASSED     [ 22%]
+tests/test_data.py::test_no_flip_in_augmentation PASSED                  [ 23%]
+tests/test_data.py::test_fill_value_is_used PASSED                       [ 24%]
+tests/test_data.py::test_fill_edge_is_exact_blend PASSED                 [ 25%]
+tests/test_data.py::test_augmented_values_stay_in_unit_range PASSED      [ 26%]
+tests/test_data.py::test_augmentation_refused_outside_train PASSED       [ 27%]
+tests/test_data.py::test_build_datasets[custom-1] PASSED                 [ 28%]
+tests/test_data.py::test_build_datasets[resnet-3] PASSED                 [ 29%]
+tests/test_data.py::test_unknown_model_rejected PASSED                   [ 30%]
+tests/test_data.py::test_build_datasets_selected_splits_only PASSED      [ 31%]
+tests/test_data.py::test_loader_reproducible_without_workers PASSED      [ 32%]
+tests/test_data.py::test_loader_reproducible_with_workers PASSED         [ 33%]
+tests/test_data.py::test_unshuffled_val_loader_keeps_file_order PASSED   [ 33%]
+tests/test_data.py::test_fill_on_fixed_shift_matches_slicing PASSED      [ 34%]
+tests/test_data.py::test_colour_jitter_effect_on_constant_image PASSED   [ 35%]
+tests/test_data.py::test_epochs_differ_but_repeat_for_a_seed[0] PASSED   [ 36%]
+tests/test_data.py::test_epochs_differ_but_repeat_for_a_seed[2] PASSED   [ 37%]
+tests/test_data.py::test_build_datasets_224[custom-1] PASSED             [ 38%]
+tests/test_data.py::test_build_datasets_224[resnet-3] PASSED             [ 39%]
+tests/test_data.py::test_counts_match_published[28] PASSED               [ 40%]
+tests/test_data.py::test_counts_match_published[224] PASSED              [ 41%]
+tests/test_models.py::test_counters_reproduce_torchvision_resnet18 PASSED [ 42%]
+tests/test_models.py::test_resnet18_one_output_size PASSED               [ 43%]
+tests/test_models.py::test_custom_size_matches_a3_and_closed_form PASSED [ 44%]
+tests/test_models.py::test_stage_outputs_match_a3_table PASSED           [ 45%]
+tests/test_models.py::test_layer_counts_and_no_dropout PASSED            [ 46%]
+tests/test_models.py::test_each_conv_is_followed_by_batchnorm_and_relu PASSED [ 47%]
+tests/test_models.py::test_head_is_global_average_then_linear PASSED     [ 48%]
+tests/test_models.py::test_receptive_field_from_a3_layer_list PASSED     [ 49%]
+tests/test_models.py::test_receptive_field_is_284 PASSED                 [ 50%]
+tests/test_models.py::test_gradcam_target_is_7x7[<lambda>-shape0] PASSED [ 50%]
+tests/test_models.py::test_gradcam_target_is_7x7[<lambda>-shape1] PASSED [ 51%]
+tests/test_models.py::test_gradcam_target_rejects_other_models PASSED    [ 52%]
+tests/test_models.py::test_initialisation PASSED                         [ 53%]
+tests/test_models.py::test_same_seed_same_weights PASSED                 [ 54%]
+tests/test_models.py::test_custom_cnn_can_fit_a_tiny_batch PASSED        [ 55%]
+tests/test_models.py::test_count_macs_restores_training_mode PASSED      [ 56%]
+tests/test_models.py::test_gradient_at_gradcam_target[<lambda>-1-shape0] PASSED [ 57%]
+tests/test_models.py::test_gradient_at_gradcam_target[<lambda>-3-shape1] PASSED [ 58%]
+tests/test_models.py::test_gradcam_target_is_the_last_stage_output PASSED [ 59%]
+tests/test_models.py::test_resnet18_weights_choice PASSED                [ 60%]
+tests/test_models.py::test_count_macs_on_model_device PASSED             [ 61%]
+tests/test_models.py::test_sha256_of_known_vector PASSED                 [ 62%]
+tests/test_models.py::test_expected_hash_matches_torchvision_file_name PASSED [ 63%]
+tests/test_models.py::test_pretrained_loads_from_copy_without_download SKIPPED [ 64%]
+tests/test_models.py::test_tampered_copy_is_refused SKIPPED (/root/....) [ 65%]
+tests/test_models.py::test_no_adaptive_avgpool_left[<lambda>0] PASSED    [ 66%]
+tests/test_models.py::test_no_adaptive_avgpool_left[<lambda>1] PASSED    [ 66%]
+tests/test_models.py::test_global_avgpool_matches_adaptive_avgpool PASSED [ 67%]
+tests/test_models.py::test_resnet18_logits_unchanged_by_a4 PASSED        [ 68%]
+tests/test_pipeline.py::test_batch_through_model_and_loss[custom-<lambda>] PASSED [ 69%]
+tests/test_pipeline.py::test_batch_through_model_and_loss[resnet-<lambda>] PASSED [ 70%]
+tests/test_repro.py::test_seed_everything_repeats_all_three_generators PASSED [ 71%]
+tests/test_repro.py::test_set_deterministic_sets_all_flags PASSED        [ 72%]
+tests/test_repro.py::test_check_refuses_when_strict_mode_off PASSED      [ 73%]
+tests/test_repro.py::test_check_refuses_warn_only PASSED                 [ 74%]
+tests/test_repro.py::test_check_passes_on_cpu_with_strict_mode PASSED    [ 75%]
+tests/test_repro.py::test_cuda_branch_passes_when_operation_is_stopped PASSED [ 76%]
+tests/test_repro.py::test_cuda_branch_fails_when_operation_runs PASSED   [ 77%]
+tests/test_repro.py::test_cuda_branch_passes_other_errors_on PASSED      [ 78%]
+tests/test_repro.py::test_canary_runs_on_cpu_without_error PASSED        [ 79%]
+tests/test_train.py::test_validation_loss_is_mean_over_images PASSED     [ 80%]
+tests/test_train.py::test_validation_loss_runs_without_autograd PASSED   [ 81%]
+tests/test_train.py::test_validation_loss_uses_eval_mode_and_no_gradients PASSED [ 82%]
+tests/test_train.py::test_train_one_epoch_mean_over_images_and_updates PASSED [ 83%]
+tests/test_train.py::test_early_stopping_strict_improvement_and_patience PASSED [ 83%]
+tests/test_train.py::test_early_stopping_counter_resets_on_improvement PASSED [ 84%]
+tests/test_train.py::test_early_stopping_nan_never_improves PASSED       [ 85%]
+tests/test_train.py::test_early_stopping_state_round_trip PASSED         [ 86%]
+tests/test_train.py::test_optimizer_settings PASSED                      [ 87%]
+tests/test_train.py::test_schedule_matches_closed_form PASSED            [ 88%]
+tests/test_train.py::test_rng_state_round_trip_through_file PASSED       [ 89%]
+tests/test_train.py::test_atomic_save_keeps_old_file_on_crash PASSED     [ 90%]
+tests/test_train.py::test_driver_version_one_line_per_gpu PASSED         [ 91%]
+tests/test_train.py::test_resume_is_bit_identical PASSED                 [ 92%]
+tests/test_train.py::test_resume_detects_missing_random_state PASSED     [ 93%]
+tests/test_train.py::test_logged_lr_follows_schedule_and_best_weights_reproduce_val_loss PASSED [ 94%]
+tests/test_train.py::test_early_stopping_ends_run_and_finished_run_is_not_retrained PASSED [ 95%]
+tests/test_train.py::test_resume_in_a_run_without_improvement_stops_at_the_same_epoch PASSED [ 96%]
+tests/test_train.py::test_resume_refuses_other_environment PASSED        [ 97%]
+tests/test_train.py::test_resume_refuses_other_settings PASSED           [ 98%]
+tests/test_train.py::test_train_run_resume_is_bit_identical[custom-True] PASSED [ 99%]
+tests/test_train.py::test_train_run_resume_is_bit_identical[resnet_scratch-False] PASSED [100%]
+
+=============================== warnings summary ===============================
+tests/test_data.py::test_loader_reproducible_with_workers
+tests/test_data.py::test_epochs_differ_but_repeat_for_a_seed[2]
+  /usr/lib/python3.13/multiprocessing/popen_fork.py:73: DeprecationWarning: This process (pid=20) is multi-threaded, use of fork() may lead to deadlocks in the child.
+    self.pid = os.fork()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_data.py::test_scaling_endpoints_and_dtype
+PASSED tests/test_data.py::test_scaling_rejects_non_uint8
+PASSED tests/test_data.py::test_unknown_split_rejected
+PASSED tests/test_data.py::test_counts_match_reference[train-28]
+PASSED tests/test_data.py::test_counts_match_reference[train-224]
+PASSED tests/test_data.py::test_counts_match_reference[val-28]
+PASSED tests/test_data.py::test_counts_match_reference[val-224]
+PASSED tests/test_data.py::test_counts_match_reference[test-28]
+PASSED tests/test_data.py::test_counts_match_reference[test-224]
+PASSED tests/test_data.py::test_items_are_scaled_copies_of_raw_pixels[28]
+PASSED tests/test_data.py::test_items_are_scaled_copies_of_raw_pixels[224]
+PASSED tests/test_data.py::test_dataset_keeps_uint8_in_memory
+PASSED tests/test_data.py::test_train_stats_match_histogram_reference[28]
+PASSED tests/test_data.py::test_train_stats_match_histogram_reference[224]
+PASSED tests/test_data.py::test_train_stats_match_torch_reference
+PASSED tests/test_data.py::test_train_stats_read_train_split_only
+PASSED tests/test_data.py::test_train_stats_differ_from_all_splits
+PASSED tests/test_data.py::test_normalised_train_set_has_mean_0_std_1
+PASSED tests/test_data.py::test_val_uses_training_statistics
+PASSED tests/test_data.py::test_imagenet_matches_torchvision_normalize
+PASSED tests/test_data.py::test_imagenet_channels_differ_only_by_their_statistics
+PASSED tests/test_data.py::test_imagenet_rejects_three_channel_input
+PASSED tests/test_data.py::test_imagenet_constants_match_torchvision_weights
+PASSED tests/test_data.py::test_augmentation_settings_match_protocol
+PASSED tests/test_data.py::test_no_flip_in_augmentation
+PASSED tests/test_data.py::test_fill_value_is_used
+PASSED tests/test_data.py::test_fill_edge_is_exact_blend
+PASSED tests/test_data.py::test_augmented_values_stay_in_unit_range
+PASSED tests/test_data.py::test_augmentation_refused_outside_train
+PASSED tests/test_data.py::test_build_datasets[custom-1]
+PASSED tests/test_data.py::test_build_datasets[resnet-3]
+PASSED tests/test_data.py::test_unknown_model_rejected
+PASSED tests/test_data.py::test_build_datasets_selected_splits_only
+PASSED tests/test_data.py::test_loader_reproducible_without_workers
+PASSED tests/test_data.py::test_loader_reproducible_with_workers
+PASSED tests/test_data.py::test_unshuffled_val_loader_keeps_file_order
+PASSED tests/test_data.py::test_fill_on_fixed_shift_matches_slicing
+PASSED tests/test_data.py::test_colour_jitter_effect_on_constant_image
+PASSED tests/test_data.py::test_epochs_differ_but_repeat_for_a_seed[0]
+PASSED tests/test_data.py::test_epochs_differ_but_repeat_for_a_seed[2]
+PASSED tests/test_data.py::test_build_datasets_224[custom-1]
+PASSED tests/test_data.py::test_build_datasets_224[resnet-3]
+PASSED tests/test_data.py::test_counts_match_published[28]
+PASSED tests/test_data.py::test_counts_match_published[224]
+PASSED tests/test_models.py::test_counters_reproduce_torchvision_resnet18
+PASSED tests/test_models.py::test_resnet18_one_output_size
+PASSED tests/test_models.py::test_custom_size_matches_a3_and_closed_form
+PASSED tests/test_models.py::test_stage_outputs_match_a3_table
+PASSED tests/test_models.py::test_layer_counts_and_no_dropout
+PASSED tests/test_models.py::test_each_conv_is_followed_by_batchnorm_and_relu
+PASSED tests/test_models.py::test_head_is_global_average_then_linear
+PASSED tests/test_models.py::test_receptive_field_from_a3_layer_list
+PASSED tests/test_models.py::test_receptive_field_is_284
+PASSED tests/test_models.py::test_gradcam_target_is_7x7[<lambda>-shape0]
+PASSED tests/test_models.py::test_gradcam_target_is_7x7[<lambda>-shape1]
+PASSED tests/test_models.py::test_gradcam_target_rejects_other_models
+PASSED tests/test_models.py::test_initialisation
+PASSED tests/test_models.py::test_same_seed_same_weights
+PASSED tests/test_models.py::test_custom_cnn_can_fit_a_tiny_batch
+PASSED tests/test_models.py::test_count_macs_restores_training_mode
+PASSED tests/test_models.py::test_gradient_at_gradcam_target[<lambda>-1-shape0]
+PASSED tests/test_models.py::test_gradient_at_gradcam_target[<lambda>-3-shape1]
+PASSED tests/test_models.py::test_gradcam_target_is_the_last_stage_output
+PASSED tests/test_models.py::test_resnet18_weights_choice
+PASSED tests/test_models.py::test_count_macs_on_model_device
+PASSED tests/test_models.py::test_sha256_of_known_vector
+PASSED tests/test_models.py::test_expected_hash_matches_torchvision_file_name
+PASSED tests/test_models.py::test_no_adaptive_avgpool_left[<lambda>0]
+PASSED tests/test_models.py::test_no_adaptive_avgpool_left[<lambda>1]
+PASSED tests/test_models.py::test_global_avgpool_matches_adaptive_avgpool
+PASSED tests/test_models.py::test_resnet18_logits_unchanged_by_a4
+PASSED tests/test_pipeline.py::test_batch_through_model_and_loss[custom-<lambda>]
+PASSED tests/test_pipeline.py::test_batch_through_model_and_loss[resnet-<lambda>]
+PASSED tests/test_repro.py::test_seed_everything_repeats_all_three_generators
+PASSED tests/test_repro.py::test_set_deterministic_sets_all_flags
+PASSED tests/test_repro.py::test_check_refuses_when_strict_mode_off
+PASSED tests/test_repro.py::test_check_refuses_warn_only
+PASSED tests/test_repro.py::test_check_passes_on_cpu_with_strict_mode
+PASSED tests/test_repro.py::test_cuda_branch_passes_when_operation_is_stopped
+PASSED tests/test_repro.py::test_cuda_branch_fails_when_operation_runs
+PASSED tests/test_repro.py::test_cuda_branch_passes_other_errors_on
+PASSED tests/test_repro.py::test_canary_runs_on_cpu_without_error
+PASSED tests/test_train.py::test_validation_loss_is_mean_over_images
+PASSED tests/test_train.py::test_validation_loss_runs_without_autograd
+PASSED tests/test_train.py::test_validation_loss_uses_eval_mode_and_no_gradients
+PASSED tests/test_train.py::test_train_one_epoch_mean_over_images_and_updates
+PASSED tests/test_train.py::test_early_stopping_strict_improvement_and_patience
+PASSED tests/test_train.py::test_early_stopping_counter_resets_on_improvement
+PASSED tests/test_train.py::test_early_stopping_nan_never_improves
+PASSED tests/test_train.py::test_early_stopping_state_round_trip
+PASSED tests/test_train.py::test_optimizer_settings
+PASSED tests/test_train.py::test_schedule_matches_closed_form
+PASSED tests/test_train.py::test_rng_state_round_trip_through_file
+PASSED tests/test_train.py::test_atomic_save_keeps_old_file_on_crash
+PASSED tests/test_train.py::test_driver_version_one_line_per_gpu
+PASSED tests/test_train.py::test_resume_is_bit_identical
+PASSED tests/test_train.py::test_resume_detects_missing_random_state
+PASSED tests/test_train.py::test_logged_lr_follows_schedule_and_best_weights_reproduce_val_loss
+PASSED tests/test_train.py::test_early_stopping_ends_run_and_finished_run_is_not_retrained
+PASSED tests/test_train.py::test_resume_in_a_run_without_improvement_stops_at_the_same_epoch
+PASSED tests/test_train.py::test_resume_refuses_other_environment
+PASSED tests/test_train.py::test_resume_refuses_other_settings
+PASSED tests/test_train.py::test_train_run_resume_is_bit_identical[custom-True]
+PASSED tests/test_train.py::test_train_run_resume_is_bit_identical[resnet_scratch-False]
+SKIPPED [2] tests/test_models.py:291: /root/.cache/torch/hub/checkpoints/resnet18-f37072fd.pth not present (download once with internet)
+============ 104 passed, 2 skipped, 2 warnings in 60.42s (0:01:00) =============
+
+--- stderr ---

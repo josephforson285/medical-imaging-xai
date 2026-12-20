@@ -1,0 +1,225 @@
+{
+  "started": "2026-12-20T10:03:31+0000",
+  "kaggle": true,
+  "python": "3.13.16",
+  "torch": "2.11.0+cu130",
+  "torchvision": "0.26.0+cu130",
+  "cuda": "13.0",
+  "gpu": "Tesla T4",
+  "settings": {
+    "lrs": [
+      0.0001,
+      0.0003,
+      0.001
+    ],
+    "archs": [
+      "custom",
+      "resnet_scratch",
+      "resnet_pretrained"
+    ],
+    "seed": 100,
+    "augment": false,
+    "max_epochs": 100,
+    "budget_seconds": 28800.0,
+    "cuda_visible_devices": "0"
+  },
+  "commit": "ddf6c95",
+  "restored": {},
+  "pytest_exit_code": 0,
+  "pytest_last_line": "============ 104 passed, 2 skipped, 2 warnings in 60.42s (0:01:00) =============",
+  "runs": {
+    "custom_lr0.0001": {
+      "arch": "custom",
+      "lr": 0.0001,
+      "session": {
+        "returncode": 0,
+        "seconds": 409.0
+      },
+      "status": "finished",
+      "summary": {
+        "stopped": "early_stopping",
+        "epochs_logged": 24,
+        "best_epoch": 13,
+        "best_val_loss": 0.05301966546601011,
+        "start_epochs": [
+          0
+        ],
+        "train_seconds": 380.6,
+        "val_seconds": 13.9
+      },
+      "problems": []
+    },
+    "custom_lr0.0003": {
+      "arch": "custom",
+      "lr": 0.0003,
+      "session": {
+        "returncode": 0,
+        "seconds": 644.0
+      },
+      "status": "finished",
+      "summary": {
+        "stopped": "early_stopping",
+        "epochs_logged": 38,
+        "best_epoch": 27,
+        "best_val_loss": 0.03548158995295299,
+        "start_epochs": [
+          0
+        ],
+        "train_seconds": 607.9,
+        "val_seconds": 21.5
+      },
+      "problems": []
+    },
+    "custom_lr0.001": {
+      "arch": "custom",
+      "lr": 0.001,
+      "session": {
+        "returncode": 0,
+        "seconds": 310.4
+      },
+      "status": "finished",
+      "summary": {
+        "stopped": "early_stopping",
+        "epochs_logged": 18,
+        "best_epoch": 7,
+        "best_val_loss": 0.04182709042580073,
+        "start_epochs": [
+          0
+        ],
+        "train_seconds": 288.7,
+        "val_seconds": 10.3
+      },
+      "problems": []
+    },
+    "resnet_scratch_lr0.0001": {
+      "arch": "resnet_scratch",
+      "lr": 0.0001,
+      "session": {
+        "returncode": 0,
+        "seconds": 256.0
+      },
+      "status": "finished",
+      "summary": {
+        "stopped": "early_stopping",
+        "epochs_logged": 13,
+        "best_epoch": 2,
+        "best_val_loss": 0.07249694755514159,
+        "start_epochs": [
+          0
+        ],
+        "train_seconds": 228.1,
+        "val_seconds": 10.4
+      },
+      "problems": []
+    },
+    "resnet_scratch_lr0.0003": {
+      "arch": "resnet_scratch",
+      "lr": 0.0003,
+      "session": {
+        "returncode": 0,
+        "seconds": 388.4
+      },
+      "status": "finished",
+      "summary": {
+        "stopped": "early_stopping",
+        "epochs_logged": 20,
+        "best_epoch": 9,
+        "best_val_loss": 0.07990233935700118,
+        "start_epochs": [
+          0
+        ],
+        "train_seconds": 350.0,
+        "val_seconds": 16.1
+      },
+      "problems": []
+    },
+    "resnet_scratch_lr0.001": {
+      "arch": "resnet_scratch",
+      "lr": 0.001,
+      "session": {
+        "returncode": 0,
+        "seconds": 578.5
+      },
+      "status": "finished",
+      "summary": {
+        "stopped": "early_stopping",
+        "epochs_logged": 30,
+        "best_epoch": 19,
+        "best_val_loss": 0.07238369804401776,
+        "start_epochs": [
+          0
+        ],
+        "train_seconds": 525.4,
+        "val_seconds": 24.0
+      },
+      "problems": []
+    },
+    "resnet_pretrained_lr0.0001": {
+      "arch": "resnet_pretrained",
+      "lr": 0.0001,
+      "session": {
+        "returncode": 0,
+        "seconds": 407.3
+      },
+      "status": "finished",
+      "summary": {
+        "stopped": "early_stopping",
+        "epochs_logged": 21,
+        "best_epoch": 10,
+        "best_val_loss": 0.026616342706989697,
+        "start_epochs": [
+          0
+        ],
+        "train_seconds": 366.4,
+        "val_seconds": 16.8
+      },
+      "problems": []
+    },
+    "resnet_pretrained_lr0.0003": {
+      "arch": "resnet_pretrained",
+      "lr": 0.0003,
+      "session": {
+        "returncode": 0,
+        "seconds": 255.9
+      },
+      "status": "finished",
+      "summary": {
+        "stopped": "early_stopping",
+        "epochs_logged": 13,
+        "best_epoch": 2,
+        "best_val_loss": 0.0262946485051217,
+        "start_epochs": [
+          0
+        ],
+        "train_seconds": 227.6,
+        "val_seconds": 10.5
+      },
+      "problems": []
+    },
+    "resnet_pretrained_lr0.001": {
+      "arch": "resnet_pretrained",
+      "lr": 0.001,
+      "session": {
+        "returncode": 0,
+        "seconds": 386.5
+      },
+      "status": "finished",
+      "summary": {
+        "stopped": "early_stopping",
+        "epochs_logged": 20,
+        "best_epoch": 9,
+        "best_val_loss": 0.047150766434332796,
+        "start_epochs": [
+          0
+        ],
+        "train_seconds": 348.0,
+        "val_seconds": 16.0
+      },
+      "problems": []
+    }
+  },
+  "last_update": "2026-12-20T11:05:16+0000",
+  "all_finished": true,
+  "finished": "2026-12-20T11:05:16+0000",
+  "elapsed_seconds": 3704.9
+}

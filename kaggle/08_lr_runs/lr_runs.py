@@ -11,7 +11,9 @@ kept outside the job output (checkpoints are large); the output holds
   lr_runs.json            one record per run, rewritten after every run
   runs/<name>.json        run.json of each run (settings, sessions, per-epoch log)
   resume/<name>/          checkpoint.pt and best.pt of runs not finished
-  test_output.txt         full pytest suite (with internet, so the ImageNet tests run)
+  test_output.txt         full pytest suite (correction 2026-12-20: the two tests of the cached
+                          ImageNet weights still skip, since the suite runs before any run
+                          downloads the weights; this line first said they would run)
 
 Time budget: no run starts, and a running one stops after its current epoch (its
 checkpoint is already written), once BUDGET_SECONDS since the start have passed.
