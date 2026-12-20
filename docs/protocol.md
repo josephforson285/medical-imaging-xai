@@ -174,6 +174,18 @@ After the Phase 1 review, short markers in the form *[…]* were added to Sectio
 ### A5. GPU cost measurement on Kaggle (amendment, accepted by Joseph 2026-12-20)
 - **Changes** Section 5, cost: GPU timings are measured on a Kaggle T4 (one GPU, D16, D17), not a Colab T4. Laptop CPU timings unchanged. [assumption] Kaggle timings may also vary between sessions; the GPU, driver, torch version and session are recorded, as Section 5 already requires.
 
+### A6. Training loop details (amendment, accepted by Joseph 2026-12-20)
+- **Changes** Section 4: fixes details the protocol and its source leave open. Written before the training code and before any training run. The source states only 100 epochs, early stopping on validation, AdamW, learning rate 1e-4, "a cosine annealing learning rate scheduler with a single cycle" and batch size 64 [cited: Doerrich et al., entry 5, Training Pipeline, p. 13]; it gives no warm-up, step unit, minimum rate or stopping rule.
+- **Schedule:** `torch.optim.lr_scheduler.CosineAnnealingLR(T_max=100, eta_min=0)`, stepped once after each epoch, no warm-up. Epoch e (counted from 0) trains at lr · (1 + cos(π e / 100)) / 2 [cited: closed form in the `CosineAnnealingLR` docstring, torch 2.16]. Early stopping does not rescale the schedule. [reasoned] One cycle over the maximum of 100 epochs follows the source; no warm-up because the source mentions none.
+- **Validation loss:** mean BCE over all 524 validation images (sum over batches divided by 524, so the smaller last batch is not over-weighted), model in eval mode, no gradients, no augmentation. Computed after every epoch.
+- **Early stopping and selection:** an epoch improves if its validation loss is strictly lower than the best so far (no minimum change). Training stops after 10 consecutive epochs without improvement, or after 100 epochs. The selected model is the one from the epoch with the lowest validation loss (the first such epoch if tied).
+- **Batches:** all 74 training batches per epoch, the last with 36 images (no `drop_last`). Shuffled by the loader's own generator (`make_loader`, seed = run seed); `num_workers` 0 (D17).
+- **Order at start:** `seed_everything(seed)`, `set_deterministic()`, `check_strict_mode(device)` (A4), then data, model, optimiser, scheduler, loader. Model initialisation therefore depends only on the seed.
+- **Checkpoints:** after every epoch, written atomically (temporary file, then rename): model, optimiser, scheduler, the random states of Python, NumPy, PyTorch CPU and CUDA, the loader generator's state, epoch, best validation loss and its epoch, epochs without improvement, and the per-epoch log. The best model's weights are saved separately when the validation loss improves. A resumed run must continue exactly as an uninterrupted run would; this is tested (a run interrupted and resumed gives bit-identical weights and log on CPU) before any GPU run.
+- **Per-epoch log:** epoch, learning rate used, mean training loss (over images, as measured during the epoch, in train mode), validation loss, seconds. Also recorded per run: configuration, seed, `num_workers`, versions, GPU, commit.
+- **Not used:** gradient clipping, mixed precision (D17), label smoothing.
+
+
 ---
 
 ## Choices settled on 2026-12-19
