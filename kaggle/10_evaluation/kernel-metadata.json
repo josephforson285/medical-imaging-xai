@@ -1,0 +1,15 @@
+{
+  "id": "josephforson/medical-imaging-xai-10-evaluation",
+  "title": "medical-imaging-xai 10 evaluation",
+  "code_file": "evaluation.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": "true",
+  "enable_gpu": "true",
+  "enable_internet": "false",
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": ["josephforson/pneumoniamnist-medmnist-plus", "josephforson/medical-imaging-xai-code"],
+  "competition_sources": [],
+  "kernel_sources": ["josephforson/medical-imaging-xai-09-confirmatory"],
+  "model_sources": []
+}

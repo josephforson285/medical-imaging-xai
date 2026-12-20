@@ -25,3 +25,5 @@ runs/
 *.tmp
 # ...but the run records (JSON) copied into results/ are committed
 !results/*/runs/
+# local dry runs of Kaggle jobs (fake data)
+kaggle/*/dry_run/
