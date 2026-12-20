@@ -1,0 +1,21 @@
+{
+  "source": "Kaggle job josephforson/medical-imaging-xai-09-confirmatory v1, output weights/<name>/best.pt (commit 6c11416)",
+  "algorithm": "sha256",
+  "files": {
+    "C1_seed0": "75a4b2fde604586e8a869d07859b8e43b53559d587eb7f067861ddb8614d84db",
+    "C1_seed1": "1b516945020e688815e08df0485da0df93066845f4f7d132391f9f1488a690e7",
+    "C1_seed2": "1e19e47dba918dc2e8ea2a95b735e4306417c4b3a218fbdad7008907b8700c81",
+    "C2_seed0": "8650d6219e0b66da1afe6860a191a8a5add30eb03254234c5a6186b6f95bd649",
+    "C2_seed1": "854c7cf34c0aba793aec4a24eb643388cf86d2c89bd9b14b0ee01637f3a9a11e",
+    "C2_seed2": "e1cdd57322ff47167cf4b8d7a9c177b63859ecd1413ed73211700b99e04fde80",
+    "R1_seed0": "6d272c83580210ac4a060f090613ee4242f62c1387dcf9dfb5d86c1a1d89fe51",
+    "R1_seed1": "059c1ff14c0b917a3c8f540482efdb2a912f6c29e02a69a46f402b4ed35f7eb1",
+    "R1_seed2": "86079f6d7b11d70022810f54e20b0c61d1076c1357c48c42f2a65aff3e7d05d6",
+    "R2_seed0": "1128e0ef429ff92bb2bc68d312970ed6439ba7063fd7aec045f7687a3c3bbe77",
+    "R2_seed1": "b067ae3f8cffec1eea5ad847b8fb3ea931f81fcc9889bb61a6813ae094173baf",
+    "R2_seed2": "3533581f81dca35a4b5bd32a8b214ddb5c0f107c4a03e8fde17f0adc35e358bc",
+    "S1_seed0": "02b4be3695bd21bc3d0c02353dd9d9271f9b1dd0c24b6d81c46ca9ad2eb63e54",
+    "S1_seed1": "48fcfd2530a0bc5d9201c5a220e85bdf51079e1e7b2928f280cf0e25cddac233",
+    "S1_seed2": "1ed2fa8af1146aeff49f5456368d5aba9b401899895b7404136173a76ba33770"
+  }
+}
