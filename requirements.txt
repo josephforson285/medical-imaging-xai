@@ -7,19 +7,14 @@
 # Core
 torch==2.16.0+cpu
 torchvision==0.29.2+cpu
-medmnist==3.0.2
 
 # Data and metrics
 numpy==2.5.5
-pandas==3.1.2
 scikit-learn==1.10.0
 
 # Figures and images
 matplotlib==3.11.2
 pillow==13.0.0
-
-# Config
-pyyaml==6.0.5
 
 # Development
 pytest==9.2.0
