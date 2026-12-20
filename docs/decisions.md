@@ -26,7 +26,7 @@ Each entry has an ID, a date, a status (**proposed**, **accepted**, **superseded
 
 ## D4. Repeated runs with different seeds; uncertainty is always reported
 - **Date:** 2026-12-19 · **Status:** proposed
-- **Decision:** run each configuration with several seeds (3–5, depending on Colab time) and report mean ± standard deviation. Add bootstrap confidence intervals for the final test-set metrics.
+- **Decision:** run each configuration with several seeds (3–5, depending on Colab time) and report mean ± standard deviation. *(Settled 2026-12-20: 3 seeds, protocol Section 4.)* Add bootstrap confidence intervals for the final test-set metrics.
 - **Why:** a single run cannot tell a real difference from run-to-run noise.
 
 ## D5. The test set is used once, at the end

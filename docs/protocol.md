@@ -207,7 +207,7 @@ After the Phase 1 review, short markers in the form *[…]* were added to Sectio
 1. Primary metric: ROC-AUC.
 2. No class weights in the loss.
 3. S1 and the learning-rate selection are included.
-4. Seeds: 3. May rise to 5 by amendment if Phase 1 timing on Colab allows, before any confirmatory run. *[Timing was done on Kaggle (D17); the choice waits for the weekly quota.]*
+4. Seeds: 3. May rise to 5 by amendment if Phase 1 timing on Colab allows, before any confirmatory run. *[Timing was done on Kaggle (D17). Settled 2026-12-20 by Joseph: 3 seeds (0, 1, 2), as written; no amendment.]*
 5. Augmentation ranges as in Section 3.
 
 Still to add by amendment before the confirmatory runs: the custom CNN architecture (Section 3). *[Done: A3.]*
