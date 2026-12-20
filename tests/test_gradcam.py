@@ -11,9 +11,14 @@ References that do not use src/gradcam.py:
 - the border rule of A8 applied pixel by pixel with exact fractions;
 - hand-worked cases (border shares, mean maps);
 - scipy.stats.spearmanr and rankdata, scikit-learn's confusion_matrix, hand
-  values of Spearman's rho, and A8's selection procedure replayed step by step.
+  values of Spearman's rho, and A8's selection procedure replayed step by step;
+- for re-initialisation: theory (Kaiming-normal standard deviation with fan_out,
+  mean 0, normal kurtosis), torch's own nn.Linear constructor, exact BatchNorm
+  values, and bit-identical comparison of the blocks not yet re-initialised.
 """
 
+import copy
+import math
 import warnings
 from fractions import Fraction
 
@@ -27,8 +32,9 @@ from sklearn.metrics import confusion_matrix
 
 from src.gradcam import (
     CELLS, DISPLAY_PER_CELL, DISPLAY_SEED, average_ranks, border_mask, border_share,
-    cells, gradcam, mean_map, normalise_sum1, scale_for_display, select_display,
-    spearman, summarise_similarity, uniform_border_share, upsample,
+    cascade, cells, gradcam, mean_map, normalise_sum1, randomisation_blocks,
+    reinit_block, scale_for_display, select_display, spearman, summarise_similarity,
+    uniform_border_share, upsample,
 )
 from src.models import CustomCNN, gradcam_target, resnet18
 
@@ -595,3 +601,182 @@ def test_select_display_known_answer():
                    "TN": [121, 201, 257, 289, 345, 449, 541, 545],
                    "FP": [42, 90, 94, 122, 182, 482, 522, 534],
                    "FN": [3, 7, 11]}
+
+
+# === Piece 4: cascading re-initialisation =====================================
+
+A8_BLOCKS = {   # typed from A8
+    "custom": ["fc", "stages[5]", "stages[4]", "stages[3]", "stages[2]", "stages[1]", "stages[0]"],
+    "resnet": ["fc", "layer4", "layer3", "layer2", "layer1", "stem"],
+}
+
+
+def trained_like(kind, seed=0):
+    """A model whose every parameter and buffer differs from initial values,
+    standing in for a trained one."""
+    torch.manual_seed(seed)
+    model = CustomCNN() if kind == "custom" else resnet18(pretrained=False)
+    with torch.no_grad():
+        for p in model.parameters():
+            p.add_(0.05 * torch.randn_like(p) + 0.01)
+        for name, b in model.named_buffers():
+            if name.endswith("num_batches_tracked"):
+                b.fill_(1234)
+            else:
+                b.add_(0.1 * torch.rand_like(b) + 0.05)
+    return model.eval()
+
+
+def block_state(modules):
+    """name -> tensor for every parameter and buffer of a block."""
+    out = {}
+    for j, root in enumerate(modules):
+        for name, v in list(root.named_parameters()) + list(root.named_buffers()):
+            out[f"{j}.{name}"] = v.detach().clone()
+    return out
+
+
+def first_conv(modules):
+    return next(m for root in modules for m in root.modules() if isinstance(m, nn.Conv2d))
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_blocks_follow_a8_and_cover_the_model_once(kind):
+    model = trained_like(kind)
+    blocks = randomisation_blocks(model)
+    assert [name for name, _ in blocks] == A8_BLOCKS[kind]
+    named = {"fc": [model.fc]}               # each name holds the module it names
+    if kind == "custom":
+        named.update({f"stages[{i}]": [model.stages[i]] for i in range(6)})
+    else:
+        named.update({f"layer{i}": [getattr(model, f"layer{i}")] for i in range(1, 5)})
+        named["stem"] = [model.conv1, model.bn1]
+    for name, modules in blocks:
+        assert len(modules) == len(named[name])
+        assert all(a is b for a, b in zip(modules, named[name])), name
+    seen = []
+    for _, modules in blocks:
+        for root in modules:
+            seen += [id(v) for v in list(root.parameters()) + list(root.buffers())]
+    everything = [id(v) for v in list(model.parameters()) + list(model.buffers())]
+    assert len(seen) == len(set(seen))                    # no overlap
+    assert set(seen) == set(everything)                   # nothing left out
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_cascade_reinitialises_top_down_and_keeps_the_rest(kind):
+    trained = trained_like(kind)
+    before = {k: v.clone() for k, v in trained.state_dict().items()}
+    trained_blocks = [block_state(mods) for _, mods in randomisation_blocks(trained)]
+    steps = list(cascade(trained))
+    assert [s for s, _, _ in steps] == list(range(1, len(A8_BLOCKS[kind]) + 1))
+    assert [n for _, n, _ in steps] == A8_BLOCKS[kind]
+    for step, _, model in steps:
+        assert not model.training
+        for j, (_, mods) in enumerate(randomisation_blocks(model)):
+            state = block_state(mods)
+            if j < step:      # re-initialised: every tensor changed
+                assert all(not torch.equal(state[k], trained_blocks[j][k]) for k in state)
+            else:             # still trained, bit for bit
+                assert all(torch.equal(state[k], trained_blocks[j][k]) for k in state)
+    after = trained.state_dict()
+    assert all(torch.equal(before[k], after[k]) for k in before)     # input untouched
+    assert len({id(m) for _, _, m in steps}) == len(steps)           # separate copies
+    assert steps[0][2] is not trained
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_block_weights_depend_only_on_the_seed(kind):
+    # A block's random weights are the same at every later step, the same when
+    # it is re-initialised alone, and the same for a differently trained model.
+    steps = list(cascade(trained_like(kind, seed=0)))
+    other = trained_like(kind, seed=1)
+    for j, (name, _) in enumerate(randomisation_blocks(other)):
+        alone = copy.deepcopy(other)
+        reinit_block(randomisation_blocks(alone)[j][1])
+        ref = block_state(randomisation_blocks(alone)[j][1])
+        for step, _, model in steps[j:]:
+            state = block_state(randomisation_blocks(model)[j][1])
+            assert all(torch.equal(state[k], ref[k]) for k in ref), (name, step)
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_linear_matches_torch_constructor(kind):
+    model = trained_like(kind)
+    reinit_block([model.fc])
+    torch.manual_seed(0)
+    ref = nn.Linear(model.fc.in_features, 1)
+    assert torch.equal(model.fc.weight, ref.weight) and torch.equal(model.fc.bias, ref.bias)
+    bound = 1 / math.sqrt(model.fc.in_features)
+    assert model.fc.weight.abs().max() <= bound and model.fc.bias.abs().max() <= bound
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_seed_set_immediately_before_each_block(kind):
+    model = trained_like(kind)
+    for _, modules in randomisation_blocks(model)[1:]:
+        torch.manual_seed(123)
+        torch.randn(10)                     # disturb the global state first
+        reinit_block(modules)
+        conv = first_conv(modules)
+        torch.manual_seed(0)
+        ref = torch.empty_like(conv.weight)
+        nn.init.kaiming_normal_(ref, mode="fan_out", nonlinearity="relu")
+        assert torch.equal(conv.weight, ref)
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_full_randomisation_matches_theory(kind):
+    *_, (_, _, model) = cascade(trained_like(kind))
+    for m in model.modules():
+        if isinstance(m, nn.Conv2d):
+            w = m.weight.detach().double().ravel()
+            n = w.numel()
+            out_ch, in_ch, kh, kw = m.weight.shape
+            sigma = math.sqrt(2 / (out_ch * kh * kw))              # fan_out, relu gain sqrt(2)
+            assert abs(w.std().item() - sigma) < 6 * sigma / math.sqrt(2 * n)
+            assert abs(w.mean().item()) < 6 * sigma / math.sqrt(n)
+            if n >= 100_000:                                       # normal, not uniform
+                k = scipy.stats.kurtosis(w.numpy())                # excess kurtosis: normal 0
+                assert abs(k) < 6 * math.sqrt(24 / n)
+        elif isinstance(m, nn.BatchNorm2d):
+            assert torch.all(m.weight == 1) and torch.all(m.bias == 0)
+            assert torch.all(m.running_mean == 0) and torch.all(m.running_var == 1)
+            assert m.num_batches_tracked.item() == 0
+            assert m.eps == 1e-5 and m.momentum == 0.1
+
+
+def test_theory_check_tells_fan_out_from_fan_in():
+    # The test above would fail for fan_in where in != out (here 16 -> 32: 144 vs 288).
+    w = torch.empty(32, 16, 3, 3)
+    torch.manual_seed(0)
+    nn.init.kaiming_normal_(w, mode="fan_in", nonlinearity="relu")
+    sigma_out = math.sqrt(2 / (32 * 9))
+    assert abs(w.std().item() - sigma_out) > 6 * sigma_out / math.sqrt(2 * w.numel())
+
+
+def test_reinit_restores_global_random_state():
+    model = trained_like("custom")
+    torch.manual_seed(42)
+    state = torch.get_rng_state()
+    reinit_block([model.stages[3]])
+    assert torch.equal(torch.get_rng_state(), state)
+
+
+def test_reinit_refuses_non_cpu_and_unknown_modules():
+    with pytest.raises(ValueError, match="CPU"):
+        reinit_block([CustomCNN().to("meta").stages[0]])
+    with pytest.raises(TypeError):
+        reinit_block([nn.Sequential(nn.Conv2d(1, 2, 3, bias=True))])
+    with pytest.raises(TypeError):
+        reinit_block([nn.Sequential(nn.GroupNorm(1, 4))])
+    with pytest.raises(TypeError):
+        randomisation_blocks(nn.Linear(2, 1))
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_randomised_models_still_give_maps(kind):
+    x = make_input(kind, 2, torch.float32)
+    for _, _, model in cascade(trained_like(kind)):
+        maps, z = gradcam(model, x, torch.tensor([True, False]))
+        assert maps.shape == (2, 7, 7) and torch.isfinite(maps).all() and torch.isfinite(z).all()

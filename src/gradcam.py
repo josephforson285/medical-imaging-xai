@@ -5,17 +5,23 @@ upsample, normalise_sum1, border_mask, uniform_border_share, border_share,
 mean_map, scale_for_display: the whole-test-set summary and the display.
 spearman, summarise_similarity: the randomisation check's similarity (A8).
 cells, select_display: TP / TN / FP / FN at threshold (b) and the displayed images.
+randomisation_blocks, reinit_block, cascade: cascading model parameter
+randomisation (A8; Adebayo et al., entry 6, Sec. 3.1).
 
 Map (A8; Selvaraju et al., entry 3, Eq. 1-2): feature maps A (K x 7 x 7) at
 the target layer; score s = z for pneumonia, s = -z for normal; weights
 alpha_k = mean over the 7 x 7 positions of ds/dA_k; map L = ReLU(sum_k alpha_k A_k).
 """
 
+import copy
+
 import numpy as np
 import torch
+import torch.nn as nn
 import torch.nn.functional as F
+import torchvision
 
-from src.models import gradcam_target
+from src.models import CustomCNN, gradcam_target
 
 IMAGE_SIZE = 224
 BORDER_FRACTION = 0.1   # Section 8: the outer 10 % of the width or height
@@ -217,3 +223,65 @@ def select_display(cell_indices, seed=DISPLAY_SEED, per_cell=DISPLAY_PER_CELL):
         chosen = rng.choice(population, size=min(per_cell, len(population)), replace=False)
         out[name] = np.sort(chosen)
     return out
+
+
+def randomisation_blocks(model):
+    """Blocks re-initialised in turn, from the top (A8): list of (name, modules).
+
+    Custom CNN: fc, stages[5], ..., stages[0] (7 steps). ResNet18: fc,
+    layer4, layer3, layer2, layer1, stem (conv1, bn1) (6 steps).
+    """
+    if isinstance(model, CustomCNN):
+        n = len(model.stages)
+        return [("fc", [model.fc])] + [(f"stages[{i}]", [model.stages[i]])
+                                       for i in reversed(range(n))]
+    if isinstance(model, torchvision.models.ResNet):
+        return [("fc", [model.fc]), ("layer4", [model.layer4]), ("layer3", [model.layer3]),
+                ("layer2", [model.layer2]), ("layer1", [model.layer1]),
+                ("stem", [model.conv1, model.bn1])]
+    raise TypeError(f"no randomisation blocks defined for {type(model).__name__}")
+
+
+def reinit_block(modules):
+    """Re-initialise the modules in place with the model's own initialisation (A8).
+
+    torch.manual_seed(0) immediately before, so the block's random weights
+    depend only on its architecture, not on earlier steps. Modules are visited
+    in .modules() order. Conv2d: Kaiming-normal, mode fan_out, nonlinearity
+    relu (as A3 and torchvision ResNet.__init__); BatchNorm2d: reset_parameters
+    (weight 1, bias 0, running mean 0, running variance 1); Linear:
+    reset_parameters (PyTorch's default).
+
+    CPU only: a random draw on a GPU tensor uses the GPU's generator, so the
+    same seed would give other weights there; re-initialising on the CPU
+    makes the random networks the same on every machine. The global random
+    states are restored afterwards (torch.random.fork_rng).
+    """
+    for root in modules:
+        for t in list(root.parameters()) + list(root.buffers()):
+            if t.device.type != "cpu":
+                raise ValueError("re-initialise on the CPU, then move the model (A8)")
+    with torch.random.fork_rng():
+        torch.manual_seed(0)
+        for root in modules:
+            for m in root.modules():
+                if isinstance(m, nn.Conv2d):
+                    if m.bias is not None:
+                        raise TypeError("A3/A8 define no initialisation for a conv bias")
+                    nn.init.kaiming_normal_(m.weight, mode="fan_out", nonlinearity="relu")
+                elif isinstance(m, (nn.BatchNorm2d, nn.Linear)):
+                    m.reset_parameters()
+                elif (any(True for _ in m.parameters(recurse=False))
+                      or any(True for _ in m.buffers(recurse=False))):
+                    raise TypeError(f"no initialisation defined for {type(m).__name__}")
+
+
+def cascade(model):
+    """Cascading randomisation (A8): yields (step, block name, model) for
+    steps 1..n; at step k the top k blocks are re-initialised and the rest
+    keep the trained weights. Each yielded model is a separate CPU copy;
+    `model` itself is not changed."""
+    current = copy.deepcopy(model)
+    for step, (name, modules) in enumerate(randomisation_blocks(current), start=1):
+        reinit_block(modules)
+        yield step, name, copy.deepcopy(current)
