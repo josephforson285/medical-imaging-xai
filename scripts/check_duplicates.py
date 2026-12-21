@@ -21,7 +21,8 @@ Units: exact counts are surplus copies (n - unique), so with pairs only,
 images whose best match reaches the threshold (a pair counts twice within a
 split). flagged_pairs records one partner per image (the best match).
 
-Our choice, not from the paper: 224 -> 64 by area averaging (PIL BOX), since
+Our choice, not from the paper: 224 -> 64 by PIL BOX (at scale 3.5: the mean of the 3 or 4 pixels whose
+centres fall in each window, per direction; not an exact area average), since
 the paper does not state its resizing method.
 
 Outputs (decision D2): results/data_checks/duplicates.json and figures in
@@ -68,7 +69,7 @@ def exact_hashes(images):
 
 
 def ncc_vectors(images):
-    """64x64 area-averaged, mean-centred, unit-norm vectors (one row per image)."""
+    """64x64 (PIL BOX), mean-centred, unit-norm vectors (one row per image)."""
     rows = []
     for im in images:
         small = np.asarray(
