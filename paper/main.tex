@@ -1,0 +1,232 @@
+% Paper (D19: MIDL full-paper template, preprint). Every result-dependent number is a \pn{key}
+% macro from numbers.tex (scripts/paper_numbers.py, checked by scripts/check_paper_numbers.py);
+% tables are \input from tables/ (scripts/paper_tables.py); figures from ../results/figures/.
+\documentclass{midl}
+\usepackage{booktabs,rotating}
+\input{numbers.tex}
+
+% Draft markers; the final check refuses any that remain.
+\newcommand{\TODO}[1]{\textcolor{red}{[TODO: #1]}}
+
+% Not a PMLR publication: clear the class's default proceedings name and page range in the header.
+\jmlrproceedings{}{}
+\jmlrpages{}
+\jmlrvolume{}
+\jmlryear{2026}
+\jmlrworkshop{Preprint, not peer reviewed}
+\editors{}
+
+\title[Pre-registered PneumoniaMNIST study]{A pre-registered comparison of a small CNN and ResNet18 for
+paediatric pneumonia on PneumoniaMNIST at $224\times224$: discrimination, calibration and Grad-CAM checks}
+
+\midlauthor{\Name{Joseph Forson}\\
+\addr \TODO{affiliation to confirm}}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+\TODO{written last, from the generated tables.}
+\end{abstract}
+
+\begin{keywords}
+chest X-ray, pre-registration, calibration, Grad-CAM, sanity checks, interrater agreement
+\end{keywords}
+
+\section{Introduction}
+\TODO{to draft.}
+
+\section{Related work}
+\TODO{to draft; Zech et al.\ 2018 to be read before it is cited.}
+
+\section{Data}\label{sec:data}
+
+We use PneumoniaMNIST from the MedMNIST+ collection at $224\times224$ pixels
+\citep{medmnistplus_zenodo,doerrich2024medmnistplus}, licensed CC BY 4.0, with its official splits
+(Table~\ref{tab:data}). The images are paediatric chest X-rays from one hospital, labelled pneumonia or
+normal \citep{kermany2018}. MedMNIST formed its training and validation sets by splitting the source
+training set 9:1, and uses the source evaluation set as its test set \citep{yang2021medmnistv2}. We use
+the splits as released and do not re-split. They are not documented as patient-level and the release has
+no patient identifiers, so one patient's images may fall in more than one split. The pneumonia share is
+\pn{data.val.share} in validation and \pn{data.test.share} in test.
+
+\input{tables/data.tex}
+
+\paragraph{Duplicate check.} Before training we searched for exact duplicates (identical pixels) and near
+duplicates (Pearson correlation $\rho$ of the images reduced to $64\times64$ by Pillow's box filter, which
+averages 3 or 4 pixels in each direction; flagged at $\rho\ge 0.98$). We used correlation rather than perceptual hashing following \citet{vangala2026}
+\TODO{re-check against the arXiv full text; no local copy}, who
+found that on the same source data a difference hash flagged most test images as leaked while byte- and
+pixel-level checks found no duplicates. No test image has an exact or near duplicate
+in training or validation; the highest correlations are \pn{dup.test_train_max} (to training) and
+\pn{dup.test_val_max} (to validation). Within the other splits, \pn{dup.val_in_train} validation images are
+exact copies of training images, and the test set contains \pn{dup.within_test} pairs of identical
+images. We kept all of them: the test set is never changed, and the validation copies remain a stated limitation.
+
+\section{Methods}\label{sec:methods}
+
+The protocol, its amendments A1--A9 and the record of every run are in the repository
+(\texttt{docs/protocol.md}). The protocol was committed before the first training run. A change made before any
+test result existed is an \emph{amendment}; a change made afterwards is a \emph{deviation} and is
+reported as such (Section~\ref{sec:repro}). The test set was used once, for all configurations together.
+
+\subsection{Configurations and models}
+
+Five configurations were compared, each trained with seeds 0, 1 and 2 (15 runs):
+C1 and C2, a custom CNN trained from random initialisation without and with augmentation;
+R1 and R2, ResNet18 \TODO{cite He et al.\ 2016 once read} initialised with torchvision's ImageNet weights
+(\texttt{IMAGENET1K\_V1}) \TODO{ImageNet terms of access to read before publication} and fine-tuned end to end, without and with augmentation; and S1, ResNet18 from
+random initialisation without augmentation. S1 against R1 isolates pretraining; C1 against S1 compares
+two architectures trained from scratch, which differ in depth, residual connections, stem and width, so it is
+not a test of any single feature.
+
+The custom CNN (Appendix~\ref{app:arch}) has six stages of two $3\times3$ convolutions with batch
+normalisation and ReLU, a $2\times2$ max-pool before stages 2--6, widths 16 to 256, global average pooling
+and a linear layer with one output: \pn{params.custom} parameters and \pn{macs.custom}\,G multiply-adds per
+image, against \pn{params.resnet} and \pn{macs.resnet}\,G for ResNet18 with one output. Its design was
+fixed before any training, with no selection among candidates. Both networks reduce the image to a
+$7\times7$ feature map before pooling, so their Grad-CAM maps have the same resolution.
+
+Pixel values were scaled to $[0,1]$. The custom CNN takes one channel, normalised with the training-set
+mean and standard deviation; both ResNet18 configurations take the grey channel copied to three channels
+and normalised with the ImageNet statistics, so S1 and R1 differ only in their initial weights, while C1
+and S1 also differ in input normalisation.
+
+\subsection{Training}
+
+From \citet{doerrich2024medmnistplus} we take AdamW, a single-cycle cosine schedule, batch size 64, a
+limit of 100 epochs and early stopping on validation. The remaining details are ours: binary
+cross-entropy on one logit without class weights (class weights would change the probabilities the model
+learns to output, and so the calibration question); weight decay 0.01; the cosine schedule over 100
+epochs, stepped per epoch, without warm-up; stopping when the mean validation loss has not strictly
+improved for 10 epochs; and the checkpoint with the lowest validation loss. The learning rate was chosen once per model from $\{10^{-4}, 3\times10^{-4},
+10^{-3}\}$ by the lowest validation loss of one run per value (seed 100, no augmentation;
+Appendix~\ref{app:lr}): \pn{lr.custom} for the custom CNN, \pn{lr.pretrained} for the pretrained ResNet18
+and \pn{lr.scratch} for ResNet18 from scratch. No other hyperparameter was tuned.
+
+Augmentation (C2, R2; training images only) applies one random affine transform (rotation up to
+$\pm10^\circ$, translation up to 5\,\%, scaling 0.95--1.05; bilinear interpolation; uncovered pixels filled
+with the training-set mean) followed by brightness and contrast jitter of $\pm10$\,\%. There is no
+horizontal flip: chest anatomy is not left--right symmetric, and laterality markers would be mirrored.
+The ranges were fixed before any run and not tuned.
+
+Training ran on one NVIDIA T4 GPU on Kaggle in deterministic mode (PyTorch's strict deterministic
+algorithms, with a check in every run that the setting is active). In checks before training, two
+identical short runs gave bit-identical weights, and a run killed and resumed gave the same weights as an
+uninterrupted one. The validation
+set served four purposes: learning-rate choice, checkpoint selection, threshold (b) and temperature
+scaling. Validation scores are therefore optimistic; the test set is unaffected.
+
+\subsection{Evaluation}
+
+All checkpoints were fixed and the evaluation code was tested against scikit-learn and committed before
+one job computed the logit $z$ of every validation and test image; every reported number was computed
+from these logits by a script that was not changed afterwards. An image is predicted as pneumonia if
+$z\ge t$, at two thresholds per run: (a) $t=0$, i.e.\ probability 0.5, and (b) the threshold maximising
+Youden's $J$ (sensitivity $+$ specificity $-1$) on validation, ties going to the value closest to 0.
+Threshold (b) weights a missed pneumonia and a false alarm equally; it is a neutral reference, not a
+clinical operating point.
+
+The primary metric is test ROC-AUC, which does not depend on a threshold; the key secondary metric is
+balanced accuracy at threshold (b). We also report average precision (chance level: the test prevalence),
+sensitivity and specificity. Per configuration we report the mean and sample standard deviation over the
+three seeds.
+
+\paragraph{Comparisons.} The primary comparison is C1 against R1; the secondary ones are C2--R2, C1--C2,
+R1--R2, S1--R1 and C1--S1. The estimand is the difference in mean test ROC-AUC over the three seeds. Its
+uncertainty comes from a paired bootstrap of the test set: 2,000 resamples drawn with replacement within
+each class, one set shared by all runs and metrics, with thresholds and temperatures held fixed. We report
+95\,\% percentile intervals and, for six comparisons, Bonferroni-adjusted 99.17\,\% intervals. These
+intervals cover the finite test set only, not retraining with other seeds, so the three per-seed
+differences are reported too. By the pre-registered reading rule, a difference is \emph{detectable} only
+if its 95\,\% interval excludes zero and all three per-seed differences have the same sign. The sign
+condition is a heuristic safeguard, not a test: with no true difference, three signs agree by chance
+with probability $2\times0.5^3=0.25$. A difference that is not detectable is reported as such, never as
+equivalence; we set no minimum important difference, as the study has no clinical basis for one. Balanced
+accuracy and calibration use the same bootstrap and rule, as secondary analyses.
+
+\subsection{Calibration}
+
+On $p=\sigma(z)$, the probability of pneumonia, we report the negative log-likelihood (NLL, the training
+loss evaluated on test; our main calibration measure, as it needs no binning and
+\citet{guo2017calibration} use it as a calibration-sensitive measure), the Brier score, and
+the expected calibration error (ECE) with 15 equal-width bins, descriptive only. Unlike
+\citet{guo2017calibration}, who bin the confidence of the predicted class, we bin $p$; the two give
+different values. Reliability diagrams show the observed pneumonia share against the mean predicted
+probability per bin, with bin counts. Temperature scaling \citep{guo2017calibration} divides each run's
+logits by one $T$ fitted by minimising the validation NLL; it changes neither ROC-AUC nor any decision,
+since thresholds are stored as logits. The pre-specified estimand is the change in test NLL and Brier
+score (after minus before), averaged over the seeds, with the bootstrap and reading rule above.
+Validation and test differ in class mix (\pn{data.val.share} against \pn{data.test.share} pneumonia). If
+only the class mix changes, the matching correction adds a constant to the logit, which a temperature
+cannot do; temperature scaling might therefore help less on test than on validation. We did not correct for the
+test prevalence, which would use test-set information.
+
+\subsection{Grad-CAM, border share and randomisation check}
+
+For the seed-0 model of each configuration we computed Grad-CAM \citep{selvaraju2019gradcam} at the last
+$7\times7$ feature map (the output of the custom CNN's stage 6 and of ResNet18's \texttt{layer4}), for the class each model
+predicts at its threshold (b): the score is $z$ for pneumonia and $-z$ for normal. Maps were upsampled
+bilinearly to $224\times224$. All maps are for test images, computed after all metrics; the job checked
+that the recomputed logits equal the stored ones, so every map belongs to the prediction already
+reported.
+
+For every test image, the \emph{border share} is the map's mass in the outer 22 pixels on each side
+(about 10\,\% of the width and height), with the map divided by its sum; a uniform map gives \pn{gc.uniform}. We report it
+per model and predicted class, with the mean map of each class. For display, up to 8 images per cell (true
+and false positives and negatives at threshold (b)) were drawn at random with a fixed seed, without
+hand-picking.
+
+As a sanity check we applied cascading model-parameter randomisation \citep{adebayo2018sanity}: the
+blocks are re-initialised one by one from the output layer down, each with the model's own initialisation
+scheme and a fixed seed, and the map of each test image at each step is compared with its trained map by
+Spearman's rank correlation over the 49 map cells. We report the median and range over all
+\pn{data.test.n} test images per step, and, as first planned, over the displayed images only. A map that changes when the
+weights are randomised depends on what the model learned; this does not show that the map is faithful
+to the model's reasoning \citep{adebayo2018sanity}, and nothing here locates lesions: there are no lesion
+annotations to compare with.
+
+\subsection{Blinded visual check}
+
+To record whether bright map regions fall on text markers or devices, two raters answered yes, no or
+unclear on a blinded sheet made by a script. Part~1 shows each of the \pn{a9.n_xrays} distinct X-rays
+among the displayed images and asks whether it contains (a) a text or marker and (b) a device. Part~2
+shows each of the \pn{a9.n_maps} displayed maps as its bright region $R$ (the pixels where the upsampled
+map reaches at least half its own maximum), outlined and lightly tinted on the X-ray beside the plain
+X-ray, and asks whether $R$ overlaps such an
+object. Items were shuffled with a fixed seed and identified only by number. The raters were the author
+(mathematics and data science background, no radiology training) and Claude (Anthropic,
+\texttt{claude-opus-5-5}), a language model whose reading of fine detail in grey-scale images is not
+validated, working in a session that held only the sheet and the written instructions. Neither is a
+radiologist. Each rater worked independently; the first rater's answers were fixed by a recorded hash
+before the second rater started. We report Cohen's $\kappa$ \citep{cohen1960kappa}, the observed
+agreement $p_o$ and the full answer tables, since $\kappa$ can be low despite high agreement when answers
+are unbalanced \citep{feinstein1990paradoxes}, with 95\,\% intervals from 2,000 bootstrap resamples of the
+X-rays (Part~2 resamples all maps of a drawn X-ray, as X-rays repeat across models). Reporting follows
+GRRAS \citep{kottner2011grras}; we attach no verbal labels to $\kappa$ values. The share of $R$'s pixels
+in the border was measured, not rated.
+
+\section{Results}\label{sec:results}
+\TODO{to draft: 5.1 discrimination, 5.2 calibration, 5.3 cost, 5.4 Grad-CAM, 5.5 visual check.}
+
+\section{Discussion and limitations}
+\TODO{to draft.}
+
+\section{Reproducibility, amendments and deviations}\label{sec:repro}
+\TODO{to draft.}
+
+\clearpage
+\midlacknowledgments{\TODO{AI-assistance statement and acknowledgements; wording to confirm with the author.}}
+
+\bibliography{references}
+
+\appendix
+
+\section{Learning-rate runs}\label{app:lr}
+\input{tables/lr.tex}
+
+\section{Custom CNN}\label{app:arch}
+\input{tables/arch.tex}
+
+\end{document}
