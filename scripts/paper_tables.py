@@ -273,6 +273,18 @@ def main(argv=None):
                         "undefined values, from all-zero maps, counted and left out).", "lrlrccc",
                         ["Model", "Step", "Block added", "Undefined", "Median", "Min", "Max"], rows))
 
+    # 10b. randomisation over the displayed images only (Section 8's original plan, A8)
+    rows = []
+    for run in GS["settings"]["runs"]:
+        for st in GS["runs"][run]["similarity"]:
+            a = st["displayed"]
+            rows.append([run[:2], st["step"], f"\\texttt{{{st['block']}}}".replace("_", "\\_"),
+                         a["n_defined"] + a["n_undefined"], a["n_undefined"],
+                         num(a["median"], 3), num(a["min"], 3), num(a["max"], 3)])
+    tables.append(table("randomisation_displayed", "Cascading randomisation as in Table~\\ref{tab:randomisation}, "
+                        "over the displayed images only (the protocol's original plan; up to 8 per cell).", "lrlrrccc",
+                        ["Model", "Step", "Block added", "Images", "Undefined", "Median", "Min", "Max"], rows))
+
     # 11-13. visual check (A9)
     P = AG["pairs"]["joseph|claude"]
     rows = []

@@ -4,6 +4,7 @@
 \documentclass{midl}
 \usepackage{booktabs,rotating}
 \input{numbers.tex}
+\graphicspath{{../results/figures/}}
 
 % Draft markers; the final check refuses any that remain.
 \newcommand{\TODO}[1]{\textcolor{red}{[TODO: #1]}}
@@ -44,9 +45,9 @@ chest X-ray, pre-registration, calibration, Grad-CAM, sanity checks, interrater 
 
 We use PneumoniaMNIST from the MedMNIST+ collection at $224\times224$ pixels
 \citep{medmnistplus_zenodo,doerrich2024medmnistplus}, licensed CC BY 4.0, with its official splits
-(Table~\ref{tab:data}). The images are paediatric chest X-rays from one hospital, labelled pneumonia or
-normal \citep{kermany2018}. MedMNIST formed its training and validation sets by splitting the source
-training set 9:1, and uses the source evaluation set as its test set \citep{yang2021medmnistv2}. We use
+(Table~\ref{tab:data}). The images are chest X-rays of children aged one to five years from one hospital, labelled pneumonia
+or normal \citep[STAR Methods]{kermany2018}. MedMNIST split the source training set 9:1 into training
+and validation sets and uses the source's validation set as its test set \citep{yang2021medmnistv2}. We use
 the splits as released and do not re-split. They are not documented as patient-level and the release has
 no patient identifiers, so one patient's images may fall in more than one split. The pneumonia share is
 \pn{data.val.share} in validation and \pn{data.test.share} in test.
@@ -149,12 +150,12 @@ accuracy and calibration use the same bootstrap and rule, as secondary analyses.
 \subsection{Calibration}
 
 On $p=\sigma(z)$, the probability of pneumonia, we report the negative log-likelihood (NLL, the training
-loss evaluated on test; our main calibration measure, as it needs no binning and
-\citet{guo2017calibration} use it as a calibration-sensitive measure), the Brier score, and
+loss evaluated on test; our main calibration measure, as it needs no binning and ``can be used to
+indirectly measure model calibration'' \citep[Sec.~3]{guo2017calibration}), the Brier score, and
 the expected calibration error (ECE) with 15 equal-width bins, descriptive only. Unlike
-\citet{guo2017calibration}, who bin the confidence of the predicted class, we bin $p$; the two give
+\citet[Sec.~2]{guo2017calibration}, who bin the confidence of the predicted class, we bin $p$; the two give
 different values. Reliability diagrams show the observed pneumonia share against the mean predicted
-probability per bin, with bin counts. Temperature scaling \citep{guo2017calibration} divides each run's
+probability per bin, with bin counts. Temperature scaling \citep[Sec.~4.2]{guo2017calibration} divides each run's
 logits by one $T$ fitted by minimising the validation NLL; it changes neither ROC-AUC nor any decision,
 since thresholds are stored as logits. The pre-specified estimand is the change in test NLL and Brier
 score (after minus before), averaged over the seeds, with the bootstrap and reading rule above.
@@ -178,14 +179,14 @@ per model and predicted class, with the mean map of each class. For display, up 
 and false positives and negatives at threshold (b)) were drawn at random with a fixed seed, without
 hand-picking.
 
-As a sanity check we applied cascading model-parameter randomisation \citep{adebayo2018sanity}: the
+As a sanity check we applied cascading model-parameter randomisation \citep[Sec.~3.1]{adebayo2018sanity}: the
 blocks are re-initialised one by one from the output layer down, each with the model's own initialisation
 scheme and a fixed seed, and the map of each test image at each step is compared with its trained map by
 Spearman's rank correlation over the 49 map cells. We report the median and range over all
-\pn{data.test.n} test images per step, and, as first planned, over the displayed images only. A map that changes when the
-weights are randomised depends on what the model learned; this does not show that the map is faithful
-to the model's reasoning \citep{adebayo2018sanity}, and nothing here locates lesions: there are no lesion
-annotations to compare with.
+\pn{data.test.n} test images per step, and, as first planned, over the displayed images only. Such checks can rule a
+method out \citep[Sec.~6]{adebayo2018sanity}; a map that changes when the weights are randomised
+depends on what the model learned, which does not show that the map is faithful to the model's
+reasoning. Nothing here locates lesions: there are no lesion annotations to compare with.
 
 \subsection{Blinded visual check}
 
@@ -208,9 +209,144 @@ GRRAS \citep{kottner2011grras}; we attach no verbal labels to $\kappa$ values. T
 in the border was measured, not rated.
 
 \section{Results}\label{sec:results}
-\TODO{to draft: 5.1 discrimination, 5.2 calibration, 5.3 cost, 5.4 Grad-CAM, 5.5 visual check.}
 
-\section{Discussion and limitations}
+All results are on the test set; thresholds (b) and temperatures were fitted on validation.
+Table~\ref{tab:test} gives every metric per configuration and Table~\ref{tab:per_run}
+(Appendix~\ref{app:more}) every run. Results are reported as observed; their reading is in
+Section~\ref{sec:discussion}.
+
+\input{tables/test.tex}
+
+\subsection{Discrimination}
+
+Mean test ROC-AUC was lowest for C1 (\pn{auc.c1}) and highest for R2 (\pn{auc.r2});
+Figure~\ref{fig:roc} shows the ROC curves of all runs. In the primary comparison, the difference
+C1$-$R1 was \pn{cmp.auc.c1_r1.est} (95\,\% interval [\pn{cmp.auc.c1_r1.lo}, \pn{cmp.auc.c1_r1.hi}]), and
+all three per-seed differences were negative, so the difference is detectable
+(Table~\ref{tab:comp_auc}). Of the five secondary comparisons of ROC-AUC, four were detectable, each with
+the first configuration lower: C2$-$R2, C1$-$C2, R1$-$R2 and S1$-$R1. For R1$-$R2 the
+Bonferroni-adjusted interval reaches \pn{cmp.auc.r1_r2.hi99}. C1$-$S1 was not detectable
+(\pn{cmp.auc.c1_s1.est}, 95\,\% interval [\pn{cmp.auc.c1_s1.lo}, \pn{cmp.auc.c1_s1.hi}]; per-seed
+differences of both signs).
+
+For balanced accuracy at threshold (b) (Table~\ref{tab:comp_ba}), C2$-$R2, C1$-$C2 and S1$-$R1 were
+detectable, again with the first configuration lower. C1$-$R1, R1$-$R2 and C1$-$S1 were not: their
+95\,\% intervals exclude zero, but in each one seed's difference has the other sign.
+
+At threshold (b), mean sensitivity lay between \pn{sens.min} and \pn{sens.max} in every configuration,
+and mean specificity between \pn{spec.min} and \pn{spec.max}. Threshold (b) varied most between seeds for
+R1 (SD \pn{tb.r1.sd} on the logit scale): \pn{tb.r1_seed1} for seed 1, against \pn{tb.r1_seed0} and
+\pn{tb.r1_seed2} for seeds 0 and 2.
+
+\input{tables/comp_auc.tex}
+\input{tables/comp_ba.tex}
+
+\begin{figure}[htbp]
+\floatconts{fig:roc}
+{\caption{Test ROC curves of all 15 runs, one panel per configuration; markers: operating points at
+thresholds (a) and (b).}}
+{\includegraphics[width=\linewidth]{eval_roc.pdf}}
+\end{figure}
+
+\subsection{Calibration}
+
+Before temperature scaling, mean test NLL was lowest for R2 (\pn{nll.r2}) and highest for C1
+(\pn{nll.c1}); Brier score and ECE are in Table~\ref{tab:test} and reliability diagrams in
+Figure~\ref{fig:rel}. The mean fitted temperature ranged from \pn{temp.min} (C2) to \pn{temp.max} (C1);
+dividing the logits by $T>1$ moves probabilities towards 0.5. Temperature scaling changed test NLL and
+Brier score detectably only for C1, where both fell (NLL \pn{ts.c1.nll.est}, 95\,\% interval
+[\pn{ts.c1.nll.lo}, \pn{ts.c1.nll.hi}]; Brier \pn{ts.c1.brier.est}, [\pn{ts.c1.brier.lo},
+\pn{ts.c1.brier.hi}]; Table~\ref{tab:temperature}). For C2 both rose, with 95\,\% intervals above zero,
+but the per-seed changes differ in sign; for R1 both fell, with intervals below zero, but one seed's
+change has the other sign; for R2 and S1 the intervals include zero. Mean ECE changed by at most
+\pn{ece.ts.maxabs} in any configuration (Figure~\ref{fig:rel_ts}, Appendix~\ref{app:more}).
+
+\input{tables/temperature.tex}
+
+\begin{figure}[htbp]
+\floatconts{fig:rel}
+{\caption{Reliability diagrams on the test set before temperature scaling: observed pneumonia share
+against mean predicted probability in 15 equal-width bins of $p$, with bin counts.}}
+{\includegraphics[width=\linewidth]{eval_reliability.pdf}}
+\end{figure}
+
+\subsection{Cost}
+
+Per image on the T4 GPU, inference took \pn{gpu.custom}\,ms for the custom CNN and \pn{gpu.resnet}\,ms
+for ResNet18; on a laptop CPU it took \pn{cpu.custom} and \pn{cpu.resnet}\,ms, rough figures because the
+laptop was in use during the measurement. Training took between \pn{train.min} and \pn{train.max}\,s per
+epoch, less for the custom CNN configurations than for the ResNet18 ones (Table~\ref{tab:cost}).
+
+\input{tables/cost.tex}
+
+\subsection{Grad-CAM}
+
+Figure~\ref{fig:meanmaps} shows the mean map per model and predicted class and Table~\ref{tab:border}
+the border share. Of the ten mean border shares, one lies above the uniform reference \pn{gc.uniform}:
+S1, predicted pneumonia (\pn{gc.border.s1_pneumonia}); the others lie between \pn{gc.border.min} and
+\pn{gc.border.max_other}. For C1 and the three ResNet18 models the mean border share was higher for
+predicted pneumonia than for predicted normal; for C2 it was lower. The displayed maps are in
+Appendix~\ref{app:maps}.
+
+In the randomisation check (Table~\ref{tab:randomisation}, Figure~\ref{fig:rand}), re-initialising only
+the output layer left a median $\rho$ of \pn{rnd.r2.step1} for R2 and between \pn{rnd.step1.min_other}
+and \pn{rnd.step1.max_other} for the other models. At every later step, every model's median lay between
+\pn{rnd.later.min} and \pn{rnd.later.max}. At every step of every model, the lowest per-image $\rho$
+was at most \pn{rnd.lowest.max} and the highest at least \pn{rnd.highest.min}. At C1's first step
+\pn{rnd.c1.undef1} of the \pn{data.test.n} randomised maps were all zero, so $\rho$ is undefined for
+them; \pn{rnd.undef.other} further undefined values occur at other steps of C1 and C2, and none for the
+ResNet18 models. Over the displayed images only (Table~\ref{tab:randomisation_displayed}), the median at
+the first step was \pn{rnd.disp.r2.step1} for R2 and between \pn{rnd.disp.step1.min_other} and
+\pn{rnd.disp.step1.max_other} for the other models, and at later steps between \pn{rnd.disp.later.min}
+and \pn{rnd.disp.later.max}.
+
+\input{tables/border.tex}
+
+\begin{figure}[htbp]
+\floatconts{fig:meanmaps}
+{\caption{Mean Grad-CAM map per seed-0 model and predicted class over all test images (each map
+normalised to sum 1; the mean multiplied by $224^2$, so 1 is uniform; one colour scale). Dashed: the
+border used for the border share. The maps were not compared with any lesion annotation.}}
+{\includegraphics[width=\linewidth]{gradcam_mean_maps.png}}
+\end{figure}
+
+\input{tables/randomisation.tex}
+
+\begin{figure}[htbp]
+\floatconts{fig:rand}
+{\caption{Cascading randomisation: median (line) and range (shaded) over all test images of Spearman's
+$\rho$ between the trained map and the map after re-initialising the blocks down to the one named.}}
+{\includegraphics[width=\linewidth]{gradcam_randomisation.png}}
+\end{figure}
+
+\subsection{Blinded visual check}
+
+Table~\ref{tab:a9} gives the agreement and Table~\ref{tab:a9_full} (Appendix~\ref{app:more}) the full
+answer tables. For presence on the \pn{a9.n_xrays} X-rays (Part~1), $\kappa$ was \pn{a9.p1.marker.kappa}
+(95\,\% interval [\pn{a9.p1.marker.kappa_lo}, \pn{a9.p1.marker.kappa_hi}]) for markers and
+\pn{a9.p1.device.kappa} ([\pn{a9.p1.device.kappa_lo}, \pn{a9.p1.device.kappa_hi}]) for devices, with
+$p_o$ \pn{a9.p1.marker.po} and \pn{a9.p1.device.po}. For overlap on the \pn{a9.n_maps} maps (Part~2),
+$\kappa$ was \pn{a9.p2.marker.kappa} ([\pn{a9.p2.marker.kappa_lo}, \pn{a9.p2.marker.kappa_hi}]) for
+markers with $p_o$ \pn{a9.p2.marker.po}; the raters answered `yes' for \pn{a9.p2.marker.yes_r1} and
+\pn{a9.p2.marker.yes_r2} maps, and the chance agreement $p_e$ was \pn{a9.p2.marker.pe}. For devices, $\kappa$ was \pn{a9.p2.device.kappa} ([\pn{a9.p2.device.kappa_lo},
+\pn{a9.p2.device.kappa_hi}]; undefined in \pn{a9.p2.device.boot_undef} of the resamples, left out) with
+$p_o$ \pn{a9.p2.device.po}. Over both parts and questions, rater~1 gave \pn{a9.unclear.r1} `unclear'
+answer and rater~2 gave \pn{a9.unclear.r2}; of the \pn{a9.p1.marker.disagree} disagreements on markers in Part~1,
+\pn{a9.p1.marker.no_unclear} were rater~1 `no' against rater~2 `unclear'.
+
+Both raters answered `yes' for overlap with a device on \pn{a9.both.device} maps and with a marker on
+\pn{a9.both.marker} (Table~\ref{tab:a9_cells}, Appendix~\ref{app:more}). The device maps are all of
+X-rays labelled pneumonia: \pn{a9.both.device.tp} true positives of C1, C2, R1 and R2, and
+\pn{a9.both.device.fn} false negatives of S1. The marker maps are all of X-rays labelled normal:
+\pn{a9.both.marker.tn} true negatives of C1, R1 and R2, and \pn{a9.both.marker.fp} false positive of S1.
+They show \pn{a9.both.device.xrays} and \pn{a9.both.marker.xrays} distinct X-rays. The region $R$
+covered a median share of \pn{a9.r_area.median} of the image (range \pn{a9.r_area.min} to
+\pn{a9.r_area.max}) and touched the border in \pn{a9.r_touch} of the \pn{a9.n_maps} maps. Events during
+rating, including one deviation from the instructions, are listed in Section~\ref{sec:repro}.
+
+\input{tables/a9.tex}
+
+\section{Discussion and limitations}\label{sec:discussion}
 \TODO{to draft.}
 
 \section{Reproducibility, amendments and deviations}\label{sec:repro}
@@ -228,5 +364,56 @@ in the border was measured, not rated.
 
 \section{Custom CNN}\label{app:arch}
 \input{tables/arch.tex}
+
+\section{Additional results}\label{app:more}
+
+\input{tables/per_run.tex}
+\input{tables/randomisation_displayed.tex}
+\input{tables/a9_full.tex}
+\input{tables/a9_cells.tex}
+
+\begin{figure}[htbp]
+\floatconts{fig:rel_ts}
+{\caption{Reliability diagrams as in Figure~\ref{fig:rel}, after temperature scaling.}}
+{\includegraphics[width=\linewidth]{eval_reliability_ts.pdf}}
+\end{figure}
+
+\section{Displayed Grad-CAM maps}\label{app:maps}
+
+Each figure shows, for one seed-0 model, the images drawn per cell (TP, TN, FP, FN at threshold (b)),
+each as the plain X-ray and with its map (scaled by its own maximum, 50\,\% opacity; dashed: the border).
+X-rays: PneumoniaMNIST, MedMNIST+ \citep{medmnistplus_zenodo}, from \citet{kermany2018},
+\url{https://doi.org/10.5281/zenodo.10519652}, licensed CC BY 4.0
+(\url{https://creativecommons.org/licenses/by/4.0/}); changed by overlaying the maps and the border.
+
+\begin{figure}[htbp]
+\floatconts{fig:maps_c1}
+{\caption{Displayed Grad-CAM maps, C1 (seed 0). X-rays: PneumoniaMNIST, MedMNIST+ \citep{medmnistplus_zenodo}, from \citet{kermany2018}, CC BY 4.0; changed by overlaying the maps and the border (links: Appendix~\ref{app:maps}).}}
+{\includegraphics[width=\linewidth]{gradcam_displayed_C1.png}}
+\end{figure}
+
+\begin{figure}[htbp]
+\floatconts{fig:maps_c2}
+{\caption{Displayed Grad-CAM maps, C2 (seed 0). X-rays: PneumoniaMNIST, MedMNIST+ \citep{medmnistplus_zenodo}, from \citet{kermany2018}, CC BY 4.0; changed by overlaying the maps and the border (links: Appendix~\ref{app:maps}).}}
+{\includegraphics[width=\linewidth]{gradcam_displayed_C2.png}}
+\end{figure}
+
+\begin{figure}[htbp]
+\floatconts{fig:maps_r1}
+{\caption{Displayed Grad-CAM maps, R1 (seed 0). X-rays: PneumoniaMNIST, MedMNIST+ \citep{medmnistplus_zenodo}, from \citet{kermany2018}, CC BY 4.0; changed by overlaying the maps and the border (links: Appendix~\ref{app:maps}).}}
+{\includegraphics[width=\linewidth]{gradcam_displayed_R1.png}}
+\end{figure}
+
+\begin{figure}[htbp]
+\floatconts{fig:maps_r2}
+{\caption{Displayed Grad-CAM maps, R2 (seed 0). X-rays: PneumoniaMNIST, MedMNIST+ \citep{medmnistplus_zenodo}, from \citet{kermany2018}, CC BY 4.0; changed by overlaying the maps and the border (links: Appendix~\ref{app:maps}).}}
+{\includegraphics[width=\linewidth]{gradcam_displayed_R2.png}}
+\end{figure}
+
+\begin{figure}[htbp]
+\floatconts{fig:maps_s1}
+{\caption{Displayed Grad-CAM maps, S1 (seed 0). X-rays: PneumoniaMNIST, MedMNIST+ \citep{medmnistplus_zenodo}, from \citet{kermany2018}, CC BY 4.0; changed by overlaying the maps and the border (links: Appendix~\ref{app:maps}).}}
+{\includegraphics[width=\linewidth]{gradcam_displayed_S1.png}}
+\end{figure}
 
 \end{document}

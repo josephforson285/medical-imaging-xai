@@ -44,7 +44,7 @@ CONFIGS = ["C1", "C2", "R1", "R2", "S1"]
 SEEDS = [0, 1, 2]
 COMPS = ["C1-R1", "C2-R2", "C1-C2", "R1-R2", "S1-R1", "C1-S1"]
 NAMES = ["data", "test", "comp_auc", "comp_ba", "temperature", "cost", "lr", "per_run", "border", "randomisation",
-         "a9", "a9_full", "a9_cells", "arch"]
+         "randomisation_displayed", "a9", "a9_full", "a9_cells", "arch"]
 SOURCES = {"split_counts": "data_checks/split_counts.json", "lr_choice": "lr_runs/lr_choice.json",
            "analysis": "evaluation/analysis.json", "gradcam_summary": "gradcam/summary.json",
            "agreement": "a9/agreement.json"}
@@ -61,6 +61,7 @@ HEADERS = {   # written out here, not taken from the generator
     "per_run": ["Run", "ROC-AUC [" + P95 + "]", "AP", "Bal. acc. (b)", "Sens. (b)", "Spec. (b)", "NLL", "$T$", "$t_b$"],
     "border": ["Model", "Predicted", "Maps", "Mean", "Median", "Min", "Max"],
     "randomisation": ["Model", "Step", "Block added", "Undefined", "Median", "Min", "Max"],
+    "randomisation_displayed": ["Model", "Step", "Block added", "Images", "Undefined", "Median", "Min", "Max"],
     "a9": ["Part", "Question", "Items", "$\\kappa$", P95, "Undef.", "$p_o$", P95, "$p_e$"],
     "a9_full": ["Part", "Question", "Rater 1", "Yes", "No", "Unclear", "Total"],
     "a9_cells": ["Model", "Cell", "Maps", "Marker yes", "Device yes", "$R$ area", "$R$ border share", "Touches"],
@@ -110,7 +111,7 @@ def facts():
     L = np.load(R / "evaluation/logits.npz")
     yv, yt = L["val_labels"].astype(int), L["test_labels"].astype(int)
     AN = json.loads((R / "evaluation/analysis.json").read_text())
-    run = {}
+    run, cells0 = {}, {}
     for c in CONFIGS:
         for s in SEEDS:
             n = f"{c}_seed{s}"
@@ -124,6 +125,10 @@ def facts():
                       "brier": brier_score_loss(yt, expit(zt)), "brier_ts": brier_score_loss(yt, expit(zt / T)),
                       "ece": ece15(yt, expit(zt)), "ece_ts": ece15(yt, expit(zt / T)),
                       "temperature": T, "threshold_b": tb, "n_pos_pred_b": int((zt >= tb).sum())}
+            if s == 0:
+                pr = zt >= tb
+                cells0[c] = [int((pr & (yt == 1)).sum()), int((~pr & (yt == 0)).sum()),
+                             int((pr & (yt == 0)).sum()), int((~pr & (yt == 1)).sum())]   # TP, TN, FP, FN
     summ = {c: {k: (statistics.mean(run[f"{c}_seed{s}"][k] for s in SEEDS),
                     statistics.stdev(run[f"{c}_seed{s}"][k] for s in SEEDS)) for k in run["C1_seed0"]}
             for c in CONFIGS}
@@ -186,7 +191,7 @@ def facts():
     per_map = list(csv.DictReader((R / "a9/per_map.csv").read_text().splitlines()))
 
     return {"AN": AN, "run": run, "summ": summ, "lr": lr, "data": data, "params": params, "train_s": train_s,
-            "train_gpus": train_gpus, "inf": inf, "key": key, "forms": forms, "a9": a9, "per_map": per_map,
+            "train_gpus": train_gpus, "cells0": cells0, "inf": inf, "key": key, "forms": forms, "a9": a9, "per_map": per_map,
             "AG": json.loads((R / "a9/agreement.json").read_text()),
             "GS": json.loads((R / "gradcam/summary.json").read_text()),
             "sha": {k: hashlib.sha256((R / v).read_bytes()).hexdigest() for k, v in SOURCES.items()}}
@@ -476,6 +481,21 @@ def check(texts, F, manifest, allow_dirty=False):
             for col, k in ((4, "median"), (5, "min"), (6, "max")):
                 number(row[col], st["all"][k], 3, f"randomisation {m} {step} {k}")
 
+    rows = rows_of(texts["randomisation_displayed"])
+    if first(rows, want, "randomisation_displayed"):
+        for row, (m, step) in zip(rows, want):
+            st = GS["runs"][f"{m}_seed0"]["similarity"][int(step) - 1]
+            if row[2] != f"\\texttt{{{st['block']}}}".replace("_", "\\_"):
+                bad(f"randomisation_displayed {m} {step}: block {row[2]!r}")
+            n_shown = sum(min(8, c) for c in F["cells0"][m])      # A8: min(8, n) per cell, cells from the logits
+            integer(row[3], n_shown, f"randomisation_displayed {m} {step} images")
+            d = st["displayed"]
+            if d["n_defined"] + d["n_undefined"] != n_shown:
+                bad(f"randomisation_displayed {m} {step}: summary counts differ from the cells")
+            integer(row[4], d["n_undefined"], f"randomisation_displayed {m} {step} undefined")
+            for col, k in ((5, "median"), (6, "min"), (7, "max")):
+                number(row[col], d[k], 3, f"randomisation_displayed {m} {step} {k}")
+
     # visual check
     P = AG["pairs"]["joseph|claude"]
     rows = rows_of(texts["a9"])
@@ -599,6 +619,8 @@ PLANTS = [
     ("border maps", "border", "R2 & pneumonia & 427", "R2 & pneumonia & 428"),
     ("border uniform", "border", "gives 0.3543.", "gives 0.3600."),
     ("randomisation median", "randomisation", "& 0.531 &", "& 0.513 &"),
+    ("displayed median", "randomisation_displayed", "& 0.619 &", "& 0.531 &"),
+    ("displayed images", "randomisation_displayed", "C1 & 1 & \\texttt{fc} & 25 & 8", "C1 & 1 & \\texttt{fc} & 32 & 8"),
     ("a9 kappa", "a9", "& 0.554 &", "& 0.545 &"),
     ("a9 full table", "a9_full", "1 & marker & no & 1 & 57 & 7 & 65", "1 & marker & no & 1 & 58 & 6 & 65"),
     ("a9 cell both-yes", "a9_cells", "C2 & TP & 8 & 1 / 0 / 0 & 2 / 3 / 2", "C2 & TP & 8 & 1 / 0 / 0 & 2 / 3 / 3"),

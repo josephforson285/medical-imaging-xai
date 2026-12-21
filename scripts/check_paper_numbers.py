@@ -10,7 +10,14 @@ generator or with the scripts that wrote the result files:
 - learning rates: lowest validation loss in the nine run logs, ties to the smaller rate; TeX by formula;
 - parameters and multiply-adds: by formula (check_paper_tables.py) and from torchvision's ResNet18;
 - uniform border share: 1 - (180/224)^2 (22-pixel border on each side);
-- visual-check counts: the committed A9 key (distinct X-rays of part 1; maps of part 2).
+- visual-check counts: the committed A9 key (distinct X-rays of part 1; maps of part 2);
+- Results: metrics, temperatures, thresholds and timing recomputed by check_paper_tables.facts() (scikit-learn,
+  SciPy, the logits and timing files); bootstrap intervals compared with analysis.json (no independent copy
+  exists), with "detectable" re-derived from the interval and the per-seed signs; Grad-CAM values from
+  summary.json (recomputed independently by check_gradcam_summary.py); kappa, p_o, p_e and answer counts from
+  the two forms and the key (scikit-learn); R's measures from per_map.csv (checked by check_a9_analysis.py).
+Every verbal claim of the Results next to these numbers (lowest, detectable, sign, ...) is listed in CLAIMS
+with the exact text it must match in main.tex and a test on the recomputed values.
 The text of main.tex is checked too: the keys it uses equal the keys defined, and every number typed by
 hand outside a \\pn macro must match an allowed context below (design settings, names), each the stated
 number of times.
@@ -35,7 +42,8 @@ ROOT = Path(__file__).resolve().parents[1]
 R = ROOT / "results"
 SOURCES = {"split_counts": "data_checks/split_counts.json", "duplicates": "data_checks/duplicates.json",
            "lr_choice": "lr_runs/lr_choice.json", "analysis": "evaluation/analysis.json",
-           "gradcam_summary": "gradcam/summary.json", "agreement": "a9/agreement.json", "a9_key": "a9/key.json"}
+           "gradcam_summary": "gradcam/summary.json", "agreement": "a9/agreement.json", "a9_key": "a9/key.json",
+           "a9_per_map": "a9/per_map.csv"}
 PN_DEF = ("\\newcommand{\\pn}[1]{\\@ifundefined{pn@#1}{\\PackageError{numbers}{undefined number key #1}{}"
           "\\textbf{??}}{\\@nameuse{pn@#1}}}")
 
@@ -43,7 +51,7 @@ PN_DEF = ("\\newcommand{\\pn}[1]{\\@ifundefined{pn@#1}{\\PackageError{numbers}{u
 ALLOWED = [
     (r"\\jmlryear\{2026\}", 1, "template field: year"),
     (r"224\\times224", 3, "image size of the data set"),
-    (r"CC BY 4\.0", 1, "licence name"),
+    (r"CC BY 4\.0", None, "licence name"),
     (r"9:1", 1, "MedMNIST's split ratio, cited"),
     (r"64\\times64", 1, "duplicate-check resolution (A1)"),
     (r"averages 3 or 4 pixels", 1, "Pillow BOX at scale 3.5 (checked in this script)"),
@@ -69,7 +77,7 @@ ALLOWED = [
     (r"5\\,\\%", 1, "augmentation (A2)"),
     (r"0\.95--1\.05", 1, "augmentation (A2)"),
     (r"\\pm10\$\\,\\%", 1, "augmentation (A2)"),
-    (r"NVIDIA T4", 1, "GPU name"),
+    (r"\bT4\b", None, "GPU name"),
     (r"\$t=0\$", 1, "threshold (a)"),
     (r"probability 0\.5", 1, "sigmoid(0)"),
     (r"\$-1\$", 1, "Youden's J"),
@@ -79,7 +87,16 @@ ALLOWED = [
     (r"95\\,\\%", None, "interval level"),
     (r"99\.17\\,\\%", 1, "100(1 - 0.05/6), checked below"),
     (r"2\\times0\.5\^3=0\.25", 1, "arithmetic, checked below"),
-    (r"15 equal-width", 1, "ECE bins (A7)"),
+    (r"15 equal-width", 2, "ECE bins (A7)"),
+    (r"for seed 1, against", 1, "seed label"),
+    (r"for seeds 0 and 2", 1, "seed labels"),
+    (r"all 15 runs", 1, "design: 5 configurations x 3 seeds"),
+    (r"\$T>1\$ moves probabilities towards 0\.5", 1, "sigmoid(z/T) is closer to 0.5 than sigmoid(z) when T > 1"),
+    (r"normalised to sum 1", 1, "A8 normalisation"),
+    (r"\$224\^2\$, so 1 is uniform", 1, "mean x 224^2 = 1 for a uniform map"),
+    (r"50\\,\\% opacity", 1, "figure presentation (record: Grad-CAM, Figures)"),
+    (r"\(seed 0\)", 5, "A8 model choice, figure captions"),
+    (r"[Rr]ater~[12]", None, "rater names"),
     (r"seed-0", None, "A8 model choice"),
     (r"stage 6", 1, "architecture (A3)"),
     (r"layer4", None, "torchvision module name"),
@@ -100,6 +117,16 @@ def load(name, path):
 
 
 CPT = load("_cpt", ROOT / "scripts/check_paper_tables.py")
+
+
+def fmt(x, d, plus=False):
+    """Rounded to d decimals; negative in math mode; plus=True writes + for positive values (differences)."""
+    t = f"{abs(x):.{d}f}"
+    if float(t) == 0:
+        return t
+    if x < 0:
+        return f"$-{t}$"
+    return f"$+{t}$" if plus else t
 
 
 # ---------- Pillow BOX resize, by hand ----------
@@ -204,7 +231,206 @@ def facts(check_pillow=True):
     F["a9.part1_distinct"] = len(key["part1"]) == len({e["test_index"] for e in key["part1"]})
 
     F["dup_json"] = json.loads((R / "data_checks/duplicates.json").read_text())
+    F["res"], F["claims"] = results_facts()
     return F
+
+
+def results_facts():
+    T = CPT.facts()
+    run, summ, AN = T["run"], T["summ"], T["AN"]
+    GS = json.loads((R / "gradcam/summary.json").read_text())
+    AG = json.loads((R / "a9/agreement.json").read_text())
+    C = ["C1", "C2", "R1", "R2", "S1"]
+    V, K = {}, {}                                       # values as typeset; facts for the claims
+    m = {k: {c: summ[c][k][0] for c in C} for k in summ["C1"]}
+    V["auc.c1"], V["auc.r2"] = fmt(m["roc_auc"]["C1"], 4), fmt(m["roc_auc"]["R2"], 4)
+    K["auc_order"] = sorted(C, key=lambda c: m["roc_auc"][c])
+    lv95, lv99 = "0.95", str(1 - 0.05 / 6)
+
+    def comp(metric, a, b):
+        """Estimate and per-seed differences recomputed; intervals from analysis.json."""
+        ps = [run[f"{a}_seed{s}"][metric] - run[f"{b}_seed{s}"][metric] for s in range(3)]
+        js = AN["comparisons"]["roc_auc" if metric == "roc_auc" else "balanced_accuracy_b"][f"{a}-{b}"]
+        if max(abs(x - y) for x, y in zip(ps, js["per_seed"])) > 1e-12:
+            raise SystemExit(f"per-seed differences {a}-{b} differ from analysis.json")
+        lo, hi = js["intervals"][lv95]
+        det = (lo > 0 or hi < 0) and (all(x > 0 for x in ps) or all(x < 0 for x in ps))
+        if det != js["detectable"]:
+            raise SystemExit(f"detectable flag {a}-{b} differs from the rule")
+        return {"est": sum(ps) / 3, "ps": ps, "lo": lo, "hi": hi, "hi99": js["intervals"][lv99][1], "det": det}
+    pairs = [("C1", "R1"), ("C2", "R2"), ("C1", "C2"), ("R1", "R2"), ("S1", "R1"), ("C1", "S1")]
+    A = {f"{a}-{b}": comp("roc_auc", a, b) for a, b in pairs}
+    B = {f"{a}-{b}": comp("balanced_accuracy_b", a, b) for a, b in pairs}
+    K["auc"], K["ba"] = A, B
+    for pr, key in (("C1-R1", "c1_r1"), ("C1-S1", "c1_s1")):
+        for f in ("est", "lo", "hi"):
+            V[f"cmp.auc.{key}.{f}"] = fmt(A[pr][f], 4, plus=True)
+    V["cmp.auc.r1_r2.hi99"] = fmt(A["R1-R2"]["hi99"], 4, plus=True)
+    for k, key in (("sensitivity_b", "sens"), ("specificity_b", "spec")):
+        V[f"{key}.min"], V[f"{key}.max"] = fmt(min(m[k].values()), 4), fmt(max(m[k].values()), 4)
+    sd = {c: summ[c]["threshold_b"][1] for c in C}
+    K["tb_sd_max"] = max(sd, key=sd.get)
+    V["tb.r1.sd"] = fmt(sd["R1"], 3)
+    for s_ in range(3):
+        V[f"tb.r1_seed{s_}"] = fmt(run[f"R1_seed{s_}"]["threshold_b"], 3)
+    K["nll_order"] = sorted(C, key=lambda c: m["nll"][c])
+    V["nll.r2"], V["nll.c1"] = fmt(m["nll"]["R2"], 4), fmt(m["nll"]["C1"], 4)
+    K["T_order"] = sorted(C, key=lambda c: m["temperature"][c])
+    V["temp.min"], V["temp.max"] = fmt(min(m["temperature"].values()), 3), fmt(max(m["temperature"].values()), 3)
+    TE = {}
+    for c in C:
+        for met in ("nll", "brier"):
+            ps = [run[f"{c}_seed{s_}"][met + "_ts"] - run[f"{c}_seed{s_}"][met] for s_ in range(3)]
+            js = AN["temperature_effect"][c][met]
+            # two independent fits of T agree to about 1e-8 (measured 6.5e-9 here); displayed to 4 decimals
+            if max(abs(x - y) for x, y in zip(ps, js["per_seed"])) > 1e-6:
+                raise SystemExit(f"temperature effect {c} {met} differs from analysis.json")
+            lo, hi = js["intervals"][lv95]
+            det = (lo > 0 or hi < 0) and (all(x > 0 for x in ps) or all(x < 0 for x in ps))
+            if det != js["detectable"]:
+                raise SystemExit(f"temperature detectable flag {c} {met} differs from the rule")
+            TE[(c, met)] = {"est": sum(ps) / 3, "ps": ps, "lo": lo, "hi": hi, "det": det}
+    K["te"] = TE
+    for met in ("nll", "brier"):
+        for f in ("est", "lo", "hi"):
+            V[f"ts.c1.{met}.{f}"] = fmt(TE[("C1", met)][f], 4, plus=True)
+    V["ece.ts.maxabs"] = fmt(max(abs(m["ece_ts"][c] - m["ece"][c]) for c in C), 4)
+    inf = T["inf"]
+    V["gpu.custom"], V["gpu.resnet"] = fmt(inf["gpu"]["custom"], 3), fmt(inf["gpu"]["resnet18"], 3)
+    V["cpu.custom"], V["cpu.resnet"] = fmt(inf["cpu"]["custom"], 1), fmt(inf["cpu"]["resnet18"], 1)
+    tr = {c: T["train_s"][c][0] for c in C}
+    K["train"] = tr
+    V["train.min"], V["train.max"] = fmt(min(tr.values()), 2), fmt(max(tr.values()), 2)
+
+    # Grad-CAM (summary.json)
+    U = 1 - (180 / 224) ** 2
+    bs = {(c, cl): GS["runs"][f"{c}_seed0"]["border_share"][cl]["mean"] for c in C for cl in ("pneumonia", "normal")}
+    K["bs"], K["U"] = bs, U
+    rest = [v for v in bs.values() if v <= U]
+    V["gc.border.s1_pneumonia"] = fmt(bs[("S1", "pneumonia")], 4)
+    V["gc.border.min"], V["gc.border.max_other"] = fmt(min(rest), 4), fmt(max(rest), 4)
+    sim = {c: GS["runs"][f"{c}_seed0"]["similarity"] for c in C}
+    K["sim"] = sim
+    for sub, pre in (("all", "rnd"), ("displayed", "rnd.disp")):
+        first = {c: sim[c][0][sub]["median"] for c in C}
+        oth = [first[c] for c in C if c != "R2"]
+        later = [st[sub]["median"] for c in C for st in sim[c][1:]]
+        V[f"{pre}.r2.step1"] = fmt(first["R2"], 3)
+        V[f"{pre}.step1.min_other"], V[f"{pre}.step1.max_other"] = fmt(min(oth), 3), fmt(max(oth), 3)
+        V[f"{pre}.later.min"], V[f"{pre}.later.max"] = fmt(min(later), 3), fmt(max(later), 3)
+    V["rnd.lowest.max"] = fmt(max(st["all"]["min"] for c in C for st in sim[c]), 3)
+    V["rnd.highest.min"] = fmt(min(st["all"]["max"] for c in C for st in sim[c]), 3)
+    V["rnd.c1.undef1"] = str(sim["C1"][0]["all"]["n_undefined"])
+    V["rnd.undef.other"] = str(sum(st["all"]["n_undefined"] for c in C for st in sim[c]) - sim["C1"][0]["all"]["n_undefined"])
+
+    # visual check: from the forms and the key
+    P = AG["pairs"]["joseph|claude"]
+    for (part, q), d in T["a9"].items():
+        k = f"a9.p{part}.{q}"
+        V[f"{k}.kappa"], V[f"{k}.po"] = fmt(d["kappa"], 3), fmt(d["po"], 3)
+        V[f"{k}.kappa_lo"], V[f"{k}.kappa_hi"] = (fmt(x, 3) for x in P[f"part{part}"][q]["kappa_interval"])
+        K[f"a9_T_{part}_{q}"] = d["T"]
+    V["a9.p2.marker.pe"] = fmt(T["a9"][(2, "marker")]["pe"], 3)
+    V["a9.p2.device.boot_undef"] = str(P["part2"]["device"]["boot_kappa_undefined"])
+    forms, key = T["forms"], T["key"]
+    n2 = len(key["part2"])
+    V["a9.p2.marker.yes_r1"] = str(sum(forms["joseph"][(2, i, "marker")] == "yes" for i in range(1, n2 + 1)))
+    V["a9.p2.marker.yes_r2"] = str(sum(forms["claude"][(2, i, "marker")] == "yes" for i in range(1, n2 + 1)))
+    V["a9.unclear.r1"] = str(sum(v == "unclear" for v in forms["joseph"].values()))
+    K["unclear_r1"] = int(V["a9.unclear.r1"])
+    V["a9.unclear.r2"] = str(sum(v == "unclear" for v in forms["claude"].values()))
+    Tm = T["a9"][(1, "marker")]["T"]                    # rows rater 1, columns rater 2, order yes, no, unclear
+    V["a9.p1.marker.disagree"] = str(int(Tm.sum() - Tm.trace()))
+    V["a9.p1.marker.no_unclear"] = str(int(Tm[1, 2]))
+    items = {e["item"]: e for e in key["part2"]}
+    for q in ("device", "marker"):
+        both = [items[i] for i in range(1, n2 + 1)
+                if forms["joseph"][(2, i, q)] == "yes" and forms["claude"][(2, i, q)] == "yes"]
+        K[f"both_{q}"] = both
+        V[f"a9.both.{q}"] = str(len(both))
+        V[f"a9.both.{q}.xrays"] = str(len({e["test_index"] for e in both}))
+    for q, cl in (("device", "TP"), ("device", "FN"), ("marker", "TN"), ("marker", "FP")):
+        V[f"a9.both.{q}.{cl.lower()}"] = str(sum(e["cell"] == cl for e in K[f"both_{q}"]))
+    area = [float(r["r_area"]) for r in T["per_map"]]
+    if len(area) != n2:
+        raise SystemExit("per_map.csv: wrong number of maps")
+    V["a9.r_area.median"] = fmt(float(np.median(area)), 3)
+    V["a9.r_area.min"], V["a9.r_area.max"] = fmt(min(area), 3), fmt(max(area), 3)
+    V["a9.r_touch"] = str(sum(r["r_touches_border"] == "1" for r in T["per_map"]))
+    return V, K
+
+
+def neg_all(xs):
+    return all(x < 0 for x in xs)
+
+
+def mixed(xs):
+    return min(xs) < 0 < max(xs)
+
+
+def excl0(d):
+    return d["lo"] > 0 or d["hi"] < 0
+
+
+# (exact text in main.tex, test on the recomputed facts K). Runs of whitespace count as one space.
+CLAIMS = [
+    ("Mean test ROC-AUC was lowest for C1 (\\pn{auc.c1}) and highest for R2 (\\pn{auc.r2})",
+     lambda K: K["auc_order"][0] == "C1" and K["auc_order"][-1] == "R2"),
+    ("all three per-seed differences were negative, so the difference is detectable",
+     lambda K: neg_all(K["auc"]["C1-R1"]["ps"]) and K["auc"]["C1-R1"]["det"]),
+    ("four were detectable, each with the first configuration lower: C2$-$R2, C1$-$C2, R1$-$R2 and S1$-$R1",
+     lambda K: [p for p in K["auc"] if p != "C1-R1" and K["auc"][p]["det"]] == ["C2-R2", "C1-C2", "R1-R2", "S1-R1"]
+     and all(K["auc"][p]["est"] < 0 for p in ("C2-R2", "C1-C2", "R1-R2", "S1-R1"))),
+    ("C1$-$S1 was not detectable", lambda K: not K["auc"]["C1-S1"]["det"]),
+    ("per-seed differences of both signs", lambda K: mixed(K["auc"]["C1-S1"]["ps"])),
+    ("C2$-$R2, C1$-$C2 and S1$-$R1 were detectable, again with the first configuration lower",
+     lambda K: [p for p in K["ba"] if K["ba"][p]["det"]] == ["C2-R2", "C1-C2", "S1-R1"]
+     and all(K["ba"][p]["est"] < 0 for p in ("C2-R2", "C1-C2", "S1-R1"))),
+    ("C1$-$R1, R1$-$R2 and C1$-$S1 were not: their 95\\,\\% intervals exclude zero, but in each one seed's "
+     "difference has the other sign",
+     lambda K: all(excl0(K["ba"][p]) and mixed(K["ba"][p]["ps"]) for p in ("C1-R1", "R1-R2", "C1-S1"))),
+    ("Threshold (b) varied most between seeds for R1", lambda K: K["tb_sd_max"] == "R1"),
+    ("mean test NLL was lowest for R2 (\\pn{nll.r2}) and highest for C1", lambda K: K["nll_order"][0] == "R2"
+     and K["nll_order"][-1] == "C1"),
+    ("ranged from \\pn{temp.min} (C2) to \\pn{temp.max} (C1)",
+     lambda K: K["T_order"][0] == "C2" and K["T_order"][-1] == "C1"),
+    ("changed test NLL and Brier score detectably only for C1, where both fell",
+     lambda K: {k for k, d in K["te"].items() if d["det"]} == {("C1", "nll"), ("C1", "brier")}
+     and K["te"][("C1", "nll")]["est"] < 0 and K["te"][("C1", "brier")]["est"] < 0),
+    ("For C2 both rose, with 95\\,\\% intervals above zero, but the per-seed changes differ in sign",
+     lambda K: all(K["te"][("C2", m)]["est"] > 0 and K["te"][("C2", m)]["lo"] > 0 and mixed(K["te"][("C2", m)]["ps"])
+                   for m in ("nll", "brier"))),
+    ("for R1 both fell, with intervals below zero, but one seed's change has the other sign",
+     lambda K: all(K["te"][("R1", m)]["est"] < 0 and K["te"][("R1", m)]["hi"] < 0
+                   and sum(x > 0 for x in K["te"][("R1", m)]["ps"]) == 1 for m in ("nll", "brier"))),
+    ("for R2 and S1 the intervals include zero",
+     lambda K: all(K["te"][(c, m)]["lo"] <= 0 <= K["te"][(c, m)]["hi"] for c in ("R2", "S1") for m in ("nll", "brier"))),
+    ("less for the custom CNN configurations than for the ResNet18 ones",
+     lambda K: max(K["train"]["C1"], K["train"]["C2"]) < min(K["train"][c] for c in ("R1", "R2", "S1"))),
+    ("Of the ten mean border shares, one lies above the uniform reference",
+     lambda K: [k for k, v in K["bs"].items() if v > K["U"]] == [("S1", "pneumonia")]),
+    ("For C1 and the three ResNet18 models the mean border share was higher for predicted pneumonia than for "
+     "predicted normal; for C2 it was lower",
+     lambda K: all(K["bs"][(c, "pneumonia")] > K["bs"][(c, "normal")] for c in ("C1", "R1", "R2", "S1"))
+     and K["bs"][("C2", "pneumonia")] < K["bs"][("C2", "normal")]),
+    ("left a median $\\rho$ of \\pn{rnd.r2.step1} for R2 and between",
+     lambda K: all(K["sim"][c][0][s]["median"] < K["sim"]["R2"][0][s]["median"]
+                   for c in ("C1", "C2", "R1", "S1") for s in ("all", "displayed"))),
+    ("and none for the ResNet18 models",
+     lambda K: all(st["all"]["n_undefined"] == 0 for c in ("R1", "R2", "S1") for st in K["sim"][c])),
+    ("The device maps are all of X-rays labelled pneumonia",
+     lambda K: {e["cell"] for e in K["both_device"]} <= {"TP", "FN"}),
+    ("true positives of C1, C2, R1 and R2", lambda K: sorted({e["run"][:2] for e in K["both_device"]
+                                                             if e["cell"] == "TP"}) == ["C1", "C2", "R1", "R2"]),
+    ("false negatives of S1", lambda K: {e["run"][:2] for e in K["both_device"] if e["cell"] == "FN"} == {"S1"}),
+    ("The marker maps are all of X-rays labelled normal",
+     lambda K: {e["cell"] for e in K["both_marker"]} <= {"TN", "FP"}),
+    ("true negatives of C1, R1 and R2", lambda K: sorted({e["run"][:2] for e in K["both_marker"]
+                                                         if e["cell"] == "TN"}) == ["C1", "R1", "R2"]),
+    ("rater~1 gave \\pn{a9.unclear.r1} `unclear' answer and", lambda K: K["unclear_r1"] == 1),
+    ("\\pn{a9.both.marker.fp} false positive of S1",
+     lambda K: [e["run"][:2] for e in K["both_marker"] if e["cell"] == "FP"] == ["S1"]),
+]
 
 
 KEYS = ["a9.n_maps", "a9.n_xrays", "data.test.n", "data.test.share", "data.val.share", "dup.test_train_max",
@@ -249,11 +475,12 @@ def check(numbers_tex, main_tex, record, F, allow_dirty=False, final=False):
         if m.group(1) in defs:
             bad(f"numbers.tex: {m.group(1)} defined twice")
         defs[m.group(1)] = m.group(2)
-    if sorted(defs) != KEYS:
-        bad(f"numbers.tex: keys {sorted(defs)} differ from {KEYS}")
-    for k in KEYS:
-        if k in defs and defs[k] != F[k]:
-            bad(f"numbers.tex: {k} = {defs[k]!r}, recomputed {F[k]!r}")
+    want = {**{k: F[k] for k in KEYS}, **F["res"]}
+    if sorted(defs) != sorted(want):
+        bad(f"numbers.tex: keys differ; missing {sorted(set(want) - set(defs))}, extra {sorted(set(defs) - set(want))}")
+    for k in sorted(want):
+        if k in defs and defs[k] != want[k]:
+            bad(f"numbers.tex: {k} = {defs[k]!r}, recomputed {want[k]!r}")
 
     # numbers.json
     if record.get("numbers") != defs:
@@ -278,11 +505,18 @@ def check(numbers_tex, main_tex, record, F, allow_dirty=False, final=False):
     used = set(re.findall(r"\\pn\{([^}]*)\}", text))
     if used != set(defs):
         bad(f"main.tex: keys used {sorted(used)} differ from keys defined {sorted(defs)}")
+    for phrase, test in CLAIMS:
+        n = " ".join(text.split()).count(" ".join(phrase.split()))
+        if n != 1:
+            bad(f"main.tex: claim text found {n} times: {phrase[:70]!r}")
+        elif not test(F["claims"]):
+            bad(f"main.tex: claim not supported by the recomputed values: {phrase[:70]!r}")
     if final and "\\TODO" in text:
         bad("main.tex: \\TODO markers remain")
     rest = re.sub(r"\\TODO\{[^{}]*(\{[^{}]*\}[^{}]*)*\}", " ", text)
     rest = re.sub(r"\\newcommand\{\\TODO\}\[1\]\{.*\}", " ", rest)
-    rest = re.sub(r"\\(pn|input|label|ref|citep|citet|cite)\{[^}]*\}", " ", rest)
+    rest = re.sub(r"\\(pn|input|label|ref|citep|citet|cite|url|floatconts)(\[[^\]]*\])?\{[^}]*\}", " ", rest)
+    rest = re.sub(r"\\includegraphics(\[[^\]]*\])?\{[^}]*\}", " ", rest)
     for pat, times, _ in ALLOWED:
         pat = r"(?<![\d.])" + pat + r"(?![\d])"    # a pattern never matches part of a longer number
         n = len(re.findall(pat, rest))
@@ -325,6 +559,31 @@ PLANTS = [  # (name, file, old, new)
     ("json commit", "json", '"code_commit": "', '"code_commit": "0'),
 ]
 CLEAN_ONLY = {"json dirty", "json commit"}
+PLANTS += [
+    ("result value", "numbers", "{pn@auc.c1}{0.9567}", "{pn@auc.c1}{0.9576}"),
+    ("sign lost", "numbers", "{pn@ts.c1.nll.lo}{$-0.1324$}", "{pn@ts.c1.nll.lo}{0.1324}"),
+    ("plus sign lost", "numbers", "{pn@cmp.auc.r1_r2.hi99}{$+0.0002$}", "{pn@cmp.auc.r1_r2.hi99}{0.0002}"),
+    ("A9 count", "numbers", "{pn@a9.r_touch}{128}", "{pn@a9.r_touch}{123}"),
+    ("rho range", "numbers", "{pn@rnd.later.min}{$-0.220$}", "{pn@rnd.later.min}{$-0.198$}"),
+    ("claim text changed", "main", "highest for R2 (\\pn{auc.r2})", "highest for R1 (\\pn{auc.r2})"),
+    ("claim text duplicated", "main", "C1$-$S1 was not detectable", "C1$-$S1 was not detectable; C1$-$S1 was not detectable"),
+]
+# Mistakes in the recomputed facts: each must make the claim it supports fail.
+FACT_PLANTS = [
+    ("AUC order", lambda K: K.__setitem__("auc_order", K["auc_order"][::-1])),
+    ("BA detectable", lambda K: K["ba"]["C1-R1"].__setitem__("det", True)),
+    ("BA seeds agree", lambda K: K["ba"]["R1-R2"].__setitem__("ps", [-1, -1, -1])),
+    ("temperature C2 seeds agree", lambda K: K["te"][("C2", "nll")].__setitem__("ps", [1, 1, 1])),
+    ("temperature R2 interval", lambda K: K["te"][("R2", "brier")].__setitem__("lo", 0.001)),
+    ("training order", lambda K: K["train"].__setitem__("C1", 99.0)),
+    ("border C2", lambda K: K["bs"].__setitem__(("C2", "pneumonia"), 0.3)),
+    ("border above uniform", lambda K: K["bs"].__setitem__(("R1", "pneumonia"), 0.36)),
+    ("undefined in ResNet18", lambda K: K["sim"]["R1"][2]["all"].__setitem__("n_undefined", 1)),
+    ("marker FP of R1", lambda K: K["both_marker"].append({"run": "R1_seed0", "cell": "FP", "test_index": 0})),
+    ("device TN", lambda K: K["both_device"].append({"run": "C1_seed0", "cell": "TN", "test_index": 0})),
+    ("tb SD order", lambda K: K.__setitem__("tb_sd_max", "C1")),
+    ("singular unclear", lambda K: K.__setitem__("unclear_r1", 2)),
+]
 
 
 def main(argv=None):
@@ -344,7 +603,7 @@ def main(argv=None):
 
     problems = run(files)
     print("\n".join(problems) if problems else
-          f"numbers OK: {len(KEYS)} values agree with the independent recomputation; no number typed by hand "
+          f"numbers OK: {len(KEYS) + len(F['res'])} values and {len(CLAIMS)} claims agree with the independent recomputation; no number typed by hand "
           f"outside the {len(ALLOWED)} allowed contexts")
     if problems:
         sys.exit(1)
@@ -366,7 +625,18 @@ def main(argv=None):
                 missed.append(name)
         if missed:
             sys.exit(f"{len(missed)} planted mistakes missed")
-        print(f"all {len(PLANTS) - skipped} planted mistakes run were detected ({skipped} skipped)")
+        import copy
+        for name, plant in FACT_PLANTS:
+            G = dict(F)
+            G["claims"] = copy.deepcopy(F["claims"])
+            plant(G["claims"])
+            found = check(files["numbers"], files["main"], json.loads(files["json"]), G, args.allow_dirty, args.final)
+            print(f"planted (facts): {name}: {'detected: ' + found[0][:90] if found else 'MISSED'}")
+            if not found:
+                missed.append(name)
+        if missed:
+            sys.exit(f"{len(missed)} planted mistakes missed")
+        print(f"all {len(PLANTS) - skipped + len(FACT_PLANTS)} planted mistakes run were detected ({skipped} skipped)")
 
 
 if __name__ == "__main__":
