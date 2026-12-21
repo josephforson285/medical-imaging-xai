@@ -70,6 +70,6 @@ Rules: every number, table and figure comes from a committed result file through
 ## Open before drafting
 1. Title, author line, affiliation (Joseph).
 2. Read Zech et al. 2018 (and decide on Nixon 2019 for ECE) before citing them.
-3. Scripts: `scripts/paper_tables.py` (LaTeX tables from `analysis.json`, `summary.json`, `agreement.json`, the records' sources) and a checker that parses the tables back; ROC and reliability figures (plotting only).
+3. Scripts: tables done (`scripts/paper_tables.py`, `scripts/check_paper_tables.py`, 13 tables in `paper/tables/`, 2b7b011 and 1672577; the checker recomputes from the raw files). Still to make: the custom CNN architecture table (appendix C, from A3), ROC and reliability figures (plotting only). Tables keep the template's font size; `per_run` and `a9_cells` are `sidewaystable` (needs `\usepackage{rotating}`).
 4. Figures contain dataset X-rays: CC BY 4.0 attribution and a note of changes in the captions.
 5. ImageNet terms of access (D18) before stating the use of pretrained weights.
