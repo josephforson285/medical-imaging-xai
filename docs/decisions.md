@@ -5,7 +5,7 @@ Each entry has an ID, a date, a status (**proposed**, **accepted**, **superseded
 ---
 
 ## D1. Final write-up is a short paper in a conference template
-- **Date:** 2026-12-19 · **Status:** proposed
+- **Date:** 2026-12-19 · **Status:** proposed; length and template superseded by D19 (2026-12-21)
 - **Decision:** the main deliverable is a 4–6 page LaTeX paper in a medical-imaging conference style (IEEE ISBI or MIDL short-paper template). The README links to the paper.
 - **Planned sections:** Abstract, Introduction, Related work, Data (with provenance and known issues), Methods (with the maths), Experimental protocol, Results, Explainability, Calibration, Limitations and ethics, Reproducibility, References.
 - **Why:** reads as research, not as a coursework report. The format makes us cite prior work and state limitations and how to reproduce the results, which project reports often leave out.
@@ -146,6 +146,18 @@ Each entry has an ID, a date, a status (**proposed**, **accepted**, **superseded
   - The file was not cached before the run, was downloaded, and passed the SHA-256 check (46,830,571 bytes).
   - Two weight sums agree with the laptop's (`results/env_checks/local_weights.json`, added after the Phase 1 review): conv1 0.2767811817150516 on Kaggle (GPU) vs 0.2767811817150525 on the laptop (CPU), a difference of 9e-16; layer4.1.bn2 running variance 6.500671291723847 on both. Corrected 2026-12-20: first written as "equal". [reasoned] The sums were computed on different devices, and floating-point summation order can differ there; the tensors themselves were not compared element by element.
   - Forward pass on the GPU gives shape (2, 1). Versions: torch 2.11.0, torchvision 0.26.0.
+
+
+## D19. Paper format: MIDL full-paper template, as a preprint (supersedes D1's length and template choice)
+- **Date:** 2026-12-21 · **Status:** accepted (Joseph, 2026-12-21)
+- **Checked** on the official sites, 2026-12-21:
+  - ISBI 2027: four pages for all technical content; a fifth page only for references, ethics or acknowledgements (USD 200 fee); template `spconf.sty`, two columns; submission deadline 2 November 2026 (passed); preprints allowed; AI-generated content must be disclosed [cited: https://biomedicalimaging.org/2027/papers/].
+  - MIDL 2027: full papers up to 10 pages excluding references, acknowledgements and appendices; deadline December 2026 (passed). Short papers: 3 pages excluding references, no appendices, not in the proceedings, deadline not yet set; single-blind; posting a preprint is not prior publication; official LaTeX template `midl.cls` [cited: https://2027.midl.io/call-for-papers, https://2027.midl.io/author-instructions, https://2027.midl.io/important-dates].
+- **Decision:** the paper uses the MIDL full-paper template (one column, main text about 10 pages, details in appendices) and is written as a preprint. A 3-page short version may be cut from it later if the MIDL 2027 short-paper call opens; any submission is decided separately.
+- **Why [reasoned]:** the protocol requires every configuration, metric, check and deviation to be reported (Section 9); four pages cannot hold them without dropping results. Both full-paper deadlines have passed, so no length limit of a submission applies now.
+- **Template:** `midl.cls` from https://github.com/MIDL-Conference/MIDLLatexTemplate (commit f783cac, 2026-09-25), LaTeX Project Public License 1.3, kept unmodified; compiles locally with `latexmk`.
+- **AI assistance** is disclosed in the paper: Claude helped with code and writing and was rater 2 in the visual check (A9).
+- **Unchanged from D1:** the planned sections, local build, README link; D2 (every number and figure from code).
 
 ---
 
