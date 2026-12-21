@@ -446,6 +446,76 @@ After the Phase 1 review, short markers in the form *[…]* were added to Sectio
   - Not done (Joseph, 2026-12-21): no comparison of a rater's Part 1 and Part 2 answers.
   - Page PNGs (Joseph, 2026-12-21, before any rating): committed, as `results/a9/sheet/` with the other sheet files, so that the pages rated are published as they were (A9, "Usable by others"). [reasoned, not tested] A rebuild with other library versions, such as another Pillow or FreeType for the header text, may not be byte-identical. The sheet was made once, from the clean tree at commit 0946fcb, outside the repository, and copied unchanged; every file's SHA-256 equals the manifest's, and `scripts/check_a9_sheet.py` passes on both copies (with 23 of 23 planted mistakes detected on the original). The key stays outside the repository until both forms are committed.
 
+### Record: visual check (A9; 2026-12-21, not an amendment)
+- **Sheet** (GRRAS items 6, 7, 11 [cited: entry 7]): made once from the clean tree at commit 0946fcb and committed in 95db708 before any rating: 80 test X-rays (Part 1) and the 131 displayed maps (Part 2), 211 items, two questions each (marker, device), answers yes, no, unclear. Key SHA-256 d4d97f9a..., recorded in the manifest before rating. `scripts/check_a9_sheet.py`, rerun for this record on the committed sheet with the committed key: every page, the key's item order, the blank form and the manifest are rebuilt and equal; 23 of 23 planted mistakes detected. The rating folder used by the second rater held only the sheet; its pages equal the manifest (checked by hash after rating).
+- **Rater 1, Joseph** (items 4, 8, 9, 12): mathematics and data science background, no training in radiology. Rated outside the repository on 2026-12-21, 11:00-15:48 CAT; device and screen as recorded: "Dell Inc. Dell 15 DC15250 and 1920x1080 resolution screen"; zoomed in: yes. Form handed in 16:06 CAT with SHA-256 6bf1e0f2..., recorded before the second rater's session started.
+- **Rater 2, Claude** (items 4, 8, 9, 12): `claude-opus-5-5`, effort high, in Claude Code v2.1.353, started in a folder outside the repository holding only the sheet (no project notes loaded; a team account whose administrator may apply managed settings). Given only the sheet, the instructions and an opening message written by the main session, the Claude session working on the project, and pasted by Joseph (`results/a9/rater2_opening_message.txt`, SHA-256 b79fc777..., the text as given to Joseph; the pasted copy itself was not saved, and the rater record quotes its step 3): work only in that folder, no web, no script except `check_form.py`, write each item's answers before the next page, note any loss of context. Joseph approved its actions (manual approval, then automatic approval of file edits inside the folder). Rated 2026-12-21, 16:26:05-16:39:46 CAT (13 min 41 s for 211 items), each page viewed as an image through its file-reading tool, no zoom. Form SHA-256 f5125e06....
+- **Commits, in A9's order:** sheet 95db708; both forms and rater records, unchanged, 7f6a3f3; key e2052cb; analysis d5a65ba. Each form equals its recorded SHA-256.
+- **Disclosures and deviations** (events during and after rating, before the analysis):
+  1. During his rating Joseph asked the main session whether a letter cut off by the image edge counts. The answer only quoted the instructions ((a) includes "characters that are cut off by the image edge or only partly visible"; 'unclear' only when the rater cannot decide after looking carefully); no item was named. His rater record does not mention it.
+  2. Joseph's first format check (`check_form.py`) found 4 answers with a stray space. The main session saw only the line numbers and the type of problem, through filtered output, never the answers; Joseph removed the spaces himself; the checked form is the one recorded (6bf1e0f2...).
+  3. **Deviation from the instructions** (rater 2): a question arose during rating, not before it (whether small, regularly spaced tick marks along an image edge count as symbols under (a)). The instructions ask raters to stop before rating and not to interpret unclear rules; the rater instead answered 'unclear' for the marker question wherever such ticks were the only possible marker, the same way throughout, and changed one earlier answer (Part 1, item 1) accordingly (changes are allowed before hand-in). Its record calls this not interpreting the rule; it is reported here as an interpretation.
+  4. Rater 2's context was compacted at Part 2, item 89, after the page was viewed and before its answers were written; its record says the answers were written 'from that viewing', without viewing the page again.
+  5. After Joseph's form was hashed, parts of rater 2's record were visible on his screen and in the main session, before the analysis. That record states one answer (Part 1, item 1, marker: unclear); no other answer of either form was seen before the analysis.
+- **Analysis** (items 10, 13): `scripts/analyse_a9.py` and the `src` code it uses, last changed in commit 0946fcb (before any rating) and unchanged since, run once at commit e2052cb (clean tree); Joseph is the first rater (table rows). 2,000 resamples of the 80 X-rays, `default_rng(20261223)`, as A9. Software: Python 3.13.18, NumPy 2.5.5, SciPy 1.18.1. Independent check: `scripts/check_a9_analysis.py` (scikit-learn, its own bootstrap) recomputes every value and agrees; 19 of 19 planted mistakes detected.
+- **This record:** generated by `scripts/record_a9.py` and checked by `scripts/check_record_a9.py` (commit 66afa85; its `--planted` mode plants mistakes in copies of the text).
+- **Agreement** (Cohen's κ, unweighted, three categories; p_o the proportion of agreement, p_e the chance agreement; 95 % percentile intervals from the cluster bootstrap over X-rays; resamples with undefined κ left out and counted; rounded to 3 decimals):
+
+| Part | Question | Items | κ | κ 95 % | Undefined resamples | p_o | p_o 95 % | p_e |
+|---|---|---|---|---|---|---|---|---|
+| 1 | marker | 80 | 0.739 | [0.563, 0.887] | 0 | 0.900 | [0.825, 0.963] | 0.616 |
+| 1 | device | 80 | 0.892 | [0.729, 1.000] | 0 | 0.975 | [0.938, 1.000] | 0.769 |
+| 2 | marker | 131 | 0.554 | [0.148, 0.854] | 0 | 0.954 | [0.908, 0.991] | 0.897 |
+| 2 | device | 131 | 0.747 | [0.468, 0.929] | 1 | 0.947 | [0.894, 0.986] | 0.789 |
+
+- **Full tables** (GRRAS item 15): rows Joseph's answer, columns Claude's.
+
+| Part | Question | Joseph | Claude: yes | Claude: no | Claude: unclear | Total |
+|---|---|---|---|---|---|---|
+| 1 | marker | yes | 15 | 0 | 0 | 15 |
+| 1 | marker | no | 1 | 57 | 7 | 65 |
+| 1 | marker | unclear | 0 | 0 | 0 | 0 |
+| 1 | device | yes | 9 | 0 | 1 | 10 |
+| 1 | device | no | 0 | 69 | 1 | 70 |
+| 1 | device | unclear | 0 | 0 | 0 | 0 |
+| 2 | marker | yes | 4 | 1 | 0 | 5 |
+| 2 | marker | no | 1 | 121 | 4 | 126 |
+| 2 | marker | unclear | 0 | 0 | 0 | 0 |
+| 2 | device | yes | 12 | 1 | 0 | 13 |
+| 2 | device | no | 3 | 112 | 2 | 117 |
+| 2 | device | unclear | 0 | 1 | 0 | 1 |
+
+- **Part 2 by model and cell** (descriptive, no intervals): maps; answers 'yes' per rater and both 'yes'; R's area (share of the image) and border share (share of R's pixels in the 22-pixel border), median [min, max], rounded to 3 decimals; maps whose R touches the border.
+
+| Model | Cell | Maps | Marker yes: J / C / both | Device yes: J / C / both | R area | R border share | R touches border |
+|---|---|---|---|---|---|---|---|
+| C1 | TP | 8 | 0 / 0 / 0 | 3 / 3 / 3 | 0.669 [0.550, 0.892] | 0.271 [0.183, 0.295] | 8 |
+| C1 | TN | 8 | 1 / 1 / 1 | 0 / 0 / 0 | 0.367 [0.180, 0.531] | 0.214 [0.091, 0.331] | 8 |
+| C1 | FP | 8 | 0 / 0 / 0 | 0 / 0 / 0 | 0.453 [0.170, 0.873] | 0.228 [0.193, 0.476] | 8 |
+| C1 | FN | 1 | 0 / 0 / 0 | 0 / 0 / 0 | 0.381 [0.381, 0.381] | 0.371 [0.371, 0.371] | 1 |
+| C2 | TP | 8 | 1 / 0 / 0 | 2 / 3 / 2 | 0.399 [0.331, 0.594] | 0.130 [0.036, 0.227] | 8 |
+| C2 | TN | 8 | 0 / 0 / 0 | 0 / 0 / 0 | 0.201 [0.101, 0.399] | 0.279 [0.082, 0.396] | 8 |
+| C2 | FP | 8 | 0 / 0 / 0 | 0 / 0 / 0 | 0.231 [0.118, 0.376] | 0.140 [0.000, 0.310] | 7 |
+| C2 | FN | 2 | 0 / 0 / 0 | 0 / 0 / 0 | 0.180 [0.146, 0.214] | 0.247 [0.176, 0.318] | 2 |
+| R1 | TP | 8 | 0 / 1 / 0 | 2 / 2 / 2 | 0.799 [0.579, 0.950] | 0.301 [0.275, 0.350] | 8 |
+| R1 | TN | 8 | 1 / 1 / 1 | 0 / 0 / 0 | 0.288 [0.109, 0.363] | 0.150 [0.000, 0.236] | 7 |
+| R1 | FP | 8 | 0 / 0 / 0 | 0 / 0 / 0 | 0.338 [0.168, 0.661] | 0.393 [0.243, 0.493] | 8 |
+| R1 | FN | 1 | 0 / 0 / 0 | 0 / 0 / 0 | 0.348 [0.348, 0.348] | 0.086 [0.086, 0.086] | 1 |
+| R2 | TP | 8 | 0 / 0 / 0 | 3 / 4 / 3 | 0.619 [0.380, 0.875] | 0.293 [0.164, 0.374] | 8 |
+| R2 | TN | 8 | 1 / 1 / 1 | 0 / 0 / 0 | 0.234 [0.164, 0.442] | 0.157 [0.008, 0.275] | 8 |
+| R2 | FP | 8 | 0 / 0 / 0 | 0 / 0 / 0 | 0.438 [0.245, 0.705] | 0.364 [0.188, 0.385] | 8 |
+| R2 | FN | 3 | 0 / 0 / 0 | 0 / 0 / 0 | 0.190 [0.167, 0.396] | 0.223 [0.222, 0.233] | 3 |
+| S1 | TP | 8 | 0 / 0 / 0 | 0 / 1 / 0 | 0.322 [0.172, 0.495] | 0.337 [0.277, 0.389] | 8 |
+| S1 | TN | 8 | 0 / 0 / 0 | 1 / 0 / 0 | 0.165 [0.124, 0.307] | 0.039 [0.001, 0.309] | 8 |
+| S1 | FP | 8 | 1 / 1 / 1 | 0 / 0 / 0 | 0.170 [0.088, 0.220] | 0.495 [0.369, 0.837] | 8 |
+| S1 | FN | 4 | 0 / 0 / 0 | 2 / 2 / 2 | 0.163 [0.134, 0.197] | 0.092 [0.000, 0.244] | 3 |
+
+- **Observed, not interpreted:**
+  - Part 2, marker: p_o 0.954 but κ 0.554 with a wide interval; 'yes' is rare (Joseph 5, Claude 5 of 131), so p_e is 0.897. κ can be low despite high agreement when the answers are unbalanced [cited: entry 9, p. 544].
+  - 'Unclear' answers (Part 1 marker, device; Part 2 marker, device): Joseph 0, 0, 0, 1; Claude 7, 2, 4, 2.
+  - Part 1, marker: 8 disagreements, 7 of them Joseph 'no' and Claude 'unclear'. Whether these are the tick-mark images of disclosure 3 was not checked.
+  - No verbal labels for κ (GRRAS item 14). The raters are not radiologists; agreement between them does not show that an answer is right, and overlap of R with an object does not show what a model uses (A9, Not claimed).
+
 ---
 
 ## Choices settled on 2026-12-19
