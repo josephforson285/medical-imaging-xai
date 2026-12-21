@@ -335,8 +335,8 @@ answer and rater~2 gave \pn{a9.unclear.r2}; of the \pn{a9.p1.marker.disagree} di
 \pn{a9.p1.marker.no_unclear} were rater~1 `no' against rater~2 `unclear'.
 
 Both raters answered `yes' for overlap with a device on \pn{a9.both.device} maps and with a marker on
-\pn{a9.both.marker} (Table~\ref{tab:a9_cells}, Appendix~\ref{app:more}). The device maps are all of
-X-rays labelled pneumonia: \pn{a9.both.device.tp} true positives of C1, C2, R1 and R2, and
+\pn{a9.both.marker} (Table~\ref{tab:a9_cells}, Appendix~\ref{app:more}). Grouped by true label (a
+grouping not pre-specified), the device maps are all of X-rays labelled pneumonia: \pn{a9.both.device.tp} true positives of C1, C2, R1 and R2, and
 \pn{a9.both.device.fn} false negatives of S1. The marker maps are all of X-rays labelled normal:
 \pn{a9.both.marker.tn} true negatives of C1, R1 and R2, and \pn{a9.both.marker.fp} false positive of S1.
 They show \pn{a9.both.device.xrays} and \pn{a9.both.marker.xrays} distinct X-rays. The region $R$
@@ -350,7 +350,67 @@ rating, including one deviation from the instructions, are listed in Section~\re
 \TODO{to draft.}
 
 \section{Reproducibility, amendments and deviations}\label{sec:repro}
-\TODO{to draft.}
+
+\paragraph{Pre-registration.} The protocol was committed to the project's git repository on
+\pn{repro.protocol.date} (commit \texttt{\pn{repro.protocol.commit}}), before the first training job
+(\pn{repro.first_job.date}). It was not lodged with a public registry: the record is the repository's own
+history, whose timestamps come from the author's computer. Before publication the history was rewritten
+once to remove a private planning note and personal details; a map from the original to the new commit
+hashes is in the repository (\texttt{docs/commit-map.md}). Every amendment and deviation is dated in the
+protocol's Section~10.
+
+\paragraph{Amendments} (before any test result): A1 replaced the planned perceptual-hash duplicate check
+by correlation (Section~\ref{sec:data}); A2 fixed the augmentation details; A3 the custom CNN; A4
+deterministic GPU training; A5 GPU timing on Kaggle instead of Colab; A6 the training loop; and A7 the
+evaluation details.
+
+\paragraph{Deviations} (after test results existed). A8 fixed the Grad-CAM details the protocol left
+open, after the test metrics and before any map was computed, and widened the randomisation check from
+the displayed images to all test images; both are reported (Tables~\ref{tab:randomisation}
+and~\ref{tab:randomisation_displayed}). A9 defined the blinded visual check after the maps and their
+figures existed; both raters had seen the labelled figures before rating. In the confirmatory training
+job the test suite did not run, because an installed package named \texttt{tests} shadowed the
+repository's tests; the training code was unchanged since a commit whose suite had passed on the same
+platform, and the later jobs stopped unless their suite passed.
+
+\paragraph{Events during rating.} (i) Rater~1 asked a separate Claude session assisting with the project
+whether a letter cut off by the image edge counts; the answer only quoted the instructions, and no item
+was named. (ii) A format check of rater~1's form found four answers with a stray space; the assisting
+session saw only line numbers and the type of problem, and rater~1 corrected them before the form was
+fixed by its hash. (iii) Rater~2 met a question during rating, not before it as the instructions ask:
+whether small, regularly spaced tick marks along an image edge count as markers. It answered `unclear'
+for the marker question wherever such marks were the only candidate, and changed one earlier answer
+accordingly; we count this as a deviation from the instructions. (iv) Rater~2's context was compacted at
+Part~2, item 89, after the page was viewed and before its answers were written; by its record, the
+answers were written from that viewing, without viewing the page again. (v) After rater~1's form was fixed, part of rater~2's record, stating one
+of its answers, was seen by rater~1 and the assisting session before the analysis.
+
+\paragraph{Corrections and checks.} The protocol gave the uniform border share as 36\,\%
+($1-0.8^2$); the correct value for a 22-pixel border is \pn{gc.uniform} (A8). Amendment A4 rested on a
+premise that proved wrong for our models (adaptive average pooling to $1\times1$ is already a mean); its
+change computes the same quantity and was kept. A first evaluation job stopped at its test gate, before
+any checkpoint or image was read, because a new test used a scikit-learn argument absent from the job's
+version; the evaluation results come from the second job, and
+the Grad-CAM job read the test images afterwards. No test image was flagged as a duplicate, so the
+planned result without such images does not arise.
+
+\paragraph{Not done.} The exploratory linear probe of the protocol (``if time allows'') was not run.
+Of the checks of \citet{adebayo2018sanity}, only cascading model-parameter randomisation was run, not
+independent layer randomisation or data randomisation. Other pre-specified metrics are in
+Tables~\ref{tab:secondary} and~\ref{tab:confusion} (Appendix~\ref{app:more}); per-run 95\,\% bootstrap
+intervals for ROC-AUC, average precision, balanced accuracy, NLL and Brier score are in the repository.
+
+\paragraph{Environment and compute.} The four study jobs (learning-rate runs, confirmatory runs,
+evaluation, Grad-CAM) each ran on one NVIDIA Tesla T4 on Kaggle with Python \pn{env.python}, PyTorch
+\pn{env.torch}, torchvision \pn{env.torchvision} and CUDA \pn{env.cuda}, in deterministic mode, and took
+\pn{repro.gpu.hours} hours of GPU session time in all (start to end of each job, test suites
+included). The analysis scripts (NumPy; PyTorch only to
+count parameters) ran on a laptop CPU with the versions pinned in \texttt{requirements.txt}.
+
+\paragraph{Availability.} The repository \TODO{URL after the first push} holds the code, tests,
+protocol, decision log, run records, logits, analysis outputs, Grad-CAM maps, the visual-check sheet,
+both forms and the key. Trained weights are not included \TODO{decide where to host the weights}. The
+data are not redistributed, except the X-rays shown in figures and on the rating sheet (CC BY 4.0).
 
 \clearpage
 \midlacknowledgments{\TODO{AI-assistance statement and acknowledgements; wording to confirm with the author.}}
@@ -368,6 +428,8 @@ rating, including one deviation from the instructions, are listed in Section~\re
 \section{Additional results}\label{app:more}
 
 \input{tables/per_run.tex}
+\input{tables/secondary.tex}
+\input{tables/confusion.tex}
 \input{tables/randomisation_displayed.tex}
 \input{tables/a9_full.tex}
 \input{tables/a9_cells.tex}

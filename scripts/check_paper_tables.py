@@ -36,14 +36,15 @@ import torchvision
 from scipy.optimize import minimize_scalar
 from scipy.special import expit
 from sklearn.metrics import (average_precision_score, balanced_accuracy_score, brier_score_loss, cohen_kappa_score,
-                             confusion_matrix, roc_auc_score)
+                             accuracy_score, confusion_matrix, f1_score, precision_score, roc_auc_score)
 
 ROOT = Path(__file__).resolve().parents[1]
 R = ROOT / "results"
 CONFIGS = ["C1", "C2", "R1", "R2", "S1"]
 SEEDS = [0, 1, 2]
 COMPS = ["C1-R1", "C2-R2", "C1-C2", "R1-R2", "S1-R1", "C1-S1"]
-NAMES = ["data", "test", "comp_auc", "comp_ba", "temperature", "cost", "lr", "per_run", "border", "randomisation",
+NAMES = ["data", "test", "comp_auc", "comp_ba", "temperature", "cost", "lr", "per_run", "secondary", "confusion",
+         "border", "randomisation",
          "randomisation_displayed", "a9", "a9_full", "a9_cells", "arch"]
 SOURCES = {"split_counts": "data_checks/split_counts.json", "lr_choice": "lr_runs/lr_choice.json",
            "analysis": "evaluation/analysis.json", "gradcam_summary": "gradcam/summary.json",
@@ -59,6 +60,8 @@ HEADERS = {   # written out here, not taken from the generator
     "cost": ["Config.", "Parameters", "Training s/epoch", "GPU ms/image", "CPU ms/image"],
     "lr": ["Model", "$10^{-4}$", "$3\\times10^{-4}$", "$10^{-3}$", "Chosen"],
     "per_run": ["Run", "ROC-AUC [" + P95 + "]", "AP", "Bal. acc. (b)", "Sens. (b)", "Spec. (b)", "NLL", "$T$", "$t_b$"],
+    "secondary": ["Metric"] + CONFIGS,
+    "confusion": ["Run", "TP (a)", "FN (a)", "FP (a)", "TN (a)", "TP (b)", "FN (b)", "FP (b)", "TN (b)"],
     "border": ["Model", "Predicted", "Maps", "Mean", "Median", "Min", "Max"],
     "randomisation": ["Model", "Step", "Block added", "Undefined", "Median", "Min", "Max"],
     "randomisation_displayed": ["Model", "Step", "Block added", "Images", "Undefined", "Median", "Min", "Max"],
@@ -118,19 +121,28 @@ def facts():
             zv, zt = L[f"{n}_val"].astype(np.float64), L[f"{n}_test"].astype(np.float64)
             tb, T = youden(yv, zv), temperature(yv, zv)
             pa, pb = at_threshold(yt, zt, 0.0), at_threshold(yt, zt, tb)
+            extra = {}
+            for th, t in (("a", 0.0), ("b", tb)):
+                pr = (zt >= t).astype(int)
+                tn_, fp_, fn_, tp_ = confusion_matrix(yt, pr, labels=[0, 1]).ravel()
+                extra.update({f"accuracy_{th}": accuracy_score(yt, pr), f"precision_{th}": precision_score(yt, pr),
+                              f"f1_{th}": f1_score(yt, pr), f"sensitivity_{th}": tp_ / (tp_ + fn_),
+                              f"specificity_{th}": tn_ / (tn_ + fp_),
+                              f"cm_{th}": [int(tp_), int(fn_), int(fp_), int(tn_)]})
             run[n] = {"roc_auc": roc_auc_score(yt, zt), "average_precision": average_precision_score(yt, zt),
                       "balanced_accuracy_a": pa["balanced_accuracy"], "balanced_accuracy_b": pb["balanced_accuracy"],
                       "sensitivity_b": pb["sensitivity"], "specificity_b": pb["specificity"],
                       "nll": nll(yt, zt), "nll_ts": nll(yt, zt / T),
                       "brier": brier_score_loss(yt, expit(zt)), "brier_ts": brier_score_loss(yt, expit(zt / T)),
                       "ece": ece15(yt, expit(zt)), "ece_ts": ece15(yt, expit(zt / T)),
-                      "temperature": T, "threshold_b": tb, "n_pos_pred_b": int((zt >= tb).sum())}
+                      "temperature": T, "threshold_b": tb, "n_pos_pred_b": int((zt >= tb).sum()), **extra}
             if s == 0:
                 pr = zt >= tb
                 cells0[c] = [int((pr & (yt == 1)).sum()), int((~pr & (yt == 0)).sum()),
                              int((pr & (yt == 0)).sum()), int((~pr & (yt == 1)).sum())]   # TP, TN, FP, FN
     summ = {c: {k: (statistics.mean(run[f"{c}_seed{s}"][k] for s in SEEDS),
-                    statistics.stdev(run[f"{c}_seed{s}"][k] for s in SEEDS)) for k in run["C1_seed0"]}
+                    statistics.stdev(run[f"{c}_seed{s}"][k] for s in SEEDS))
+                for k in run["C1_seed0"] if not k.startswith("cm_")}
             for c in CONFIGS}
 
     # learning-rate runs
@@ -454,6 +466,37 @@ def check(texts, F, manifest, allow_dirty=False):
                               (5, "specificity_b", 4), (6, "nll", 4), (7, "temperature", 3), (8, "threshold_b", 3)):
                 number(row[col], r[k], d, f"per_run {n} {k}")
 
+    # other threshold metrics and confusion matrices (recomputed from the logits with scikit-learn)
+    spec2 = [(f"{lab} ({t})", f"{k}_{t}") for lab, k in (("Accuracy", "accuracy"), ("Sensitivity", "sensitivity"),
+                                                        ("Specificity", "specificity"), ("Precision", "precision"),
+                                                        ("F1", "f1")) for t in ("a", "b")]
+    rows = rows_of(texts["secondary"])
+    means, sds = rows[0::2], rows[1::2]
+    if len(rows) % 2 or any(r[0] != "" for r in sds):
+        bad("secondary: each metric needs a mean line and an SD line")
+    elif first(means, [s_[0] for s_ in spec2], "secondary"):
+        for mrow, srow, (lab, k) in zip(means, sds, spec2):
+            for j, c in enumerate(CONFIGS):
+                vals = [F["run"][f"{c}_seed{s_}"][k] for s_ in SEEDS]
+                number(mrow[1 + j], statistics.mean(vals), 4, f"secondary {lab} {c} mean")
+                m = re.fullmatch(r"\((.*)\)", srow[1 + j])
+                if not m:
+                    bad(f"secondary {lab} {c}: SD {srow[1 + j]!r} not in parentheses")
+                else:
+                    number(m.group(1), statistics.stdev(vals), 4, f"secondary {lab} {c} sd")
+    rows = rows_of(texts["confusion"])
+    if first(rows, [f"{c} seed {s_}" for c in CONFIGS for s_ in SEEDS], "confusion"):
+        for row in rows:
+            r = F["run"][row[0].replace(" seed ", "_seed")]
+            want = r["cm_a"] + r["cm_b"]
+            for col, w in enumerate(want, start=1):
+                integer(row[col], w, f"confusion {row[0]} col {col}")
+            if sum(want[:4]) != 624 or want[0] + want[1] != 390:
+                bad(f"confusion {row[0]}: totals")
+    if "390 pneumonia, 234 normal" not in caption_of(texts["confusion"]) or \
+            [int(x) for x in F["data"]["test"]] != [234, 390]:
+        bad("confusion caption: test counts")
+
     # Grad-CAM border share and randomisation (summary.json; map counts cross-checked against the logits)
     runs0 = [f"{c}_seed0" for c in CONFIGS]
     if GS["settings"]["runs"] != runs0:
@@ -620,6 +663,9 @@ PLANTS = [
     ("border uniform", "border", "gives 0.3543.", "gives 0.3600."),
     ("randomisation median", "randomisation", "& 0.531 &", "& 0.513 &"),
     ("displayed median", "randomisation_displayed", "& 0.619 &", "& 0.531 &"),
+    ("secondary F1", "secondary", "F1 (a) & 0.9057", "F1 (a) & 0.9075"),
+    ("secondary sd", "secondary", "(0.0042)", "(0.0024)"),
+    ("confusion TP/FN swap", "confusion", "C1 seed 0 & 389 & 1", "C1 seed 0 & 1 & 389"),
     ("displayed images", "randomisation_displayed", "C1 & 1 & \\texttt{fc} & 25 & 8", "C1 & 1 & \\texttt{fc} & 32 & 8"),
     ("a9 kappa", "a9", "& 0.554 &", "& 0.545 &"),
     ("a9 full table", "a9_full", "1 & marker & no & 1 & 57 & 7 & 65", "1 & marker & no & 1 & 58 & 6 & 65"),

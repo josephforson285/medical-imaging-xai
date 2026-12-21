@@ -43,7 +43,9 @@ R = ROOT / "results"
 SOURCES = {"split_counts": "data_checks/split_counts.json", "duplicates": "data_checks/duplicates.json",
            "lr_choice": "lr_runs/lr_choice.json", "analysis": "evaluation/analysis.json",
            "gradcam_summary": "gradcam/summary.json", "agreement": "a9/agreement.json", "a9_key": "a9/key.json",
-           "a9_per_map": "a9/per_map.csv"}
+           "a9_per_map": "a9/per_map.csv", "lr_job": "lr_runs/lr_runs.json",
+           "confirmatory_job": "confirmatory/confirmatory.json", "evaluation_job": "evaluation/evaluation.json",
+           "gradcam_job": "gradcam/gradcam.json"}
 PN_DEF = ("\\newcommand{\\pn}[1]{\\@ifundefined{pn@#1}{\\PackageError{numbers}{undefined number key #1}{}"
           "\\textbf{??}}{\\@nameuse{pn@#1}}}")
 
@@ -97,6 +99,12 @@ ALLOWED = [
     (r"50\\,\\% opacity", 1, "figure presentation (record: Grad-CAM, Figures)"),
     (r"\(seed 0\)", 5, "A8 model choice, figure captions"),
     (r"[Rr]ater~[12]", None, "rater names"),
+    (r"\bA[1-9]\b", None, "amendment names"),
+    (r"Part~2, item 89", 1, "A9 record, disclosure 4"),
+    (r"36\\,\\%\s+\(\$1-0\.8\^2\$\)", 1, "the protocol's original value, Section 8"),
+    (r"a 22-pixel border", 1, "border width (A8)"),
+    (r"\$1\\times1\$", 1, "global pooling output size"),
+    (r"Section~10", 1, "protocol section"),
     (r"seed-0", None, "A8 model choice"),
     (r"stage 6", 1, "architecture (A3)"),
     (r"layer4", None, "torchvision module name"),
@@ -351,6 +359,42 @@ def results_facts():
         V[f"a9.both.{q}.xrays"] = str(len({e["test_index"] for e in both}))
     for q, cl in (("device", "TP"), ("device", "FN"), ("marker", "TN"), ("marker", "FP")):
         V[f"a9.both.{q}.{cl.lower()}"] = str(sum(e["cell"] == cl for e in K[f"both_{q}"]))
+    # reproducibility: protocol commit (git), the four study jobs' records
+    first = subprocess.run(["git", "rev-list", "--reverse", "HEAD", "--", "docs/protocol.md"], cwd=ROOT,
+                           capture_output=True, text=True, check=True).stdout.split()[0]
+    names = subprocess.run(["git", "show", "--name-status", "--format=", first], cwd=ROOT, capture_output=True,
+                           text=True, check=True).stdout
+    if "A\tdocs/protocol.md" not in names:
+        raise SystemExit("the first commit touching docs/protocol.md does not add it")
+    stamp = subprocess.run(["git", "show", "-s", "--format=%at %ad", "--date=short", first], cwd=ROOT,
+                           capture_output=True, text=True, check=True).stdout.split()
+    V["repro.protocol.commit"] = subprocess.run(["git", "rev-parse", "--short", first], cwd=ROOT, capture_output=True,
+                                                text=True, check=True).stdout.strip()
+    V["repro.protocol.date"] = stamp[1]
+    from datetime import datetime, timezone
+    jobs = {k: json.loads((R / v).read_text()) for k, v in SOURCES.items() if k.endswith("_job")}
+    starts = {k: datetime.strptime(j["started"], "%Y-%m-%dT%H:%M:%S%z") for k, j in jobs.items()}
+    K["protocol_before_jobs"] = datetime.fromtimestamp(int(stamp[0]), timezone.utc) < min(starts.values())
+    V["repro.first_job.date"] = min(starts.values()).date().isoformat()
+    env = set()
+    for k, j in jobs.items():
+        e = j if "python" in j else j["environment"]
+        env.add((e["python"], e["torch"], e["torchvision"], e["cuda"], e["gpu"]))
+    if len(env) != 1:
+        raise SystemExit(f"the four jobs differ in environment: {env}")
+    (py, tv_torch, tv, cuda, gpu), = env
+    if gpu != "Tesla T4":
+        raise SystemExit("GPU is not a Tesla T4")
+    V["env.python"], V["env.torch"], V["env.torchvision"], V["env.cuda"] = \
+        py, tv_torch.partition("+")[0], tv.partition("+")[0], cuda
+    secs = 0.0
+    for k, j in jobs.items():
+        if "elapsed_seconds" in j:
+            secs += j["elapsed_seconds"]
+        else:
+            secs += (datetime.strptime(j["finished"], "%Y-%m-%dT%H:%M:%S%z") - starts[k]).total_seconds()
+    V["repro.gpu.hours"] = f"{secs / 3600:.1f}"
+
     area = [float(r["r_area"]) for r in T["per_map"]]
     if len(area) != n2:
         raise SystemExit("per_map.csv: wrong number of maps")
@@ -418,7 +462,7 @@ CLAIMS = [
                    for c in ("C1", "C2", "R1", "S1") for s in ("all", "displayed"))),
     ("and none for the ResNet18 models",
      lambda K: all(st["all"]["n_undefined"] == 0 for c in ("R1", "R2", "S1") for st in K["sim"][c])),
-    ("The device maps are all of X-rays labelled pneumonia",
+    ("the device maps are all of X-rays labelled pneumonia",
      lambda K: {e["cell"] for e in K["both_device"]} <= {"TP", "FN"}),
     ("true positives of C1, C2, R1 and R2", lambda K: sorted({e["run"][:2] for e in K["both_device"]
                                                              if e["cell"] == "TP"}) == ["C1", "C2", "R1", "R2"]),
@@ -428,6 +472,7 @@ CLAIMS = [
     ("true negatives of C1, R1 and R2", lambda K: sorted({e["run"][:2] for e in K["both_marker"]
                                                          if e["cell"] == "TN"}) == ["C1", "R1", "R2"]),
     ("rater~1 gave \\pn{a9.unclear.r1} `unclear' answer and", lambda K: K["unclear_r1"] == 1),
+    ("before the first training job", lambda K: K["protocol_before_jobs"]),
     ("\\pn{a9.both.marker.fp} false positive of S1",
      lambda K: [e["run"][:2] for e in K["both_marker"] if e["cell"] == "FP"] == ["S1"]),
 ]
@@ -583,6 +628,7 @@ FACT_PLANTS = [
     ("device TN", lambda K: K["both_device"].append({"run": "C1_seed0", "cell": "TN", "test_index": 0})),
     ("tb SD order", lambda K: K.__setitem__("tb_sd_max", "C1")),
     ("singular unclear", lambda K: K.__setitem__("unclear_r1", 2)),
+    ("protocol after the first job", lambda K: K.__setitem__("protocol_before_jobs", False)),
 ]
 
 

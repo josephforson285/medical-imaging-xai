@@ -27,7 +27,9 @@ R = ROOT / "results"
 SOURCES = {"split_counts": "data_checks/split_counts.json", "duplicates": "data_checks/duplicates.json",
            "lr_choice": "lr_runs/lr_choice.json", "analysis": "evaluation/analysis.json",
            "gradcam_summary": "gradcam/summary.json", "agreement": "a9/agreement.json", "a9_key": "a9/key.json",
-           "a9_per_map": "a9/per_map.csv"}
+           "a9_per_map": "a9/per_map.csv", "lr_job": "lr_runs/lr_runs.json",
+           "confirmatory_job": "confirmatory/confirmatory.json", "evaluation_job": "evaluation/evaluation.json",
+           "gradcam_job": "gradcam/gradcam.json"}
 LR_TEX = {0.0001: "$10^{-4}$", 0.0003: "$3\\times10^{-4}$", 0.001: "$10^{-3}$"}
 
 
@@ -83,6 +85,30 @@ def numbers():
     N["a9.n_xrays"] = str(ag["n_xrays"])
     N["a9.n_maps"] = str(len(key["part2"]))
     N.update(results_numbers(an, gs, ag, per_map))
+    N.update(repro_numbers([J[k] for k in ("lr_job", "confirmatory_job", "evaluation_job", "gradcam_job")]))
+    return N
+
+
+def repro_numbers(jobs):
+    """Reproducibility section: protocol commit, the four study jobs' environment and GPU time."""
+    from datetime import datetime
+    N = {}
+    out = subprocess.run(["git", "log", "--diff-filter=A", "--format=%h %aI", "--", "docs/protocol.md"], cwd=ROOT,
+                         capture_output=True, text=True, check=True).stdout.split()
+    assert len(out) == 2, "docs/protocol.md added in exactly one commit"
+    commit, when = out[0], datetime.fromisoformat(out[1])
+    t = lambda x: datetime.strptime(x, "%Y-%m-%dT%H:%M:%S%z")
+    first = min(t(j["started"]) for j in jobs)
+    assert when < first, "text: protocol committed before the first training job"
+    N["repro.protocol.commit"], N["repro.protocol.date"] = commit, when.date().isoformat()
+    N["repro.first_job.date"] = first.date().isoformat()
+    envs = [(j["python"], j["torch"], j["torchvision"], j["cuda"], j["gpu"]) for j in jobs[:2]]
+    envs += [tuple(j["environment"][k] for k in ("python", "torch", "torchvision", "cuda", "gpu")) for j in jobs[2:]]
+    assert len(set(envs)) == 1 and envs[0][4] == "Tesla T4", "text: one environment for all four jobs"
+    py, torch_v, tv, cuda, _ = envs[0]
+    N["env.python"], N["env.torch"], N["env.torchvision"], N["env.cuda"] = py, torch_v.split("+")[0], tv.split("+")[0], cuda
+    secs = sum((t(j["finished"]) - t(j["started"])).total_seconds() for j in jobs)
+    N["repro.gpu.hours"] = f"{secs / 3600:.1f}"
     return N
 
 

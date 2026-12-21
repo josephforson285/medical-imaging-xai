@@ -248,6 +248,28 @@ def main(argv=None):
                         ["Run", "ROC-AUC [95\\,\\%]", "AP", "Bal. acc. (b)", "Sens. (b)", "Spec. (b)", "NLL", "$T$",
                          "$t_b$"], rows, env="sidewaystable"))
 
+    # 8b. other pre-specified threshold metrics (protocol Section 5), per configuration
+    spec2 = [(f"{lab} ({t})", f"{k}_{t}") for lab, k in (("Accuracy", "accuracy"), ("Sensitivity", "sensitivity"),
+                                                        ("Specificity", "specificity"), ("Precision", "precision"),
+                                                        ("F1", "f1")) for t in ("a", "b")]
+    rows = []
+    for lab, k in spec2:
+        rows.append([lab] + [num(S[c][k]["mean"], 4) for c in CONFIGS])
+        rows.append([""] + [f"({num(S[c][k]['sd'], 4)})" for c in CONFIGS])
+    tables.append(table("secondary", "Other pre-specified test metrics at thresholds (a) and (b): mean over seeds 0, 1, "
+                        "2, sample SD in parentheses. Positive class: pneumonia.", "l" + "c" * 5,
+                        ["Metric"] + CONFIGS, rows))
+
+    # 8c. confusion matrices per run at both thresholds
+    rows = []
+    for c in CONFIGS:
+        for s in SEEDS:
+            t = runs[f"{c}_seed{s}"]["test"]
+            rows.append([f"{c} seed {s}"] + [t[f"threshold_{th}"][k] for th in ("a", "b") for k in ("tp", "fn", "fp", "tn")])
+    tables.append(table("confusion", "Test confusion matrices per run at thresholds (a) and (b) (pneumonia positive; "
+                        "test set: 390 pneumonia, 234 normal).", "l" + "r" * 8,
+                        ["Run", "TP (a)", "FN (a)", "FP (a)", "TN (a)", "TP (b)", "FN (b)", "FP (b)", "TN (b)"], rows))
+
     # 9. Grad-CAM border share
     U = GS["settings"]["uniform_border_share"]
     rows = []
