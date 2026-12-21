@@ -255,6 +255,26 @@ PDFs live in this folder and are not committed. Each entry gives: citation, what
 
 ---
 
+## 11. ResNet
+**He, K., Zhang, X., Ren, S. & Sun, J.** *Deep residual learning for image recognition.* arXiv:1512.03385v1, 10 Dec 2015 (the only arXiv version; published at CVPR 2016, not checked). Read in full (papers/1512.03385v1.pdf, downloaded from arXiv 2026-12-21, SHA-256 1e0651b6...; page numbers as printed).
+
+**What it is.** Residual learning: a block computes y = F(x) + x, the stacked layers fitting the residual F (Eq. 1, Sec. 3.2, p. 3). Motivation: the "degradation problem", where deeper plain networks have higher *training* error (Fig. 1, Sec. 1).
+
+**Architecture facts we use (Table 1, p. 5; Sec. 3.3–3.4, pp. 3–4)**
+- 18-layer net: conv1 7×7, 64, stride 2; 3×3 max pool, stride 2; then four stages of two blocks, each block two 3×3 convolutions, widths 64, 128, 256, 512; downsampling by stride 2 in conv3_1, conv4_1, conv5_1; output 7×7 at 224 input; average pool and a fully connected layer. 1.8 × 10⁹ FLOPs, which the paper counts as multiply-adds (p. 3).
+- Batch normalisation after each convolution, before the activation (Sec. 3.4, p. 4); second ReLU after the addition (p. 3).
+- Shortcuts when dimensions increase (p. 4): option A identity with zero-padding (no parameters); option B projection by 1×1 convolution (Eq. 2). ResNet-18/34 in Table 2 use option A (Sec. 4.1, p. 5); B is slightly better than A for ResNet-34 (Table 3, p. 6).
+- ImageNet: ResNet-18 top-1 error 27.88 %, plain-18 27.94 %; at 18 layers the residual net mainly converges faster (Table 2, Fig. 4, pp. 5–6).
+
+**Checked against our code** (torchvision 0.29.2 source, laptop; 2026-12-21): `resnet18` has the stem and stage layout above, gives a 512 × 7 × 7 map at 224 input, and uses projection shortcuts (1×1 convolution + batch norm, stride 2) in the first block of layers 2–4, i.e. **option B**, not the option A of the paper's ResNet-18. Our multiply-add count (1.814 G, `scripts/check_paper_tables.py`) agrees with the paper's 1.8 × 10⁹.
+
+**What it means for us** [reasoned unless cited]
+- Cite He et al. for the architecture, and say "as implemented in torchvision" with option B named, so no reader assumes the paper's exact ResNet-18.
+- The custom CNN differs from ResNet18 in depth, residual connections, stem and width (Methods); this paper is the reference for the ResNet side of that list.
+- Nothing here concerns medical images or Grad-CAM; no result of this paper is used as evidence about our task.
+
+---
+
 ## Next to read
 11. Nixon et al., *Measuring Calibration in Deep Learning*, CVPR Workshops 2019. https://arxiv.org/abs/1904.01685. Problems with ECE binning; helps fix our calibration metric.
 12. Saerens, Latinne & Decaestecker, *Adjusting the outputs of a classifier to new a priori probabilities: a simple procedure*, Neural Computation 14(1), 2002. https://doi.org/10.1162/089976602753284446 (to verify). Source for the claim in the protocol (Section 6) that a class-mix shift needs an additive logit correction, which temperature scaling cannot provide.

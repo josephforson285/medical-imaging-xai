@@ -153,7 +153,7 @@ reported as such (Section~\ref{sec:repro}). The test set was used once, for all 
 
 Five configurations were compared, each trained with seeds 0, 1 and 2 (15 runs):
 C1 and C2, a custom CNN trained from random initialisation without and with augmentation;
-R1 and R2, ResNet18 \TODO{cite He et al.\ 2016 once read} initialised with torchvision's ImageNet weights
+R1 and R2, ResNet18 \citep{he2015resnet} initialised with torchvision's ImageNet weights
 (\texttt{IMAGENET1K\_V1}) \TODO{ImageNet terms of access to read before publication} and fine-tuned end to end, without and with augmentation; and S1, ResNet18 from
 random initialisation without augmentation. S1 against R1 isolates pretraining; C1 against S1 compares
 two architectures trained from scratch, which differ in depth, residual connections, stem and width, so it is
@@ -163,7 +163,10 @@ The custom CNN (Appendix~\ref{app:arch}) has six stages of two $3\times3$ convol
 normalisation and ReLU, a $2\times2$ max-pool before stages 2--6, widths 16 to 256, global average pooling
 and a linear layer with one output: \pn{params.custom} parameters and \pn{macs.custom}\,G multiply-adds per
 image, against \pn{params.resnet} and \pn{macs.resnet}\,G for ResNet18 with one output. Its design was
-fixed before any training, with no selection among candidates. Both networks reduce the image to a
+fixed before any training, with no selection among candidates. ResNet18 is torchvision's implementation of the 18-layer
+network of \citet[Table~1]{he2015resnet}; where the number of channels increases, its shortcuts are
+$1\times1$ convolutions with batch normalisation, option~B in \citet[Sec.~3.3]{he2015resnet}, whereas the paper's reported ResNet18
+used zero-padded identity shortcuts \citep[option~A; Sec.~4.1]{he2015resnet}. Both networks reduce the image to a
 $7\times7$ feature map before pooling, so their Grad-CAM maps have the same resolution.
 
 Pixel values were scaled to $[0,1]$. The custom CNN takes one channel, normalised with the training-set
