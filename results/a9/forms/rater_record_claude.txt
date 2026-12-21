@@ -1,0 +1,13 @@
+Rater record (protocol A9; see the rater instructions)
+
+rater (name, or for a language model the exact model ID): claude-opus-5-5 (Claude Opus 5.5, in Claude Code); effort: high, set by Joseph with /model
+start (date and time, with time zone): 2026-12-21 16:26:05 CAT (+0200)
+end (date and time, with time zone): 2026-12-21 16:39:46 CAT (+0200)
+device and screen used to view the sheet: each page viewed as an image through Claude Code's file-reading tool (Read), one page at a time; no screen
+zoomed in (yes/no; how): no
+anything that went wrong or might matter:
+- My context was compacted (automatically summarised) while at Part 2 item 89: the page had been viewed but its answers not yet written. After the compaction I checked the form (last answered item: Part 2 item 88), wrote item 89 from that viewing, and continued from item 90.
+- Question that arose during rating (not before it): some images show small, regularly spaced tick marks along an image edge. I could not decide from the instructions whether these count as "symbols" under (a) or as part of the image edge / bands along it. I did not interpret the rule; I answered unclear for the marker question wherever such ticks were the only possible marker (in Part 1 when present; in Part 2 when R covers them), and applied this the same way throughout.
+- The harness sometimes asked me for a short progress note; I only replied with the item number, never with items or answers.
+- I wrote each item's answers to the form (with a text-edit tool, no scripts) right after viewing its page. Early in Part 1 I changed one earlier answer (Part 1 item 1, marker) to unclear when the tick-mark question arose; no other answer was changed after the next page was opened.
+- No other files were opened beyond sheet/ (instructions, form, record, pages); no web; no script run except check_form.py at the end.

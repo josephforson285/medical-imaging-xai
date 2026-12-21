@@ -1,0 +1,8 @@
+Rater record (protocol A9; see the rater instructions)
+
+rater (name, or for a language model the exact model ID): Joseph Adu-Gyamfi Forson
+start (date and time, with time zone): 21 December 2026, 11:00 CAT
+end (date and time, with time zone): 21 December 2026, 15:48 CAT
+device and screen used to view the sheet: Dell Inc. Dell 15 DC15250 and 1920x1080 resolution screen
+zoomed in (yes/no; how): yes; zooming in or getting closer to figure what i want and make to up to my best judgement
+anything that went wrong or might matter: no really
