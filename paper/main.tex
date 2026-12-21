@@ -28,7 +28,20 @@ paediatric pneumonia on PneumoniaMNIST at $224\times224$: discrimination, calibr
 \maketitle
 
 \begin{abstract}
-\TODO{written last, from the generated tables.}
+The reference results of the MedMNIST medical-imaging benchmarks are reported as accuracy and ROC-AUC. In a study pre-registered before training, we compared a small custom CNN with ResNet18,
+pretrained on ImageNet or trained from scratch, with and without augmentation, on PneumoniaMNIST at
+$224\times224$ pixels: five configurations, three seeds each, test metrics computed once. Mean test
+ROC-AUC ranged from \pn{auc.c1} (custom CNN without augmentation) to \pn{auc.r2} (pretrained ResNet18 with augmentation). In
+the primary comparison, without augmentation, the custom CNN minus the pretrained ResNet18 was
+\pn{cmp.auc.c1_r1.est} (95\,\% interval [\pn{cmp.auc.c1_r1.lo}, \pn{cmp.auc.c1_r1.hi}]); ResNet18 from
+scratch was also detectably below the pretrained one, while the two models trained from scratch did not
+differ detectably. At a threshold chosen on validation, mean sensitivity was at least \pn{sens.min} and
+mean specificity at most \pn{spec.max}. Temperature scaling detectably improved test NLL and Brier score
+only for the custom CNN without augmentation. Grad-CAM maps passed a cascading randomisation check, which shows that
+they depend on the trained weights, not that they are faithful. In a blinded check by two raters (neither a
+radiologist; one a language model), Cohen's $\kappa$ for whether bright map regions overlap text markers
+or devices was \pn{a9.p2.marker.kappa} and \pn{a9.p2.device.kappa}. Code, protocol, run records and
+outputs are provided; no clinical claim is made.
 \end{abstract}
 
 \begin{keywords}

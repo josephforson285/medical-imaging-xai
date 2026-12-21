@@ -52,7 +52,7 @@ PN_DEF = ("\\newcommand{\\pn}[1]{\\@ifundefined{pn@#1}{\\PackageError{numbers}{u
 # Numbers typed by hand in main.tex: (pattern, times or None for any, reason). Patterns are regexes.
 ALLOWED = [
     (r"\\jmlryear\{2026\}", 1, "template field: year"),
-    (r"224\\times224", 4, "image size of the data set"),
+    (r"224\\times224", 5, "image size of the data set"),
     (r"CC BY 4\.0", None, "licence name"),
     (r"9:1", 1, "MedMNIST's split ratio, cited"),
     (r"64\\times64", 1, "duplicate-check resolution (A1)"),
@@ -482,6 +482,15 @@ CLAIMS = [
                                                          if e["cell"] == "TN"}) == ["C1", "R1", "R2"]),
     ("rater~1 gave \\pn{a9.unclear.r1} `unclear' answer and", lambda K: K["unclear_r1"] == 1),
     ("before the first training job", lambda K: K["protocol_before_jobs"]),
+    # Abstract
+    ("ranged from \\pn{auc.c1} (custom CNN without augmentation) to \\pn{auc.r2} (pretrained ResNet18 with augmentation)",
+     lambda K: K["auc_order"][0] == "C1" and K["auc_order"][-1] == "R2"),
+    ("scratch was also detectably below the pretrained one, while the two models trained from scratch did not "
+     "differ detectably",
+     lambda K: K["auc"]["S1-R1"]["det"] and K["auc"]["S1-R1"]["est"] < 0 and not K["auc"]["C1-S1"]["det"]),
+    ("Temperature scaling detectably improved test NLL and Brier score only for the custom CNN without augmentation",
+     lambda K: {k for k, d in K["te"].items() if d["det"]} == {("C1", "nll"), ("C1", "brier")}
+     and all(K["te"][("C1", m)]["est"] < 0 for m in ("nll", "brier"))),
     # Discussion
     ("reached a higher test ROC-AUC than the custom CNN (C1), the primary comparison, and than ResNet18 trained "
      "from scratch (S1), while C1 and S1 did not differ detectably",
@@ -682,6 +691,8 @@ FACT_PLANTS = [
     ("no repeated X-ray", lambda K: [K.__setitem__(f"both_{q}", [dict(e, test_index=10000 + i)
                                      for i, e in enumerate(K[f"both_{q}"])]) for q in ("device", "marker")]),
     ("rater 2 fewer unclear", lambda K: K.__setitem__("unclear_r2", 0)),
+    ("S1-R1 positive", lambda K: K["auc"]["S1-R1"].__setitem__("est", 0.01)),
+    ("C1 temperature effect worsens", lambda K: K["te"][("C1", "brier")].__setitem__("est", 0.001)),
     ("same rate scratch and pretrained", lambda K: K["lr"].__setitem__("scratch", K["lr"]["pretrained"])),
 ]
 
