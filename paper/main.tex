@@ -93,7 +93,14 @@ vision transformers on MedMNIST+ at several resolutions, comparing end-to-end tr
 $k$-nearest neighbours on frozen features; our training recipe follows theirs (Section~\ref{sec:methods}).
 Their Table~1 shows a lower class balance in the training and validation splits of PneumoniaMNIST than in
 its test split. PneumoniaMNIST derives from the paediatric chest X-rays of \citet{kermany2018}.
-\TODO{shortcut learning in chest X-rays: Zech et al.\ 2018, to add once read.}
+\citet{zech2018} trained pneumonia classifiers on adult chest X-rays from three hospital systems; in three
+of five comparisons, test ROC-AUC on an external system was significantly lower than on held-out X-rays
+from the training systems. A network trained to recognise the hospital system did so for nearly all test
+X-rays of the two larger systems, and laterality markers were particularly influential in its activation
+maps \citep[pp.~7--11]{zech2018}. Within one system, X-rays from two departments differed in pneumonia
+prevalence and were told apart by a network without error \citep[pp.~8--9]{zech2018}. Markers of this
+kind are among what our visual check looks for; our data come from one hospital, so they cannot show
+confounding by site.
 
 \paragraph{Calibration.} \citet{guo2017calibration} found modern neural networks poorly calibrated and
 temperature scaling, a single scalar dividing the logits and fitted on validation, effective on most of

@@ -233,8 +233,29 @@ PDFs live in this folder and are not committed. Each entry gives: citation, what
 
 ---
 
+## 10. Hospital-system confounding in pneumonia CNNs
+**Zech, J.R., Badgeley, M.A., Liu, M., Costa, A.B., Titano, J.J. & Oermann, E.K.** *Variable generalization performance of a deep learning model to detect pneumonia in chest radiographs: A cross-sectional study.* PLOS Medicine 15(11): e1002683, 2018. https://doi.org/10.1371/journal.pmed.1002683 (open access, CC BY). Read in full (papers/zech2018.pdf, 17 pages; page numbers as printed).
+
+**What it did.** Trained DenseNet-121 models (ImageNet weights, images resized to 224 × 224) to detect pneumonia on 158,323 frontal chest X-rays from three hospital systems: NIH (112,120, 30,805 patients), Mount Sinai (MSH; 42,396, 12,904 patients) and Indiana University (IU; 3,807, 3,683 patients), adults (mean ages 46.9, 63.2, 49.6) (Abstract, p. 1; Table 1, p. 8). Patients split 70/10/20 into train/tune/test at NIH and MSH; IU only as external test (p. 5). "This study did not have a prospective analysis plan" (Methods, Datasets, p. 4).
+
+**Findings**
+- Internal (same hospital system) test AUC exceeded external AUC in 3 of 5 natural comparisons (Results, p. 7; Table 2, p. 10). Example: trained on MSH + NIH, internal 0.931 vs IU 0.815 (P = 0.001).
+- Pneumonia prevalence differed hugely: MSH 34.2 %, NIH 1.2 %, IU 1.0 % (p. 7). A trivial model ranking cases only by each hospital system's prevalence reached AUC 0.861 on the joint MSH–NIH test set (p. 8).
+- A CNN trained to identify the hospital system did so for 99.95 % of NIH and 99.98 % of MSH test radiographs (and 95.59 % of IU) (p. 8). Most 7 × 7 subregions alone predicted NIH with ≥ 95 % certainty (mean 35.7 of 49, N = 100); "Laterality labels were particularly influential" (p. 8). Fig. 2 (p. 11): "the CNN has learned to detect a metal token that radiology technicians place on the patient in the corner of the image field of view"; heatmaps from 7 × 7 class activation maps (Zhou et al.), Methods p. 6.
+- Within MSH, a CNN separated inpatient portable from emergency-department radiographs with 100 % accuracy; the two groups differed in pneumonia prevalence (41.1 % vs 32.8 %) (p. 8–9). After the fact: different scanner manufacturers, one stored with inverted grey scale and distinctive laterality and portable-scanner text (Discussion, p. 13).
+- Engineered-prevalence cohorts: the larger the prevalence difference between the two training sites, the better internal AUC and the worse external generalisation (pp. 9–10; Fig. 3).
+- Discussion: methods to interrogate features "remain inexact (e.g., heatmaps)" (p. 12); a pneumothorax CNN may learn chest tubes (citing Oakden-Rayner) and a pneumonia CNN could learn that portable scans carry more pneumonia (pp. 13–14).
+- Limitations they state: patient-population details unknown; MSH labels from an NLP model assigned more liberally; no clinical context; small IU set gives wide CIs (p. 14).
+
+**What it means for us** [reasoned unless cited]
+- **Direct support for A9's question.** Laterality markers (text or metal tokens) and acquisition details can carry site and prevalence information that a CNN detects (p. 8, Fig. 2). Our single-hospital data (entry 2) cannot show site confounding, but markers and devices may still correlate with label within one hospital (e.g. portable or inpatient scans, cf. p. 13). Cite for: shortcut features in chest X-rays, laterality markers, need for external testing.
+- **Their heatmaps are CAM on a hospital-system classifier**, not on the pneumonia model. Do not say they showed pneumonia models attend to markers.
+- Adult, multi-site, multi-label setting with NLP labels: none of their numbers transfer to PneumoniaMNIST. Use only for the mechanism and the warning.
+- Their test-set use is clean in the sense they state (all results on held-out test, p. 5), but they had no prospective analysis plan (p. 4): a useful contrast for our pre-registration, stated neutrally.
+
+---
+
 ## Next to read
-10. Zech et al., *Variable generalization performance of a deep learning model to detect pneumonia in chest radiographs*, PLOS Medicine 2018. https://doi.org/10.1371/journal.pmed.1002683. CNNs picking up hospital-specific shortcuts in chest X-rays; supports our limitations section.
 11. Nixon et al., *Measuring Calibration in Deep Learning*, CVPR Workshops 2019. https://arxiv.org/abs/1904.01685. Problems with ECE binning; helps fix our calibration metric.
 12. Saerens, Latinne & Decaestecker, *Adjusting the outputs of a classifier to new a priori probabilities: a simple procedure*, Neural Computation 14(1), 2002. https://doi.org/10.1162/089976602753284446 (to verify). Source for the claim in the protocol (Section 6) that a class-mix shift needs an additive logit correction, which temperature scaling cannot provide.
 13. Cicchetti, D.V. & Feinstein, A.R., *High agreement but low kappa: II. Resolving the paradoxes*, J Clin Epidemiol 43:551–558, 1990, https://doi.org/10.1016/0895-4356(90)90159-M (DOI and pages checked in Europe PMC, 2026-12-21). Alternative indexes to κ (entry 9, p. 548); to check whether it defines the proportions of specific agreement that GRRAS lists for nominal data (entry 7, Table 2). Needed only if A9 reports them.
