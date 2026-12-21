@@ -1,5 +1,5 @@
 {
- "code_commit": "55ba85a7070dbcd069c3559a5f8ab723dd30d7a3",
+ "code_commit": "9b8691c1c21ac535c48d77fd3896d8fcddf38199",
  "dirty": false,
  "tables": [
   "data",
@@ -10,6 +10,8 @@
   "cost",
   "lr",
   "per_run",
+  "secondary",
+  "confusion",
   "border",
   "randomisation",
   "randomisation_displayed",

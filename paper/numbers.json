@@ -1,5 +1,5 @@
 {
- "code_commit": "55ba85a7070dbcd069c3559a5f8ab723dd30d7a3",
+ "code_commit": "9b8691c1c21ac535c48d77fd3896d8fcddf38199",
  "dirty": false,
  "numbers": {
   "a9.both.device": "12",
@@ -59,6 +59,10 @@
   "dup.val_in_train": "8",
   "dup.within_test": "3",
   "ece.ts.maxabs": "0.0010",
+  "env.cuda": "13.0",
+  "env.python": "3.13.16",
+  "env.torch": "2.11.0",
+  "env.torchvision": "0.26.0",
   "gc.border.max_other": "0.3435",
   "gc.border.min": "0.1883",
   "gc.border.s1_pneumonia": "0.3728",
@@ -74,6 +78,10 @@
   "nll.r2": "0.2367",
   "params.custom": "2\\,360\\,401",
   "params.resnet": "11\\,177\\,025",
+  "repro.first_job.date": "2026-12-20",
+  "repro.gpu.hours": "2.7",
+  "repro.protocol.commit": "c9a8d3e",
+  "repro.protocol.date": "2026-12-19",
   "rnd.c1.undef1": "228",
   "rnd.disp.later.max": "0.101",
   "rnd.disp.later.min": "$-0.198$",
@@ -139,6 +147,22 @@
   "a9_per_map": {
    "path": "results/a9/per_map.csv",
    "sha256": "468993f167d7595a649a297df2174bbc3877bcfac152d3eed1f1db500c025c32"
+  },
+  "lr_job": {
+   "path": "results/lr_runs/lr_runs.json",
+   "sha256": "00991ae5c10b3d465d3316b3253a51540c4b61dbf834b6ba9c3d4225861d4eb5"
+  },
+  "confirmatory_job": {
+   "path": "results/confirmatory/confirmatory.json",
+   "sha256": "a0beff6f820c371d0fbc9e60da0787ab2338f2420f2f354a65fe80863adb6282"
+  },
+  "evaluation_job": {
+   "path": "results/evaluation/evaluation.json",
+   "sha256": "46f1f355b300294ad42fbaaf128d446c51038aad0a36820690c2dcd0bcbf4ccd"
+  },
+  "gradcam_job": {
+   "path": "results/gradcam/gradcam.json",
+   "sha256": "d58d15705354e85df8f12bfebc085d7a789c59ad1cf274182c09d688424a8274"
   }
  }
 }
