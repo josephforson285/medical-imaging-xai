@@ -127,8 +127,7 @@ no patient identifiers, so one patient's images may fall in more than one split.
 
 \paragraph{Duplicate check.} Before training we searched for exact duplicates (identical pixels) and near
 duplicates (Pearson correlation $\rho$ of the images reduced to $64\times64$ by Pillow's box filter, which
-averages 3 or 4 pixels in each direction; flagged at $\rho\ge 0.98$). We used correlation rather than perceptual hashing following \citet{vangala2026}
-\TODO{re-check against the arXiv full text; no local copy}, who
+averages 3 or 4 pixels in each direction; flagged at $\rho\ge 0.98$). We used correlation rather than perceptual hashing following \citet[Sec.~II-A and~III]{vangala2026}, who
 found that on the same source data a difference hash flagged most test images as leaked while byte- and
 pixel-level checks found no duplicates. No test image has an exact or near duplicate
 in training or validation; the highest correlations are \pn{dup.test_train_max} (to training) and
