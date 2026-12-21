@@ -35,8 +35,8 @@ Rules: every number, table and figure comes from a committed result file through
 - 4.6 Blinded visual check (A9): items, region R, raters, κ with cluster bootstrap.
 
 ## 5. Results (about 3 pages)
-- 5.1 Discrimination: table of test metrics per configuration (mean ± SD over seeds); comparison table (estimate, 95 % and 99.17 % intervals, per-seed signs, detectable) (R evaluation). Figure: ROC curves per configuration (**to make**, plotting only from `logits.npz`).
-- 5.2 Calibration: NLL, Brier, ECE before and after temperature scaling; temperature-effect table (R evaluation). Figure: reliability diagrams (**to make**; Section 6 requires them, with bin counts).
+- 5.1 Discrimination: table of test metrics per configuration (mean ± SD over seeds); comparison table (estimate, 95 % and 99.17 % intervals, per-seed signs, detectable) (R evaluation). Figure: ROC curves per configuration (`eval_roc`).
+- 5.2 Calibration: NLL, Brier, ECE before and after temperature scaling; temperature-effect table (R evaluation). Figure: reliability diagrams with bin counts, before and after temperature scaling (`eval_reliability`, `eval_reliability_ts`).
 - 5.3 Cost: parameters, training time per epoch, inference on T4 and laptop CPU (R evaluation; CPU figures rough, stated).
 - 5.4 Grad-CAM: cell counts, border share per model and class, randomisation medians (R Grad-CAM). Figures: mean maps, randomisation (`results/figures/`); one displayed-map figure in the main text, the rest in an appendix.
 - 5.5 Visual check: agreement table and answer counts (R A9); per model and cell table in an appendix.
@@ -61,7 +61,7 @@ Rules: every number, table and figure comes from a committed result file through
 ## Appendices
 - A. Learning-rate runs (R learning-rate runs table).
 - B. Per-seed results and the balanced-accuracy comparison table (R evaluation).
-- C. Custom CNN architecture table (A3).
+- C. Custom CNN architecture table (A3; `paper/tables/arch.tex`).
 - D. Randomisation table per step (R Grad-CAM).
 - E. Displayed Grad-CAM maps, all models (`results/figures/gradcam_displayed_*.png`).
 - F. Visual check: full 3 × 3 tables, per model and cell, rater instructions summary (R A9; `docs/a9_rater_instructions.md`).
@@ -70,6 +70,6 @@ Rules: every number, table and figure comes from a committed result file through
 ## Open before drafting
 1. Title, author line, affiliation (Joseph).
 2. Read Zech et al. 2018 (and decide on Nixon 2019 for ECE) before citing them.
-3. Scripts: tables done (`scripts/paper_tables.py`, `scripts/check_paper_tables.py`, 13 tables in `paper/tables/`, 2b7b011 and 1672577; the checker recomputes from the raw files). Still to make: the custom CNN architecture table (appendix C, from A3), ROC and reliability figures (plotting only). Tables keep the template's font size; `per_run` and `a9_cells` are `sidewaystable` (needs `\usepackage{rotating}`).
+3. Scripts: tables done (`scripts/paper_tables.py`, `scripts/check_paper_tables.py`, 13 tables in `paper/tables/`, 2b7b011 and 1672577; the checker recomputes from the raw files). Architecture table done (e4d1bcc, acdc952). ROC and reliability figures done (`scripts/figures_eval.py`, `scripts/check_figures_eval.py`, bc71630; `results/figures/eval_*.pdf|png`, plotting only from `logits.npz` and `analysis.json`). Tables keep the template's font size; `per_run` and `a9_cells` are `sidewaystable` (needs `\usepackage{rotating}`).
 4. Figures contain dataset X-rays: CC BY 4.0 attribution and a note of changes in the captions.
 5. ImageNet terms of access (D18) before stating the use of pretrained weights.
