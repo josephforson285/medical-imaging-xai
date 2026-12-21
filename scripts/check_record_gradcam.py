@@ -37,6 +37,12 @@ def section(text):
     return text[start:text.index("\n---\n", start)]
 
 
+def job_code(G):
+    files = git("ls-tree", "-r", "--name-only", G["commit"], "--", "scripts/analyse_gradcam.py", "src/").split()
+    assert "scripts/analyse_gradcam.py" in files and "src/gradcam.py" in files, "job commit file list"
+    return files
+
+
 def facts():
     """Everything the record is checked against, computed once."""
     S = json.loads((RG / "summary.json").read_text())
@@ -54,8 +60,9 @@ def facts():
     return {"S": S, "G": G, "L": L, "n_values": n_values, "n_planted": n_planted, "arrays_sha": arrays_sha,
             "arrays_tracked": git("ls-files", "results/gradcam/summary_arrays.npz") != "",
             "out_commit": git("log", "-1", "--format=%H", "--", "results/gradcam/gradcam.npz"),
-            "code_last": git("log", "-1", "--format=%H", "--", "scripts/analyse_gradcam.py", "src/"),
-            "code_changed_since_job": git("diff", "--stat", G["commit"], "HEAD", "--", "scripts/analyse_gradcam.py", "src/"),
+            # the analysis code = the files of scripts/analyse_gradcam.py and src/ present at the job's commit
+            "code_last": git("log", "-1", "--format=%H", "--", *job_code(G)),
+            "code_changed_since_job": git("diff", "--stat", G["commit"], "HEAD", "--", *job_code(G)),
             "scripts_commit": git("log", "-1", "--format=%H", "--", *CHECK_SCRIPTS),
             "tests": (RG / "kaggle_tests.txt").read_text(),
             "fig": json.loads((ROOT / "results/figures/gradcam_figures.json").read_text()),

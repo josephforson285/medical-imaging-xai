@@ -88,9 +88,13 @@ def main(argv=None):
 
     # commits
     out_commit = git("log", "-1", "--format=%h", "--", "results/gradcam/gradcam.npz")
-    code_last = git("log", "-1", "--format=%h", "--", "scripts/analyse_gradcam.py", "src/")
+    # the analysis code: every file of scripts/analyse_gradcam.py and src/ that existed at the job's commit
+    # (files added to src/ later, such as the A9 modules, cannot be imported by unchanged older files)
+    job_code = git("ls-tree", "-r", "--name-only", G["commit"], "--", "scripts/analyse_gradcam.py", "src/").split()
+    assert "scripts/analyse_gradcam.py" in job_code and "src/gradcam.py" in job_code
+    code_last = git("log", "-1", "--format=%h", "--", *job_code)
     subprocess.run(["git", "merge-base", "--is-ancestor", code_last, G["commit"]], cwd=ROOT, check=True)
-    assert git("diff", "--stat", G["commit"], "HEAD", "--", "scripts/analyse_gradcam.py", "src/") == ""
+    assert git("diff", "--stat", G["commit"], "HEAD", "--", *job_code) == ""
     scripts_commit = git("log", "-1", "--format=%h", "--", *CHECK_SCRIPTS)
     if args.draft:
         scripts_commit = "DRAFT"
@@ -190,7 +194,12 @@ def main(argv=None):
       f"data: each checkpoint is first checked against `weights_sha256.json`, then the cascade is repeated. The SHA-256 "
       f"of the weights equals the job's at all {lap_steps} steps (`results/gradcam/laptop_reinit_hashes.json`).")
     w(f"- **This record:** generated from the result files by `scripts/record_gradcam.py` and checked against them by "
-      f"`scripts/check_record_gradcam.py` (commit {scripts_commit}; its `--planted` mode plants mistakes in copies of the text).")
+      f"`scripts/check_record_gradcam.py` (commit {scripts_commit}; its `--planted` mode plants mistakes in copies of the text). "
+      f"*[Correction 2026-12-21: from commit 8241548 both scripts stopped, because their rule counted any file added to "
+      f"`src/` (the A9 modules) as a change to the analysis code; found while checking the A9 record. The rule now "
+      f"covers the files of `scripts/analyse_gradcam.py` and `src/` present at the job's commit, none of which has "
+      f"changed. The record was regenerated with the corrected scripts: only the scripts' commit and this note "
+      f"changed; no result changed.]*")
     w(f"- **Cells and displayed images** (seed-0 models, test set, threshold (b); t_b fitted on validation, rounded to 3 "
       f"decimals; displayed = min(8, n) per cell, A8):")
     w("")
