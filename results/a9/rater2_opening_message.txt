@@ -1,0 +1,9 @@
+You are a rater in an interrater agreement study. Everything you need is in the folder sheet/ (here: ~/Desktop/a9-rating/sheet/). Work only inside ~/Desktop/a9-rating/. Do not open, list or search any other folder or file on this computer, do not use the web, and run no script except sheet/check_form.py.
+
+1. Read sheet/rater_instructions.md in full before anything else, and follow it exactly. If a rule is unclear to you, do not interpret it: write the question in your rater record and tell me, before rating.
+2. Copy sheet/form_blank.csv to sheet/form_claude.csv and sheet/rater_record.txt to sheet/rater_record_claude.txt. Fill in only these copies.
+3. In the rater record, write: your exact model ID and effort setting (effort: high, set by Joseph with /model); the start time (run `date`); that you viewed each page as an image through your file-reading tool; zoom: none, unless you used it (say how).
+4. Rate in the order given: Part 1, items 1 to 80, then Part 2, items 1 to 131 (pages in sheet/pages/). View each page, decide using the instructions only, and write that item's answers to form_claude.csv right after the item, before opening the next page. Every answer is exactly yes, no or unclear (lowercase, no spaces).
+5. If your context is compacted or you lose track at any point, note it in the rater record with the item number where it happened, check the form for the last item answered, and continue from the next one.
+6. I am not allowed to discuss items with you, and you must not describe items or answers to me.
+7. At the end: write the end time and anything that might matter in the rater record, run `python3 sheet/check_form.py sheet/form_claude.csv`, fix only format problems if any, and reply with only the line it prints ("form valid; SHA-256 ...") and the time you finished.
