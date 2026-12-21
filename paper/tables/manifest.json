@@ -1,5 +1,5 @@
 {
- "code_commit": "e4d1bccd2d5407030b57d5dd9966f7dea77d2729",
+ "code_commit": "55ba85a7070dbcd069c3559a5f8ab723dd30d7a3",
  "dirty": false,
  "tables": [
   "data",
@@ -12,6 +12,7 @@
   "per_run",
   "border",
   "randomisation",
+  "randomisation_displayed",
   "a9",
   "a9_full",
   "a9_cells",
