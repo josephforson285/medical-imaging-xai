@@ -1,5 +1,5 @@
 {
- "code_commit": "2b7b01156221bf1396087936e8fdde676ca1da52",
+ "code_commit": "e4d1bccd2d5407030b57d5dd9966f7dea77d2729",
  "dirty": false,
  "tables": [
   "data",
@@ -14,7 +14,8 @@
   "randomisation",
   "a9",
   "a9_full",
-  "a9_cells"
+  "a9_cells",
+  "arch"
  ],
  "sources": {
   "split_counts": {
