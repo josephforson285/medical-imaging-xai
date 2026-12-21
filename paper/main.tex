@@ -36,10 +36,68 @@ chest X-ray, pre-registration, calibration, Grad-CAM, sanity checks, interrater 
 \end{keywords}
 
 \section{Introduction}
-\TODO{to draft.}
+
+Public benchmarks such as MedMNIST \citep{yang2021medmnistv2,doerrich2024medmnistplus} make it cheap to
+compare image classifiers on medical tasks. Their reference results are given as accuracy and ROC-AUC:
+MedMNIST v2 chose these two metrics ``for the sake of simplicity and standardization of evaluation''
+\citep[Technical Validation]{yang2021medmnistv2}, and MedMNIST+ reports both, with accuracy at a fixed
+operating point, as mean and standard deviation over three seeds
+\citep[Experiments and Results; Methods]{doerrich2024medmnistplus}.
+Several questions that matter for reading such comparisons lie outside this format: whether a difference
+between models is larger than the variation between training runs and between test samples; whether the
+predicted probabilities are calibrated, which modern networks often are not \citep{guo2017calibration};
+and what saliency maps used to look inside the models show. Some saliency methods give maps that hardly
+depend on the trained weights, and visual inspection is ``a poor guide'' to that dependence
+\citep[Sec.~1]{adebayo2018sanity}. MedMNIST+ lists interpretability among the aspects it did not analyse
+\citep[Discussion and Conclusion]{doerrich2024medmnistplus}.
+
+We compare, on PneumoniaMNIST from MedMNIST+ \citep{medmnistplus_zenodo}, a small custom CNN with
+ResNet18, pretrained on ImageNet or trained from scratch, with and without augmentation: five
+configurations, three seeds each. The protocol (configurations, training recipe, metrics, comparisons and
+the rule for reading them) was committed to version control before the first training run, and the test
+metrics were computed once, after every choice had been fixed on validation; changes made after test results
+existed are reported as deviations (Section~\ref{sec:repro}). The study contributes:
+\begin{itemize}
+\item a pre-registered comparison of discrimination and cost, with paired, class-stratified bootstrap
+intervals and per-seed differences;
+\item calibration before and after temperature scaling fitted on validation, with a known difference in
+class mix between the validation and test sets;
+\item Grad-CAM maps \citep{selvaraju2019gradcam} for every test image, with a cascading randomisation check
+\citep{adebayo2018sanity} and a summary of map mass in the image border;
+\item a blinded visual check of whether bright map regions fall on text markers or devices, by two
+raters, with agreement reported following GRRAS \citep{kottner2011grras};
+\item the code, run records, outputs and protocol with its dated amendments; every number in this paper is
+generated from the result files by script and checked by an independent script.
+\end{itemize}
+This is a methods study on a public research dataset; it makes no clinical claim.
 
 \section{Related work}
-\TODO{to draft; Zech et al.\ 2018 to be read before it is cited.}
+
+\paragraph{Benchmarks and data.} MedMNIST v2 \citep{yang2021medmnistv2} standardised a collection of
+biomedical image datasets at low resolution, with fixed splits and baseline results; MedMNIST+
+\citep{medmnistplus_zenodo} adds larger image sizes. \citet{doerrich2024medmnistplus} benchmarked CNNs and
+vision transformers on MedMNIST+ at several resolutions, comparing end-to-end training, linear probing and
+$k$-nearest neighbours on frozen features; our training recipe follows theirs (Section~\ref{sec:methods}).
+Their Table~1 shows a lower class balance in the training and validation splits of PneumoniaMNIST than in
+its test split. PneumoniaMNIST derives from the paediatric chest X-rays of \citet{kermany2018}.
+\TODO{shortcut learning in chest X-rays: Zech et al.\ 2018, to add once read.}
+
+\paragraph{Calibration.} \citet{guo2017calibration} found modern neural networks poorly calibrated and
+temperature scaling, a single scalar dividing the logits and fitted on validation, effective on most of
+the datasets they studied; they also define the reliability diagram and the expected calibration error
+\citep[Sec.~2]{guo2017calibration}, which we adapt to $P(\text{pneumonia})$ (Section~\ref{sec:methods}).
+
+\paragraph{Saliency maps and their checks.} Grad-CAM \citep{selvaraju2019gradcam} weights the feature maps
+of a convolutional layer by their averaged gradients; for networks that end in global average pooling and
+a linear layer it generalises class activation maps \citep[Sec.~3.1]{selvaraju2019gradcam}, and its
+authors used it to expose a bias in a training set \citep[Sec.~6.3]{selvaraju2019gradcam}.
+\citet{adebayo2018sanity} proposed randomisation tests that ask whether a map depends on the model's
+parameters and on the training labels; in their experiments, Grad-CAM passed and Guided Backpropagation
+did not \citep[Sec.~1]{adebayo2018sanity}.
+
+\paragraph{Agreement between raters.} Cohen's $\kappa$ \citep{cohen1960kappa} corrects observed agreement
+for agreement expected by chance; \citet{feinstein1990paradoxes} showed that it can be low when observed
+agreement is high, and GRRAS \citep{kottner2011grras} sets out what an agreement study should report.
 
 \section{Data}\label{sec:data}
 

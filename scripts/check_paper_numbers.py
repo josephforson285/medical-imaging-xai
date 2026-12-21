@@ -69,6 +69,8 @@ ALLOWED = [
     (r"widths 16 to 256", 1, "architecture (A3)"),
     (r"7\\times7", 4, "feature-map size (A3; torchvision)"),
     (r"the 49 cells of the", 1, "cells of the 7x7 map (Discussion)"),
+    (r"MedMNIST v2", None, "name of the benchmark"),
+    (r"Their Table~1 shows", 1, "a table of Doerrich et al."),
     (r"\[0,1\]", 1, "pixel scaling"),
     (r"batch size 64, a\s+limit of 100 epochs", 1, "training settings (Doerrich et al.)"),
     (r"weight decay 0\.01", 1, "training setting (A6)"),
