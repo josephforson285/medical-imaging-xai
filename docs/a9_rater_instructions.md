@@ -68,6 +68,8 @@ part,item,question,answer
 
 `part` is 1 or 2, `item` the item number shown on the sheet, `question` either `marker` or `device`, and `answer` is for you to fill in (`yes`, `no` or `unclear`). Part 1 has 160 rows (80 items × 2 questions), Part 2 has 262 rows (131 items × 2 questions).
 
+Before you hand in the form, check its format with the file `check_form.py` in the sheet folder: `python check_form.py <your form>`. It reads only your form. It lists every row that is not in the required format; correct only those rows, and check again. When the form is valid, it prints the form's SHA-256 (a fingerprint of the file); hand in the form with that SHA-256. The check does not look at your answers, only at their format.
+
 With the form, fill in the rater record (a short text file made with the form):
 
 - rater: name or, for a language model, the exact model ID;

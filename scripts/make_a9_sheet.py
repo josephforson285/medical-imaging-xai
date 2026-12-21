@@ -2,7 +2,8 @@
 
 Writes, before any rating:
   <out>/pages/part1_item001.png ... part1_item080.png, part2_item001.png ... part2_item131.png
-  <out>/form_blank.csv, <out>/rater_record.txt, <out>/rater_instructions.md (copy of docs/)
+  <out>/form_blank.csv, <out>/rater_record.txt, <out>/rater_instructions.md (copy of docs/),
+  <out>/check_form.py (copy of scripts/a9_check_form.py: the raters' format check)
   <key>       item -> X-ray (Part 1) and item -> model, cell, test index (Part 2). Written
               outside the repository; only its SHA-256 is committed before rating (Joseph,
               2026-12-21); the file is committed after both forms.
@@ -49,6 +50,7 @@ EXPECTED_R = {"touches_edge": 123, "parts": {1: 97, 2: 26, 3: 8}, "holes": 0,
               "area_min": 0.088, "area_max": 0.950, "area_median": 0.331}
 EXPECTED_ITEMS = {"maps": 131, "xrays": 80, "shown_once": 50, "shown_more": 30, "max_shown": 5}
 INSTRUCTIONS = ROOT / "docs/a9_rater_instructions.md"
+FORM_CHECK = ROOT / "scripts/a9_check_form.py"
 
 
 def sha256(path):
@@ -179,6 +181,7 @@ def main(argv=None):
     (out / "form_blank.csv").write_bytes(S.blank_form(n1, n2))
     (out / "rater_record.txt").write_text(S.RECORD_TEMPLATE)
     (out / "rater_instructions.md").write_bytes(INSTRUCTIONS.read_bytes())
+    (out / "check_form.py").write_bytes(FORM_CHECK.read_bytes())
     key_path.parent.mkdir(parents=True, exist_ok=True)
     key_record = {**key, "inputs": {k: sha256(p) for k, p in files.items()}, "data_md5": data_md5,
                   "dry_run": args.dry_run, "code_commit": commit}
@@ -191,6 +194,7 @@ def main(argv=None):
         "inputs": {**{k: {"file": p.name, "sha256": sha256(p)} for k, p in files.items()},
                    "summary": {"file": summary_path.name, "sha256": sha256(summary_path)},
                    "instructions": {"file": INSTRUCTIONS.name, "sha256": sha256(INSTRUCTIONS)},
+                   "form_check": {"file": FORM_CHECK.name, "sha256": sha256(FORM_CHECK)},
                    "data": {"file": Path(args.data).name, "md5": data_md5, "published_md5": data_md5 == published}},
         "settings": {"half": S.HALF, "sheet_seed": S.SHEET_SEED, "scale": S.SCALE, "line_px": S.LINE_PX,
                      "line_rgb": list(S.LINE_RGB), "tint_percent": S.TINT_PERCENT, "margin": S.MARGIN,
@@ -200,11 +204,11 @@ def main(argv=None):
         "duplicates": duplicates,
         "key_sha256": sha256(key_path),
         "files": {**{f"pages/{n}": h for n, h in sorted(pages.items())},
-                  **{n: sha256(out / n) for n in ("form_blank.csv", "rater_record.txt", "rater_instructions.md")}},
+                  **{n: sha256(out / n) for n in ("form_blank.csv", "rater_record.txt", "rater_instructions.md", "check_form.py")}},
     }
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text(json.dumps(manifest, indent=1) + "\n")
-    print(f"wrote {len(pages)} pages and 3 files to {out}, key to {key_path}, manifest to {manifest_path} "
+    print(f"wrote {len(pages)} pages and 4 files to {out}, key to {key_path}, manifest to {manifest_path} "
           f"(commit {commit}{', DRY RUN' if args.dry_run else ''})")
 
 

@@ -228,7 +228,10 @@ def read_form(data, n1, n2):
         text = data.decode("utf-8")
     except UnicodeDecodeError as e:
         raise FormError([f"not UTF-8: {e}"]) from None
-    rows = list(csv.reader(io.StringIO(text, newline="")))
+    try:
+        rows = list(csv.reader(io.StringIO(text, newline="")))
+    except csv.Error as e:
+        raise FormError([f"not readable as CSV: {e}"]) from None
     if not rows or tuple(rows[0]) != FORM_HEADER:
         raise FormError([f"header must be {','.join(FORM_HEADER)}"])
     expected, got = form_rows(n1, n2), rows[1:]

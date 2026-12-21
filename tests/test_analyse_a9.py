@@ -15,7 +15,7 @@ NEEDED = [ROOT / p for p in (
     "results/gradcam/gradcam.npz", "results/gradcam/summary.json", "results/evaluation/logits.npz",
     "results/evaluation/analysis.json", "results/data_checks/duplicates.json", "results/data_checks/md5.json",
     "docs/a9_rater_instructions.md", "scripts/make_a9_sheet.py", "scripts/check_a9_sheet.py",
-    "scripts/analyse_a9.py", "scripts/check_a9_analysis.py")]
+    "scripts/analyse_a9.py", "scripts/check_a9_analysis.py", "scripts/a9_check_form.py")]
 pytestmark = pytest.mark.skipif(not all(p.exists() for p in NEEDED), reason="committed results not present")
 QS = ("marker", "device")
 

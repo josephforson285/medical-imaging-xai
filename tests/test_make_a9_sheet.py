@@ -13,7 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 NEEDED = [ROOT / p for p in (
     "results/gradcam/gradcam.npz", "results/gradcam/summary.json", "results/evaluation/logits.npz",
     "results/evaluation/analysis.json", "results/data_checks/duplicates.json", "results/data_checks/md5.json",
-    "docs/a9_rater_instructions.md", "scripts/make_a9_sheet.py", "scripts/check_a9_sheet.py")]
+    "docs/a9_rater_instructions.md", "scripts/make_a9_sheet.py", "scripts/check_a9_sheet.py",
+    "scripts/a9_check_form.py")]
 pytestmark = pytest.mark.skipif(not all(p.exists() for p in NEEDED), reason="committed results not present")
 
 
@@ -59,8 +60,8 @@ def test_dry_run_passes_the_independent_check(dry, fake_data):
 
 def test_dry_run_writes_exactly_the_listed_files(dry):
     files = {str(p.relative_to(dry / "sheet")) for p in (dry / "sheet").rglob("*") if p.is_file()}
-    assert len(files) == 211 + 3
-    assert {"form_blank.csv", "rater_record.txt", "rater_instructions.md"} <= files
+    assert len(files) == 211 + 4
+    assert {"form_blank.csv", "rater_record.txt", "rater_instructions.md", "check_form.py"} <= files
     assert (dry / "private/key.json").exists() and not (dry / "sheet/key.json").exists()
 
 

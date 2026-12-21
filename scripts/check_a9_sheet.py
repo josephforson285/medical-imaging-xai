@@ -38,7 +38,7 @@ SETTINGS = {"half": 0.5, "sheet_seed": 20261222, "scale": 3, "line_px": 2, "line
             "tint_percent": 15, "margin": 16, "gap": 32, "header": 56, "font_size": 28, "runs": RUNS}
 A9_R = {"touches_edge": 123, "parts": {"1": 97, "2": 26, "3": 8}, "holes": 0,
         "area_min": 0.088, "area_max": 0.95, "area_median": 0.331}
-EXTRA = ["form_blank.csv", "rater_record.txt", "rater_instructions.md"]
+EXTRA = ["form_blank.csv", "rater_record.txt", "rater_instructions.md", "check_form.py"]
 
 
 def sha256(path):
@@ -133,7 +133,8 @@ def check(out, key_path, manifest_path, data_path, allow_dry_run=False, problems
         bad("data file differs from the one the manifest records")
     for k, p in {"gradcam": res / "gradcam/gradcam.npz", "logits": res / "evaluation/logits.npz",
                  "analysis": res / "evaluation/analysis.json", "summary": res / "gradcam/summary.json",
-                 "instructions": ROOT / "docs/a9_rater_instructions.md"}.items():
+                 "instructions": ROOT / "docs/a9_rater_instructions.md",
+                 "form_check": ROOT / "scripts/a9_check_form.py"}.items():
         if sha256(p) != man["inputs"][k]["sha256"]:
             bad(f"input {k} differs from the manifest")
     if man["settings"] != SETTINGS:
@@ -221,6 +222,8 @@ def check(out, key_path, manifest_path, data_path, allow_dry_run=False, problems
         bad("form_blank.csv differs from the form rebuilt here")
     if (out / "rater_instructions.md").exists() and (out / "rater_instructions.md").read_bytes() != (ROOT / "docs/a9_rater_instructions.md").read_bytes():
         bad("rater_instructions.md is not the committed instructions")
+    if not (out / "check_form.py").exists() or (out / "check_form.py").read_bytes() != (ROOT / "scripts/a9_check_form.py").read_bytes():
+        bad("check_form.py is not the committed scripts/a9_check_form.py")
     rec = (out / "rater_record.txt").read_text() if (out / "rater_record.txt").exists() else ""
     if not all(w in rec for w in ("rater", "start", "end", "device and screen", "zoomed", "went wrong")):
         bad("rater_record.txt lacks a field of the instructions")
@@ -359,6 +362,7 @@ def plants(d):
         ("the key changed without its hash", lambda d: _edit_json(d / "key.json", lambda j: j.__setitem__("seed", SEED + 1))),
         ("a blank form row changed", lambda d: edit_text_file(d, "form_blank.csv", b"1,3,device,", b"1,3,marker,")),
         ("the instructions copy edited", lambda d: edit_text_file(d, "rater_instructions.md", b"unclear", b"uncertain")),
+        ("the form check copy edited", lambda d: edit_text_file(d, "check_form.py", b"N1, N2 = 80, 131", b"N1, N2 = 80, 130")),
         ("the rater record lacks a field", lambda d: edit_text_file(d, "rater_record.txt", b"zoomed in", b"zoom")),
         ("manifest R measures changed", lambda d: _edit_json(d / "manifest.json", lambda j: j["r_measures"].__setitem__("holes", 1))),
         ("manifest tint setting changed", lambda d: _edit_json(d / "manifest.json", lambda j: j["settings"].__setitem__("tint_percent", 20))),
