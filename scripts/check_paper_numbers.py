@@ -52,7 +52,7 @@ PN_DEF = ("\\newcommand{\\pn}[1]{\\@ifundefined{pn@#1}{\\PackageError{numbers}{u
 # Numbers typed by hand in main.tex: (pattern, times or None for any, reason). Patterns are regexes.
 ALLOWED = [
     (r"\\jmlryear\{2026\}", 1, "template field: year"),
-    (r"224\\times224", 3, "image size of the data set"),
+    (r"224\\times224", 4, "image size of the data set"),
     (r"CC BY 4\.0", None, "licence name"),
     (r"9:1", 1, "MedMNIST's split ratio, cited"),
     (r"64\\times64", 1, "duplicate-check resolution (A1)"),
@@ -67,7 +67,8 @@ ALLOWED = [
     (r"2\\times2", 1, "pool size (A3)"),
     (r"stages 2--6", 1, "architecture (A3)"),
     (r"widths 16 to 256", 1, "architecture (A3)"),
-    (r"7\\times7", 2, "feature-map size (A3; torchvision)"),
+    (r"7\\times7", 4, "feature-map size (A3; torchvision)"),
+    (r"the 49 cells of the", 1, "cells of the 7x7 map (Discussion)"),
     (r"\[0,1\]", 1, "pixel scaling"),
     (r"batch size 64, a\s+limit of 100 epochs", 1, "training settings (Doerrich et al.)"),
     (r"weight decay 0\.01", 1, "training setting (A6)"),
@@ -240,6 +241,7 @@ def facts(check_pillow=True):
 
     F["dup_json"] = json.loads((R / "data_checks/duplicates.json").read_text())
     F["res"], F["claims"] = results_facts()
+    F["claims"]["lr"] = {k: F[f"lr.{k}"] for k in ("custom", "pretrained", "scratch")}
     return F
 
 
@@ -306,6 +308,9 @@ def results_facts():
     inf = T["inf"]
     V["gpu.custom"], V["gpu.resnet"] = fmt(inf["gpu"]["custom"], 3), fmt(inf["gpu"]["resnet18"], 3)
     V["cpu.custom"], V["cpu.resnet"] = fmt(inf["cpu"]["custom"], 1), fmt(inf["cpu"]["resnet18"], 1)
+    K["inf_ratio"] = {d: inf[d]["custom"] / inf[d]["resnet18"] for d in ("gpu", "cpu")}
+    K["T"] = dict(m["temperature"])
+    K["sens_min"], K["spec_max"] = min(m["sensitivity_b"].values()), max(m["specificity_b"].values())
     tr = {c: T["train_s"][c][0] for c in C}
     K["train"] = tr
     V["train.min"], V["train.max"] = fmt(min(tr.values()), 2), fmt(max(tr.values()), 2)
@@ -338,6 +343,7 @@ def results_facts():
         V[f"{k}.kappa"], V[f"{k}.po"] = fmt(d["kappa"], 3), fmt(d["po"], 3)
         V[f"{k}.kappa_lo"], V[f"{k}.kappa_hi"] = (fmt(x, 3) for x in P[f"part{part}"][q]["kappa_interval"])
         K[f"a9_T_{part}_{q}"] = d["T"]
+        K.setdefault("a9_kappa", {})[(part, q)] = d["kappa"]
     V["a9.p2.marker.pe"] = fmt(T["a9"][(2, "marker")]["pe"], 3)
     V["a9.p2.device.boot_undef"] = str(P["part2"]["device"]["boot_kappa_undefined"])
     forms, key = T["forms"], T["key"]
@@ -346,6 +352,7 @@ def results_facts():
     V["a9.p2.marker.yes_r2"] = str(sum(forms["claude"][(2, i, "marker")] == "yes" for i in range(1, n2 + 1)))
     V["a9.unclear.r1"] = str(sum(v == "unclear" for v in forms["joseph"].values()))
     K["unclear_r1"] = int(V["a9.unclear.r1"])
+    K["unclear_r2"] = sum(v == "unclear" for v in forms["claude"].values())
     V["a9.unclear.r2"] = str(sum(v == "unclear" for v in forms["claude"].values()))
     Tm = T["a9"][(1, "marker")]["T"]                    # rows rater 1, columns rater 2, order yes, no, unclear
     V["a9.p1.marker.disagree"] = str(int(Tm.sum() - Tm.trace()))
@@ -473,6 +480,38 @@ CLAIMS = [
                                                          if e["cell"] == "TN"}) == ["C1", "R1", "R2"]),
     ("rater~1 gave \\pn{a9.unclear.r1} `unclear' answer and", lambda K: K["unclear_r1"] == 1),
     ("before the first training job", lambda K: K["protocol_before_jobs"]),
+    # Discussion
+    ("reached a higher test ROC-AUC than the custom CNN (C1), the primary comparison, and than ResNet18 trained "
+     "from scratch (S1), while C1 and S1 did not differ detectably",
+     lambda K: all(K["auc"][p]["det"] and K["auc"][p]["est"] < 0 for p in ("C1-R1", "S1-R1"))
+     and not K["auc"]["C1-S1"]["det"]),
+    ("On balanced accuracy at threshold (b), the primary difference was not detectable, because one seed's "
+     "difference had the other sign",
+     lambda K: not K["ba"]["C1-R1"]["det"] and excl0(K["ba"]["C1-R1"])
+     and sum((x > 0) != (K["ba"]["C1-R1"]["est"] > 0) for x in K["ba"]["C1-R1"]["ps"]) == 1),
+    ("yet took more than four fifths of ResNet18's inference time per image on both the GPU and the CPU",
+     lambda K: all(0.8 < r < 1 for r in K["inf_ratio"].values())),
+    ("(C1$-$C2 and R1$-$R2 detectable, in each the configuration without augmentation lower)",
+     lambda K: all(K["auc"][p]["det"] and K["auc"][p]["est"] < 0 for p in ("C1-C2", "R1-R2"))),
+    ("so that difference is not clear of zero once all six comparisons are taken into account",
+     lambda K: K["auc"]["R1-R2"]["hi99"] > 0),
+    ("sensitivity was high in every configuration (mean at least \\pn{sens.min}) and specificity lower",
+     lambda K: K["spec_max"] < K["sens_min"]),
+    ("only for C1, which before scaling had the highest NLL and received the largest temperature",
+     lambda K: K["nll_order"][-1] == "C1" and max(K["T"], key=K["T"].get) == "C1"),
+    ("For C2 the fitted temperature was below one, which sharpens the probabilities, and its NLL and Brier "
+     "score rose, though not detectably",
+     lambda K: K["T"]["C2"] < 1 and all(K["te"][("C2", m)]["est"] > 0 and not K["te"][("C2", m)]["det"]
+                                         for m in ("nll", "brier"))),
+    ("After that first step, the maps of C1, C2, R1 and S1 were already nearly unrelated",
+     lambda K: max(K["sim"][c][0]["all"]["median"] for c in ("C1", "C2", "R1", "S1")) < 0.2),
+    ("$\\kappa$ was higher for devices than for markers in both parts",
+     lambda K: all(K["a9_kappa"][(p, "device")] > K["a9_kappa"][(p, "marker")] for p in (1, 2))),
+    ("some of which appear in the maps of more than one model",
+     lambda K: any(len(K[f"both_{q}"]) > len({e["test_index"] for e in K[f"both_{q}"]}) for q in ("device", "marker"))),
+    ("rater~2 answered `unclear' more often than rater~1", lambda K: K["unclear_r2"] > K["unclear_r1"]),
+    ("C1 and S1 in input normalisation and learning rate, S1 and R1 in learning rate",
+     lambda K: K["lr"]["custom"] != K["lr"]["scratch"] != K["lr"]["pretrained"]),
     ("\\pn{a9.both.marker.fp} false positive of S1",
      lambda K: [e["run"][:2] for e in K["both_marker"] if e["cell"] == "FP"] == ["S1"]),
 ]
@@ -629,6 +668,19 @@ FACT_PLANTS = [
     ("tb SD order", lambda K: K.__setitem__("tb_sd_max", "C1")),
     ("singular unclear", lambda K: K.__setitem__("unclear_r1", 2)),
     ("protocol after the first job", lambda K: K.__setitem__("protocol_before_jobs", False)),
+    ("S1-R1 not detectable", lambda K: K["auc"]["S1-R1"].__setitem__("det", False)),
+    ("BA two seeds other sign", lambda K: K["ba"]["C1-R1"].__setitem__("ps", [-0.05, 0.01, 0.01])),
+    ("custom CNN as fast", lambda K: K["inf_ratio"].__setitem__("cpu", 0.6)),
+    ("R1-R2 99 % clear", lambda K: K["auc"]["R1-R2"].__setitem__("hi99", -0.001)),
+    ("specificity above sensitivity", lambda K: K.__setitem__("spec_max", 0.999)),
+    ("largest T for R2", lambda K: K["T"].__setitem__("R2", 2.0)),
+    ("C2 temperature above one", lambda K: K["T"].__setitem__("C2", 1.01)),
+    ("C2 step-1 similar", lambda K: K["sim"]["C2"][0]["all"].__setitem__("median", 0.4)),
+    ("marker kappa higher", lambda K: K["a9_kappa"].__setitem__((2, "marker"), 0.9)),
+    ("no repeated X-ray", lambda K: [K.__setitem__(f"both_{q}", [dict(e, test_index=10000 + i)
+                                     for i, e in enumerate(K[f"both_{q}"])]) for q in ("device", "marker")]),
+    ("rater 2 fewer unclear", lambda K: K.__setitem__("unclear_r2", 0)),
+    ("same rate scratch and pretrained", lambda K: K["lr"].__setitem__("scratch", K["lr"]["pretrained"])),
 ]
 
 

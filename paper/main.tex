@@ -91,8 +91,9 @@ $7\times7$ feature map before pooling, so their Grad-CAM maps have the same reso
 
 Pixel values were scaled to $[0,1]$. The custom CNN takes one channel, normalised with the training-set
 mean and standard deviation; both ResNet18 configurations take the grey channel copied to three channels
-and normalised with the ImageNet statistics, so S1 and R1 differ only in their initial weights, while C1
-and S1 also differ in input normalisation.
+and normalised with the ImageNet statistics, so S1 and R1 receive the same input and differ in their
+initial weights and in their learning rates (chosen per model, below), while C1 and S1 also differ in input
+normalisation.
 
 \subsection{Training}
 
@@ -347,7 +348,85 @@ rating, including one deviation from the instructions, are listed in Section~\re
 \input{tables/a9.tex}
 
 \section{Discussion and limitations}\label{sec:discussion}
-\TODO{to draft.}
+
+\paragraph{Model comparison.} Under the pre-registered reading rule, the pretrained ResNet18 without
+augmentation (R1) reached a higher test ROC-AUC than the custom CNN (C1), the primary comparison, and
+than ResNet18 trained from scratch (S1), while C1 and S1 did not differ detectably. Within this design
+the C1$-$R1 gap therefore goes with pretraining rather than with the change of architecture, with two
+qualifications. A difference that is not detectable is not shown to be absent: the C1$-$S1 interval,
+[\pn{cmp.auc.c1_s1.lo}, \pn{cmp.auc.c1_s1.hi}], contains differences of either sign. And the
+configurations differ in more than their names: C1 and S1 in input normalisation and learning rate, S1
+and R1 in learning rate. On balanced accuracy at threshold (b), the primary difference was not detectable, because one seed's
+difference had the other sign. The custom CNN has fewer parameters and multiply-adds than ResNet18
+(Table~\ref{tab:cost}), yet took more than four fifths of ResNet18's inference time per image on both the
+GPU and the CPU; we did not examine why.
+
+\paragraph{Augmentation.} Augmentation went with a higher ROC-AUC for both architectures (C1$-$C2 and
+R1$-$R2 detectable, in each the configuration without augmentation lower). For R1$-$R2 the Bonferroni-adjusted
+interval reaches \pn{cmp.auc.r1_r2.hi99}, so that difference is not clear of zero once all six
+comparisons are taken into account. The learning rates were chosen with augmentation off, which the protocol noted
+could disadvantage the augmented configurations.
+
+\paragraph{What the intervals cover.} The intervals describe the sampling of the \pn{data.test.n} test
+images with the trained models held fixed; they do not cover retraining. Three seeds show the spread
+between runs only roughly, and the sign condition of the reading rule is a heuristic, not a test. The
+validation set served the choice of learning rate, the checkpoint, threshold (b) and the temperature, so
+quantities fitted on it may be optimistic, and threshold (b) varied markedly between seeds for R1.
+
+\paragraph{Operating points.} At threshold (b), sensitivity was high in every configuration (mean at
+least \pn{sens.min}) and specificity lower (mean at most \pn{spec.max}). We did not examine the cause.
+If the validation set (\pn{data.val.share} pneumonia) and the test set (\pn{data.test.share}) differed
+only in their class proportions, sensitivity and specificity would have the same expected values on both,
+so a change in class mix alone would not make them differ between the two sets; we did not compare
+them. Threshold (b) weights a missed pneumonia and a false
+alarm equally; it is a neutral reference, not an operating point for patient care.
+
+\paragraph{Calibration.} Temperature scaling fitted on validation detectably improved test NLL and Brier
+score only for C1, which before scaling had the highest NLL and received the largest temperature. For C2
+the fitted temperature was below one, which sharpens the probabilities, and its NLL and Brier score rose,
+though not detectably. ECE changed little in any configuration; we binned $P(\text{pneumonia})$ rather
+than the confidence of the predicted class as \citet[Sec.~2]{guo2017calibration} do, and treat ECE as
+descriptive. By Bayes' rule, a change in class proportions alone adds a constant to the true log-odds,
+whereas temperature scaling divides the logit by a constant, so it cannot correct that part of the shift
+between validation and test; we did not test how much this limited its effect.
+
+\paragraph{Grad-CAM.} The maps passed the cascading randomisation check: they changed when the trained
+weights were re-initialised. This shows that they depend on the trained parameters, not that they reflect
+what a model uses; such checks can rule a method out, not in \citep[Sec.~6]{adebayo2018sanity}. For our
+networks the check is also weaker than it may appear. Both end in global average pooling and a single
+linear output, so the Grad-CAM weight of each feature map equals that map's output-layer weight divided by
+the 49 cells of the $7\times7$ map (negated for normal maps), and re-initialising the output layer alone
+replaces the weighting of the feature maps. After that first step, the maps of C1, C2, R1 and S1 were
+already nearly unrelated to the trained maps (median $\rho$ at most \pn{rnd.step1.max_other}), so the
+later steps, which re-initialise the convolutional blocks, could show little further change for them.
+Independent layer randomisation \citep[Sec.~3.2]{adebayo2018sanity}, which we did not run, would test the
+blocks one at a time. R2's maps kept a median $\rho$ of \pn{rnd.r2.step1} after the first step; we did not
+investigate why. Only the seed-0 model of each configuration was examined, the border share of a coarse
+map upsampled from $7\times7$ is a rough measure, and we had no lesion annotations to compare the maps
+with.
+
+\paragraph{Visual check.} $\kappa$ was higher for devices than for markers in both parts. For marker
+overlap, a high observed agreement ($p_o$ \pn{a9.p2.marker.po}) came with a lower $\kappa$
+(\pn{a9.p2.marker.kappa}) and a wide interval, because `yes' was rare and the chance agreement high
+($p_e$ \pn{a9.p2.marker.pe}): the first paradox of \citet[p.~544]{feinstein1990paradoxes}, and the reason
+$p_o$ and the full tables are reported with $\kappa$. The grouping by true label (devices on X-rays
+labelled pneumonia, markers on X-rays labelled normal) was not pre-specified and rests on few X-rays
+(\pn{a9.both.device.xrays} and \pn{a9.both.marker.xrays}), some of which appear in the maps of more than one
+model. The region $R$ was broad (median share \pn{a9.r_area.median} of the image) and touched the border in
+\pn{a9.r_touch} of the \pn{a9.n_maps} maps, so its overlap with an object is a weak indication, and it does
+not show that a model uses the object. We did not examine whether devices are more frequent on X-rays
+labelled pneumonia in this dataset. The pattern is consistent with a shortcut but does not establish one;
+had there been no pattern, that would not have shown the absence of one. The raters were not radiologists,
+one was a language model, both had seen labelled figures before rating, and rater~2 answered `unclear'
+more often than rater~1 (\pn{a9.unclear.r2} `unclear' answers against \pn{a9.unclear.r1}). The check is not a
+validated measurement.
+
+\paragraph{Data.} All images come from one public dataset, collected at one hospital from children aged
+one to five years \citep[STAR Methods]{kermany2018}, used at $224\times224$ as MedMNIST+ releases it.
+There was no external test set, the split is not documented to be at patient level, and the test set
+contains \pn{dup.within_test} pairs of identical images, which were kept. The results say nothing about
+other hospitals, ages, equipment or image sizes. Nothing here supports clinical use; the MedMNIST authors
+state that the dataset is not intended for clinical use \citep[Usage Notes]{yang2021medmnistv2}.
 
 \section{Reproducibility, amendments and deviations}\label{sec:repro}
 
