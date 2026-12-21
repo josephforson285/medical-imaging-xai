@@ -6,7 +6,9 @@ Recomputed here, without src/ or scripts/paper_tables.py:
   brute force over A7's candidates and the temperature refitted with scipy.optimize; means and SDs by
   the statistics module; comparison estimates, per-seed differences and the reading rule;
 - the learning-rate table from the nine run logs; split counts from the published data file;
-- parameters by formula (custom CNN, protocol A3) and torchvision (ResNet18); training seconds from the
+- parameters by formula (custom CNN, protocol A3) and torchvision (ResNet18); the architecture table
+  (shapes, parameters, multiply-adds per stage) by formula, ResNet18's multiply-adds by formula and
+  against torchvision's published 1.814 G; training seconds from the
   fifteen run logs; inference times from the raw repeat times;
 - the visual-check tables from the two forms and the key (scikit-learn), R's measures from per_map.csv.
 Compared with the committed result files, as no independent copy exists: bootstrap intervals
@@ -42,7 +44,7 @@ CONFIGS = ["C1", "C2", "R1", "R2", "S1"]
 SEEDS = [0, 1, 2]
 COMPS = ["C1-R1", "C2-R2", "C1-C2", "R1-R2", "S1-R1", "C1-S1"]
 NAMES = ["data", "test", "comp_auc", "comp_ba", "temperature", "cost", "lr", "per_run", "border", "randomisation",
-         "a9", "a9_full", "a9_cells"]
+         "a9", "a9_full", "a9_cells", "arch"]
 SOURCES = {"split_counts": "data_checks/split_counts.json", "lr_choice": "lr_runs/lr_choice.json",
            "analysis": "evaluation/analysis.json", "gradcam_summary": "gradcam/summary.json",
            "agreement": "a9/agreement.json"}
@@ -62,6 +64,7 @@ HEADERS = {   # written out here, not taken from the generator
     "a9": ["Part", "Question", "Items", "$\\kappa$", P95, "Undef.", "$p_o$", P95, "$p_e$"],
     "a9_full": ["Part", "Question", "Rater 1", "Yes", "No", "Unclear", "Total"],
     "a9_cells": ["Model", "Cell", "Maps", "Marker yes", "Device yes", "$R$ area", "$R$ border share", "Touches"],
+    "arch": ["Stage", "Layers", "Output", "Parameters", "Multiply-adds"],
 }
 LR_ROWS = ["Custom CNN", "ResNet18, pretrained", "ResNet18, scratch"]
 
@@ -187,6 +190,34 @@ def facts():
             "AG": json.loads((R / "a9/agreement.json").read_text()),
             "GS": json.loads((R / "gradcam/summary.json").read_text()),
             "sha": {k: hashlib.sha256((R / v).read_bytes()).hexdigest() for k, v in SOURCES.items()}}
+
+
+def custom_stages():
+    """(layers text, (C, H, W), parameters, multiply-adds) per stage of A3, by formula."""
+    out, c_in, h = [], 1, 224
+    for i, c in enumerate([16, 32, 64, 128, 256, 256]):
+        if i:
+            h //= 2
+        params = (9 * c_in * c + 2 * c) + (9 * c * c + 2 * c)    # conv (no bias) + BN weight, bias; twice
+        macs = 9 * c_in * c * h * h + 9 * c * c * h * h
+        out.append((("max-pool, " if i else "") + "2 $\\times$ (conv, BN, ReLU)", (c, h, h), params, macs))
+        c_in = c
+    return out
+
+
+def resnet18_macs():
+    """Multiply-adds of ResNet18 with one output, by formula (conv and linear only)."""
+    m = 7 * 7 * 3 * 64 * 112 * 112                             # conv1, stride 2
+    c_in, h = 64, 56                                           # after the stride-2 max-pool
+    for c in (64, 128, 256, 512):
+        if c != 64:
+            h //= 2
+            m += 9 * c_in * c * h * h + c_in * c * h * h       # first conv (stride 2) + 1x1 downsample
+            m += 3 * 9 * c * c * h * h
+        else:
+            m += 4 * 9 * c * c * h * h
+        c_in = c
+    return m + 512
 
 
 # ----------------------------------------------------------------------------- parsing and checking
@@ -496,6 +527,35 @@ def check(texts, F, manifest, allow_dirty=False):
                     number(g, t, 3, f"a9_cells {m} {cell} {fld} {k}")
             integer(row[7], sum(int(r["r_touches_border"]) for r in maps), f"a9_cells {m} {cell} touches")
 
+    # custom CNN architecture
+    rows = rows_of(texts["arch"])
+    st = custom_stages()
+    if [r[0] for r in rows] != [str(i) for i in range(1, 7)] + ["Head", "Total"]:
+        bad("arch: rows incomplete or out of order")
+    else:
+        for row, (lay, (c, h, w), pa, ma) in zip(rows, st):
+            if row[1] != lay or row[2] != f"{c} $\\times$ {h} $\\times$ {w}":
+                bad(f"arch stage {row[0]}: {row[1]!r}, {row[2]!r}")
+            integer(row[3], pa, f"arch stage {row[0]} parameters")
+            integer(row[4], ma, f"arch stage {row[0]} multiply-adds")
+        head = rows[6]
+        if head[1:3] != ["GAP, linear 256 $\\to$ 1", "1"]:
+            bad(f"arch head: {head[1:3]}")
+        integer(head[3], 257, "arch head parameters")
+        integer(head[4], 256, "arch head multiply-adds")
+        tot_p = sum(x[2] for x in st) + 257
+        if tot_p != F["params"]["custom"]:
+            bad("arch: the two parameter formulas disagree")
+        integer(rows[7][3], tot_p, "arch total parameters")
+        integer(rows[7][4], sum(x[3] for x in st) + 256, "arch total multiply-adds")
+    rm = resnet18_macs()
+    if round((rm + 512 * 999) / 1e9, 3) != torchvision.models.ResNet18_Weights.IMAGENET1K_V1.meta["_ops"]:
+        bad("arch: ResNet18 multiply-adds formula does not give torchvision's published figure")
+    rp = f"{F['params']['resnet18']:,}".replace(",", "\\,")
+    rmt = f"{rm:,}".replace(",", "\\,")
+    if f"(R1, R2, S1): {rp} parameters, {rmt} multiply-adds." not in caption_of(texts["arch"]):
+        bad("arch caption: ResNet18 size")
+
     # captions with counts
     nb = f"{AN['settings']['n_boot']:,} resamples"
     for n in ("comp_auc", "comp_ba"):
@@ -526,6 +586,11 @@ PLANTS = [
     ("header columns swapped", "per_run", "Sens. (b) & Spec. (b)", "Spec. (b) & Sens. (b)"),
     ("header level", "comp_ba", "Estimate & 95\\,\\% & 99.17\\,\\%", "Estimate & 95\\,\\% & 99\\,\\%"),
     ("lr row labels swapped", "lr", "ResNet18, scratch & 0.072497", "ResNet18, pretrained & 0.072497"),
+    ("arch shape", "arch", "64 $\\times$ 56 $\\times$ 56", "64 $\\times$ 28 $\\times$ 28"),
+    ("arch stage multiply-adds", "arch", "& 57\\,802\\,752 \\\\", "& 57\\,802\\,753 \\\\"),
+    ("arch total parameters", "arch", "& 2\\,360\\,401 &", "& 2\\,360\\,410 &"),
+    ("arch pool missing", "arch", "4 & max-pool, 2", "4 & 2"),
+    ("arch resnet macs", "arch", "1\\,813\\,561\\,856", "1\\,814\\,073\\,344"),
     ("landscape dropped", "per_run", "\\begin{sidewaystable}", "\\begin{table}"),
     ("cost training sd", "cost", "15.42 $\\pm$ 0.02", "15.42 $\\pm$ 0.03"),
     ("lr epoch", "lr", "0.035482 (27, 38)", "0.035482 (28, 38)"),

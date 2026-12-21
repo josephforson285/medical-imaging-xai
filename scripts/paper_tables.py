@@ -1,7 +1,8 @@
 """Write the paper's LaTeX tables from the committed result files (D2: no number typed by hand).
 
 Sources: results/data_checks/split_counts.json; results/lr_runs/lr_choice.json;
-results/evaluation/analysis.json; results/gradcam/summary.json; results/a9/agreement.json.
+results/evaluation/analysis.json; results/gradcam/summary.json; results/a9/agreement.json; the
+architecture table from src/models.py (the models are built and run once on a zero input; no data).
 Output: paper/tables/<name>.tex (booktabs; a table environment with caption and label) and
 paper/tables/manifest.json (SHA-256 of every source, code commit). Checked independently by
 scripts/check_paper_tables.py, which recomputes the values from the raw files.
@@ -13,9 +14,15 @@ import argparse
 import hashlib
 import json
 import subprocess
+import sys
 from pathlib import Path
 
+import torch
+
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from src.models import CustomCNN, count_macs, count_params, resnet18  # noqa: E402
+
 R = ROOT / "results"
 CONFIGS = ["C1", "C2", "R1", "R2", "S1"]
 SEEDS = [0, 1, 2]
@@ -70,6 +77,64 @@ def per_seed_line(values, ncols):
     """Continuation line under a comparison row: the three per-seed differences."""
     return (" & \\multicolumn{" + str(ncols) + "}{l}{per seed (0, 1, 2): "
             + ", ".join(signed(x, 4) for x in values) + "}")
+
+
+def thin(n):
+    """An integer with thin spaces between groups of three digits."""
+    return f"{n:,}".replace(",", "\\,")
+
+
+def architecture_rows():
+    """Per stage of the custom CNN: layers, output shape, parameters, multiply-adds (conv and linear,
+    the rule of src.models.count_macs), read from the model on one zero input."""
+    model = CustomCNN().eval()
+    shapes, macs, cur = {}, {}, [None]
+
+    def stage_hook(i):
+        def hook(m, inputs, output):
+            shapes[i] = tuple(output.shape[1:])
+        return hook
+
+    def mac_hook(m, inputs, output):
+        k = m.kernel_size[0] * m.kernel_size[1] * m.in_channels if isinstance(m, torch.nn.Conv2d) else m.in_features
+        macs[cur[0]] = macs.get(cur[0], 0) + output.numel() * k
+
+    def pre(i):
+        def hook(m, inputs):
+            cur[0] = i
+        return hook
+    handles = []
+    for i, st in enumerate(model.stages):
+        handles += [st.register_forward_hook(stage_hook(i)), st.register_forward_pre_hook(pre(i))]
+    handles.append(model.fc.register_forward_pre_hook(pre("head")))
+    handles += [m.register_forward_hook(mac_hook) for m in model.modules()
+                if isinstance(m, (torch.nn.Conv2d, torch.nn.Linear))]
+    with torch.no_grad():
+        out = model(torch.zeros(1, 1, 224, 224))
+    for h in handles:
+        h.remove()
+    rows = []
+    for i, st in enumerate(model.stages):
+        convs = [m for m in st if isinstance(m, torch.nn.Conv2d)]
+        assert all(m.kernel_size == (3, 3) and m.padding == (1, 1) and m.groups == 1 and m.bias is None
+                   for m in convs)
+        assert [type(m).__name__ for m in st if not isinstance(m, torch.nn.MaxPool2d)] == \
+            ["Conv2d", "BatchNorm2d", "ReLU"] * len(convs)
+        pools = [m for m in st if isinstance(m, torch.nn.MaxPool2d)]
+        assert all(m.kernel_size == 2 and m.stride == 2 for m in pools) and len(pools) == (i > 0)
+        layers = ("max-pool, " if pools else "") + f"{len(convs)} $\\times$ (conv, BN, ReLU)"
+        c, h, w = shapes[i]
+        rows.append([str(i + 1), layers, f"{c} $\\times$ {h} $\\times$ {w}",
+                     thin(sum(p.numel() for p in st.parameters())), thin(macs[i])])
+    fc = model.fc
+    rows.append(["Head", f"GAP, linear {fc.in_features} $\\to$ {fc.out_features}",
+                 str(out.shape[1]), thin(count_params(fc)), thin(macs["head"])])
+    total_p, total_m = count_params(model), count_macs(model, (1, 224, 224))
+    assert total_p == sum(p.numel() for st in model.stages for p in st.parameters()) + count_params(fc)
+    assert total_m == sum(macs.values())
+    rows.append(["Total", "", "", thin(total_p), thin(total_m)])
+    r = resnet18(pretrained=False)
+    return rows, count_params(r), count_macs(r, (3, 224, 224))
 
 
 def main(argv=None):
@@ -246,6 +311,16 @@ def main(argv=None):
                         "[min, max]; maps whose $R$ touches the 22-pixel border.", "llrccccr",
                         ["Model", "Cell", "Maps", "Marker yes", "Device yes", "$R$ area", "$R$ border share",
                          "Touches"], rows, env="sidewaystable"))
+
+    # 14. custom CNN architecture (A3)
+    rows, rp, rm = architecture_rows()
+    tables.append(table("arch", "Custom CNN (C1, C2; protocol A3). Input $1\\times224\\times224$; every convolution "
+                        "$3\\times3$, padding 1, no bias; max-pool $2\\times2$, stride 2; BN: batch normalisation; "
+                        "GAP: global average pooling; the head outputs one logit. "
+                        "Multiply-adds per image, counted for convolutions and the linear layer. ResNet18 with one "
+                        f"output (R1, R2, S1): {thin(rp)} parameters, {thin(rm)} multiply-adds.",
+                        "llcrr", ["Stage", "Layers", "Output", "Parameters", "Multiply-adds"], rows,
+                        colsep="4pt"))
 
     # write
     out.mkdir(parents=True, exist_ok=True)
