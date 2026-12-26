@@ -493,6 +493,9 @@ def check(texts, F, manifest, allow_dirty=False):
             if max(abs(x - y) for x, y in zip(own, iv_)) > 0.15 * (iv_[1] - iv_[0]):
                 bad(f"{k} {lv_}: own bootstrap {own} vs analysis.json {iv_}")
 
+    if "does not adjust for these ten effects" not in caption_of(texts["temperature"]):
+        bad("temperature caption: level not explained")
+
     # cost
     arch = {"C1": "custom", "C2": "custom", "R1": "resnet18", "R2": "resnet18", "S1": "resnet18"}
     rows = rows_of(texts["cost"])

@@ -509,6 +509,8 @@ CLAIMS = [
     ("with a wide range over the images",
      lambda K: all(st["all"]["max"] - st["all"]["min"] > 0.8 for v in K["sim"].values() for st in v)),
     ("negative for all three seeds", lambda K: neg_all(K["auc"]["C1-R1"]["ps"])),
+    ("further gain for both, less certain for ResNet18 once the comparisons are adjusted for multiplicity",
+     lambda K: K["auc"]["R1-R2"]["hi99"] > 0 and all(K["auc"][p]["est"] < 0 for p in ("C1-C2", "R1-R2"))),
     ("Differences in balanced accuracy were less consistent across seeds, and temperature",
      lambda K: sum(mixed(d["ps"]) for d in K["ba"].values()) > sum(mixed(d["ps"]) for d in K["auc"].values())),
     ("Temperature scaling improved test negative log-likelihood and Brier score consistently only for the custom CNN "

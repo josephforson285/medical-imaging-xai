@@ -62,9 +62,11 @@ whether saliency maps depend on the learned parameters, which visual inspection 
 \citep[Sec.~1]{adebayo2018sanity}.
 
 We address these points on PneumoniaMNIST from MedMNIST+ \citep{medmnistplus_zenodo}, comparing a small
-custom convolutional neural network (CNN) with ResNet18, pretrained on ImageNet or trained from scratch, with and without augmentation. The
-protocol was committed to version control before the first training run, and test metrics were computed once,
-after every choice had been fixed on validation. This is a
+custom convolutional neural network (CNN) with ResNet18, pretrained on ImageNet or trained from scratch, with and without augmentation. The primary
+comparison is the ROC-AUC of the custom CNN against that of the pretrained ResNet18, both without augmentation. The
+protocol was committed to version control before the first training run, and the models, classification thresholds and
+temperatures were fixed before test metrics were computed, once; later additions are listed as deviations
+(Section~\ref{sec:repro}). This is a
 benchmark study of evaluation, not a proposal of a new architecture. It contributes:
 \begin{itemize}
 \item a prespecified comparison of discrimination and cost, with paired bootstrap intervals and per-seed
@@ -229,8 +231,7 @@ distinct test images, with 10,000 resamples, and with 99.5\,\% intervals for the
 
 \subsection{Calibration}
 
-On $p=\sigma(z)$, the probability of pneumonia, we report the negative log-likelihood (NLL; the main
-calibration measure, as it needs no binning and reflects calibration indirectly,
+On $p=\sigma(z)$, the probability of pneumonia, we report the negative log-likelihood (NLL; our main measure of the probabilities, as it needs no binning and reflects calibration indirectly,
 \citealp[Sec.~3]{guo2017calibration}), the Brier score and, descriptively, the expected calibration error (ECE)
 with 15 equal-width bins. NLL and the Brier score measure the quality of the probabilities as a whole, which
 includes calibration but also discrimination. We bin $p$, not the confidence of the predicted class as in
@@ -320,7 +321,8 @@ Appendix~\ref{app:more}).
 \floatconts{fig:forest}
 {\caption{Paired comparisons on the test set: mean difference over the seeds with 95\,\% and 99.17\,\% bootstrap
 intervals, and the three per-seed differences. C1$-$R1 is the primary comparison. A difference is detectable if the
-95\,\% interval excludes zero and the three seeds lie on the same side of it.}}
+95\,\% interval excludes zero and the three seeds lie on the same side of it. The intervals cover the sampling of test images only, for the trained
+models as they are.}}
 {\includegraphics[width=\linewidth]{eval_forest.pdf}}
 \end{figure}
 
@@ -484,16 +486,17 @@ not radiologists, one was a language model, both had seen labelled figures befor
 
 \paragraph{Limitations.} All images come from one public dataset, collected at one hospital from children aged one
 to five years. There was no external test set, and overlap of patients between the splits could not be excluded.
-Generalisation to other hospitals, ages, equipment or image sizes was not assessed. The intervals do not cover
-retraining, and three seeds give limited information about it. The causes of the lower specificity, of the limited
+Generalisation to other hospitals, ages, equipment or image sizes was not assessed. The intervals are conditional on the trained models and on the thresholds and temperatures fitted on validation; they do
+not cover retraining, about which three seeds give limited information. The \pn{dup.val_in_train} validation images that
+are copies of training images may have affected every choice made on validation; this was not quantified. The causes of the lower specificity, of the limited
 effect of temperature scaling, of the modest gain in speed and of R2's higher map similarity were not
 investigated. The dataset is not intended for clinical use
 \citep[Usage Notes]{yang2021medmnistv2}, and clinical validity was not assessed.
 
 \section{Conclusion}
 
-On PneumoniaMNIST, the pretrained ResNet18 reached a higher ROC-AUC than the custom CNN, and augmentation was
-associated with a further gain. Differences in balanced accuracy were less consistent across seeds, and temperature
+On PneumoniaMNIST, the pretrained ResNet18 reached a higher ROC-AUC than the custom CNN, and augmentation was associated with a
+further gain for both, less certain for ResNet18 once the comparisons are adjusted for multiplicity. Differences in balanced accuracy were less consistent across seeds, and temperature
 scaling improved the probabilities consistently for one configuration only. Grad-CAM maps depended on the trained
 weights, but neither the randomisation check nor the visual check shows that they are faithful or locate disease.
 Evaluating discrimination, calibration and explanations together showed limits that ROC-AUC alone would have hidden.

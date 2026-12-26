@@ -203,7 +203,9 @@ def main(argv=None):
                          ival(v["intervals"][lv[1]], 4, True), "yes" if v["detectable"] else "no"])
             rows.append(per_seed_line(v["per_seed"], 5))
     tables.append(table("temperature", "Effect of temperature scaling on test NLL and Brier score (after $-$ "
-                        "before, mean over seeds); same bootstrap and reading rule as the comparisons.", "llcccc",
+                        "before, mean over seeds); same bootstrap and reading rule as the comparisons. "
+                        "The 99.17\\,\\% level is that of the six model comparisons and does not adjust for these ten effects; "
+                        "for that, see the exploratory 99.5\\,\\% intervals in Table~\\ref{tab:sens_temp}.", "llcccc",
                         ["Config.", "Metric", "Estimate", "95\\,\\%", "99.17\\,\\%", "Detectable"], rows))
 
     # 5b, 5c. exploratory checks of the intervals (A10)
