@@ -67,10 +67,11 @@ that looks past the headline number.
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{short/short_scores.pdf}
-\caption{\textbf{From scores to decisions and probabilities.} (a) Smoothed distribution of the test scores of normal
-(blue) and pneumonia (orange) X-rays, three seeds pooled, each score measured from its model's own threshold. Red: normal
-X-rays called pneumonia, with their exact share. Scores beyond the axis are not drawn. (b) Negative log-likelihood (NLL, lower is better)
-before and after temperature scaling, one line per seed. Only C1 improves for every seed.}
+\caption{\textbf{From scores to decisions and probabilities.} (a) Smoothed test scores of normal (blue) and
+pneumonia (orange) X-rays, three seeds pooled, both groups drawn with the same area, each score measured from its model's own threshold (black line). Red: normal
+X-rays called pneumonia, with their exact share. Scores beyond the axis are not drawn. (b) Each arrow is one training run, from
+before to after temperature scaling. The negative log-likelihood (NLL) penalises probabilities that are far from the truth, most of
+all confident mistakes; lower is better. Only C1 improves in every run.}
 \label{fig:scores}
 \end{figure*}
 

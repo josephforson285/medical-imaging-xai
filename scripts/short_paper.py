@@ -42,6 +42,7 @@ CELLS = ["TP", "TN", "FP", "FN"]
 NAMES = {"C1": ("Custom CNN", "no"), "C2": ("Custom CNN", "yes"), "R1": ("ResNet18, ImageNet", "no"),
          "R2": ("ResNet18, ImageNet", "yes"), "S1": ("ResNet18, scratch", "no")}
 BLUE, ORANGE, RED, INK = "#257de0", "#f47230", "#c81e1e", "0.15"
+BETTER, WORSE = "#12806a", "#8e5bb5"          # panel (b); red is kept for false alarms
 BANDWIDTH, HEIGHT = 0.6, 3.6          # logits; rows per unit of density
 ROC = {"C1": "#7db4f0", "C2": "#1f5fb5", "R1": "#f7a072", "R2": "#c81e1e", "S1": "#2ca58d"}   # hue: model; darker: augmented
 WALL = matplotlib.colors.LinearSegmentedColormap.from_list("wall", ["#ffffff", "#ffd9a0", "#ff8a4c", "#e02020"])
@@ -147,7 +148,7 @@ def kde(v, x):
 def scores_figure(A, path):
     order = sorted(C, key=lambda c: -A["summaries"][c]["roc_auc"]["mean"])
     x = np.linspace(-14, 14, 1121)                     # contains 0 (index 560)
-    fig, (ax, bx) = plt.subplots(1, 2, figsize=(7.0, 3.35), gridspec_kw={"width_ratios": [1.95, 1]})
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=(7.0, 3.5), gridspec_kw={"width_ratios": [1.62, 1]})
     rec = {"order": order, "share": {}, "range": {}, "normal": {}, "pneumonia": {}, "nll": {}}
     with np.load(ROOT / SOURCES["logits"]) as L:
         y = L["test_labels"].astype(int)
@@ -179,24 +180,37 @@ def scores_figure(A, path):
     ax.set_ylim(-4.05, 1.08)
     ax.set_yticks([])
     ax.set_xlabel("model score relative to its decision threshold (logit)", fontsize=FONT)
-    ax.set_title("(a) Where the false alarms come from", fontsize=FONT + 0.5, loc="left", pad=5)
+    ax.set_title("(a) Where the false alarms come from\n      (taller = larger share of its group)", fontsize=FONT + 0.5, loc="left", pad=5)
+    rec["runs_better"] = {}
     for i, c in enumerate(C):
         for s in range(3):
             v = [A["runs"][f"{c}_seed{s}"]["test"][k] for k in ("nll", "nll_ts")]
-            col = BLUE if v[1] < v[0] else RED
-            bx.plot([i - 0.24, i + 0.24], v, color=col, linewidth=1.4, marker="o", markersize=3.2, markeredgewidth=0)
-            rec["nll"][f"{c}_seed{s}"] = [float(q) for q in bx.lines[-1].get_ydata()] + ["down" if col == BLUE else "up"]
+            better = v[1] < v[0]
+            bx.annotate("", xy=(i + 0.26, v[1]), xytext=(i - 0.26, v[0]), zorder=3,
+                        arrowprops={"arrowstyle": "-|>,head_width=0.16,head_length=0.32", "color": BETTER if better else WORSE,
+                                    "linewidth": 1.5, "shrinkA": 0, "shrinkB": 0, "linestyle": "-"})
+            bx.plot([i - 0.26], [v[0]], color=BETTER if better else WORSE, marker="o", markersize=3.4, markeredgewidth=0)
+            q = bx.texts[-1]
+            rec["nll"][f"{c}_seed{s}"] = [float(q.xyann[1]), float(q.xy[1]), "down" if better else "up"]
+        n = sum(rec["nll"][f"{c}_seed{s}"][2] == "down" for s in range(3))
+        rec["runs_better"][c] = n
+        bx.text(i, 0.105, f"{n} of 3", fontsize=FONT, fontweight="bold" if n == 3 else "normal", ha="center", va="center",
+                color=BETTER if n == 3 else "0.25")
+    bx.text(-0.5, 0.142, "runs improved:", fontsize=FONT - 0.5, color="0.35", ha="left", va="center")
     bx.set_xticks(range(5), C)
-    bx.set_ylim(0.15, 0.71)
-    bx.text(2.75, 0.70, "better", color=BLUE, fontsize=FONT, ha="right", va="top")
-    bx.text(2.75, 0.67, "worse", color=RED, fontsize=FONT, ha="right", va="top")
-    bx.set_title("(b) NLL before → after scaling", fontsize=FONT + 0.5, loc="left", pad=5)
+    bx.set_xlim(-0.55, 4.5)
+    bx.set_ylim(0.08, 0.66)
+    bx.set_yticks([0.2, 0.3, 0.4, 0.5, 0.6])
+    bx.set_ylabel("penalty for wrong confidence (NLL)", fontsize=FONT, labelpad=3)
+    bx.text(0.75, 0.64, "improved", color=BETTER, fontsize=FONT, fontweight="bold", ha="left", va="center")
+    bx.text(2.3, 0.64, "got worse", color=WORSE, fontsize=FONT, fontweight="bold", ha="left", va="center")
+    bx.set_title("(b) Does temperature scaling\n      improve the probabilities?", fontsize=FONT + 0.5, loc="left", pad=5)
     bx.grid(axis="y", color="0.92", linewidth=0.6)
     for a in (ax, bx):
         a.tick_params(labelsize=FONT - 0.5, length=2, pad=2)
         a.spines[["top", "right"]].set_visible(False)
     ax.spines["left"].set_visible(False)
-    fig.subplots_adjust(left=0.035, right=0.995, top=0.925, bottom=0.115, wspace=0.38)
+    fig.subplots_adjust(left=0.035, right=0.995, top=0.885, bottom=0.11, wspace=0.46)
     fig.savefig(path, metadata={"CreationDate": None})
     plt.close(fig)
     return rec

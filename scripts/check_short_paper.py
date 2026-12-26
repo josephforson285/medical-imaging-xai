@@ -75,7 +75,7 @@ CLAIMS = [
      lambda K: all(K["te"][("C1", m)]["det"] and K["te"][("C1", m)]["est"] < 0 for m in ("nll", "brier"))),
     ("For the other four, the seeds disagreed on the direction",
      lambda K: all(mixed(K["te"][(c, m)]["ps"]) for c in C[1:] for m in ("nll", "brier"))),
-    ("Only C1 improves for every seed", lambda K: [c for c in C if neg(K["te"][(c, "nll")]["ps"])] == ["C1"]),
+    ("Only C1 improves in every run", lambda K: [c for c in C if neg(K["te"][(c, "nll")]["ps"])] == ["C1"]),
     ("after the next block it was near zero for all", lambda K: all(abs(K["sim"][c][1]["all"]["median"]) < 0.11 for c in C)),
     ("for four models and \\pn{rnd.r2.step1} for R2",
      lambda K: max(C, key=lambda c: K["sim"][c][0]["all"]["median"]) == "R2"),
@@ -129,6 +129,8 @@ def facts():
             sc[name][c] = [float(stats.norm.pdf(x, loc=v, scale=0.6).mean()) for x in grid]
         for s in range(3):
             r = T["run"][f"{c}_seed{s}"]
+            sc.setdefault("runs_better", {}).setdefault(c, 0)
+            sc["runs_better"][c] += r["nll_ts"] < r["nll"]
             sc["nll"][f"{c}_seed{s}"] = [r["nll"], r["nll_ts"], "down" if r["nll_ts"] < r["nll"] else "up"]
     melt = {"image": K["xr"][0]["image"], "rho": {}, "blank": {}}
     with np.load(ROOT / "results/gradcam/gradcam.npz") as G:
@@ -238,6 +240,7 @@ PLANTS = [
     ("false-alarm share drawn", rec_plant(lambda J: J["scores"]["share"].__setitem__("R2", 0.16))),
     ("density of another class", rec_plant(lambda J: J["scores"]["normal"].__setitem__("C1", J["scores"]["pneumonia"]["C1"]))),
     ("NLL line colour", rec_plant(lambda J: J["scores"]["nll"]["C2_seed0"].__setitem__(2, "down"))),
+    ("runs improved miscounted", rec_plant(lambda J: J["scores"]["runs_better"].__setitem__("S1", 2))),
     ("rows not in AUC order", rec_plant(lambda J: J["scores"]["order"].reverse())),
     ("ROC curve of another run", rec_plant(lambda J: J["roc"]["C1_seed0"].__setitem__("tpr_every_20", J["roc"]["C1_seed1"]["tpr_every_20"]))),
     ("ROC point at specificity", rec_plant(lambda J: J["roc"]["R2_seed0"]["point"].__setitem__(0, 0.852))),
