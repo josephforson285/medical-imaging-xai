@@ -35,8 +35,6 @@ C = ["C1", "C2", "R1", "R2", "S1"]
 ALLOWED = [   # (pattern, times or None, reason)
     (r"\\documentclass\[10pt,twocolumn\]", 1, "layout"), (r"\\usepackage\[T1\]", 1, "layout"),
     (r"a4paper,margin=0\.75in,columnsep=0\.28in", 1, "layout"), (r"blue!55!black", 1, "layout"), (r"\\setlength\{\\bibsep\}\{2pt\}", 1, "layout"),
-    (r"\\makebox\(0,0\)\{\\rotatebox\{52\}\{\\textcolor\[gray\]\{0\.93\}", 1, "watermark"),
-    (r"\\resizebox\{0\.8\\paperwidth\}", 2, "watermark"), (r"\\\\\[3ex\]", 1, "watermark"),
     (r"\\renewcommand\{\\dbltopfraction\}\{0\.9\}\s*\\renewcommand\{\\textfraction\}\{0\.08\}\s*"
      r"\\renewcommand\{\\dblfloatpagefraction\}\{0\.8\}", 1, "layout"),
     (r"\\newcommand\{\\finding\}\[1\]\{\\paragraph\{#1\}\}", 1, "macro"),
@@ -284,7 +282,6 @@ PLANTS = [
     ("other X-ray chosen", rec_plant(lambda J: J["xrays"][0].__setitem__("image", 5))),
     ("wrong mark", rec_plant(lambda J: J["xrays"][5].__setitem__("text", "pneumonia ✓"))),
     ("number typed in prose", text_plant("short", "\\pn{sens.min}", "0.9889")),
-    ("number typed in the watermark", text_plant("short", "DRAFT}", "DRAFT 95}")),
     ("unknown key", text_plant("short", "\\pn{auc.r2}", "\\pn{auc.r9}")),
     ("claim text changed", text_plant("short", "of only one configuration", "of only two configurations")),
     ("fact: C1 minus R1", lambda f, F: F["K"]["auc"]["C1-R1"].__setitem__("det", False)),

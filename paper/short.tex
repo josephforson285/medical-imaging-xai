@@ -5,15 +5,11 @@
 \usepackage[T1]{fontenc}
 \usepackage[a4paper,margin=0.75in,columnsep=0.28in]{geometry}
 \usepackage{newtxtext,newtxmath}
-\usepackage{microtype,booktabs,graphicx,xcolor,eso-pic}
+\usepackage{microtype,booktabs,graphicx,xcolor}
 \usepackage[font=small,labelfont=bf]{caption}
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage[colorlinks,allcolors=blue!55!black]{hyperref}
 
-% Draft watermark on every page, behind the text: remove this block for the final version.
-\AddToShipoutPictureBG{\AtPageCenter{\makebox(0,0){\rotatebox{52}{\textcolor[gray]{0.93}{%
-  \shortstack{\resizebox{0.8\paperwidth}{!}{\sffamily\bfseries DRAFT}\\[3ex]
-  \resizebox{0.8\paperwidth}{!}{\sffamily\bfseries WORK IN PROGRESS}}}}}}}
 
 \renewcommand{\dbltopfraction}{0.9}
 \renewcommand{\textfraction}{0.08}
@@ -28,7 +24,7 @@
 
 \title{\bfseries Beyond ROC-AUC: What a High Score Hides on PneumoniaMNIST}
 \author{Joseph Forson\\ \normalsize Independent researcher\\ \normalsize\texttt{joseph.forson@aims.ac.rw}}
-\date{\small Draft, work in progress; not peer reviewed. Short companion to the full manuscript \emph{Custom CNN versus
+\date{\small Preprint; not peer reviewed. Short companion to the full manuscript \emph{Custom CNN versus
 ResNet18 for paediatric pneumonia classification on PneumoniaMNIST}.}
 
 \begin{document}
