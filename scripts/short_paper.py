@@ -13,12 +13,15 @@ scripts/check_short_paper.py):
   short_melt.png    the maps of one image (first displayed true positive of R2) for C1 and R2, trained and after
       re-initialising 1, 2, ... blocks from the output; Spearman's rho with the trained map.
   short_roc.pdf     the 15 test ROC curves in one plot; inset: enlarged, with each run's point at threshold (b).
+  short_overlap.png  X-ray and outlined region R (A9) of the two marker maps and the two device maps with the smallest R
+      among those both raters marked in Part 2 (results/a9/per_map.csv).
   table.tex, numbers.tex, record.json
 
 Usage: python scripts/short_paper.py [--out DIR] [--force] [--allow-dirty]
 """
 
 import argparse
+import csv
 import hashlib
 import json
 import sys
@@ -34,6 +37,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import torch  # noqa: E402
 
+from src.a9_sheet import region  # noqa: E402
 from src.gradcam import scale_for_display, spearman, upsample  # noqa: E402
 from src.train import code_commit  # noqa: E402
 
@@ -49,8 +53,9 @@ WALL = matplotlib.colors.LinearSegmentedColormap.from_list("wall", ["#ffffff", "
 FONT, DPI = 8, 330
 SOURCES = {"analysis": "results/evaluation/analysis.json", "summary": "results/gradcam/summary.json",
            "gradcam": "results/gradcam/gradcam.npz", "data": "data/pneumoniamnist_224.npz",
-           "logits": "results/evaluation/logits.npz"}
-FILES = ["short_xrays.png", "short_wall.png", "short_scores.pdf", "short_melt.png", "short_roc.pdf", "table.tex", "numbers.tex", "record.json"]
+           "logits": "results/evaluation/logits.npz", "per_map": "results/a9/per_map.csv"}
+FILES = ["short_xrays.png", "short_wall.png", "short_scores.pdf", "short_melt.png", "short_roc.pdf", "short_overlap.png", "table.tex",
+         "numbers.tex", "record.json"]
 
 
 def xrays_figure(A, S, path):
@@ -340,6 +345,39 @@ def roc_figure(A, path):
     return rec
 
 
+def overlap_figure(path):
+    with open(ROOT / SOURCES["per_map"], newline="") as f:
+        maps = list(csv.DictReader(f))
+    with np.load(ROOT / SOURCES["data"]) as d:
+        images = d["test_images"]
+    fig, axes = plt.subplots(2, 4, figsize=(3.4, 1.62), dpi=2 * DPI)
+    rec = []
+    with np.load(ROOT / SOURCES["gradcam"]) as g:
+        for r, (q, name) in enumerate((("marker", "text marker"), ("device", "device"))):
+            both = [m for m in maps if m[f"joseph_{q}"] == m[f"claude_{q}"] == "yes"]
+            for k, m in enumerate(sorted(both, key=lambda m: float(m["r_area"]))[:2]):
+                i = int(m["test_index"])
+                R, _ = region(g[f"{m['run']}_trained"][i])
+                for ax in axes[r, 2 * k:2 * k + 2]:
+                    ax.imshow(images[i], cmap="gray", vmin=0, vmax=255, interpolation="nearest")
+                    ax.set_xticks([])
+                    ax.set_yticks([])
+                    for s in ax.spines.values():
+                        s.set_visible(False)
+                ax.imshow(np.where(R, 1.0, np.nan), cmap=matplotlib.colors.ListedColormap([ORANGE]), alpha=0.22, interpolation="nearest")
+                ax.contour(R.astype(float), levels=[0.5], colors=[ORANGE], linewidths=1.0)
+                rec.append({"question": q, "run": m["run"], "image": i, "area": float(R.mean())})
+            axes[r, 0].set_ylabel(name, fontsize=FONT, labelpad=3)
+    fig.subplots_adjust(left=0.06, right=0.994, top=0.995, bottom=0.005, wspace=0.03, hspace=0.04)
+    for r in (0, 1):                                    # pairs: wider gap between the two examples
+        for c, dx in enumerate((-0.004, -0.004, 0.004, 0.004)):
+            b = axes[r, c].get_position()
+            axes[r, c].set_position([b.x0 + dx, b.y0, b.width, b.height])
+    fig.savefig(path, dpi=2 * DPI)
+    plt.close(fig)
+    return rec
+
+
 def table(A):
     cols = [("roc_auc", "ROC-AUC"), ("sensitivity_b", "Sensitivity"), ("specificity_b", "Specificity"), ("nll", "NLL"),
             ("ece", "ECE")]
@@ -393,6 +431,7 @@ def main(argv=None):
     rec["scores"] = scores_figure(A, out / FILES[2])
     rec["melt"] = melt_figure(S, out / FILES[3])
     rec["roc"] = roc_figure(A, out / FILES[4])
+    rec["overlap"] = overlap_figure(out / FILES[5])
     (out / "table.tex").write_text(table(A))
     (out / "numbers.tex").write_text(numbers(A))
     rec["outputs"] = {f: hashlib.sha256((out / f).read_bytes()).hexdigest() for f in FILES[:-1]}

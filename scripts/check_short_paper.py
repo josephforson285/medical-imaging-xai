@@ -5,6 +5,7 @@ rating forms by scripts/check_paper_numbers.py and scripts/check_paper_tables.py
 - short_wall.png: order and count of every X-ray; short_scores.pdf: shares (also as printed), densities (SciPy) and NLL lines;
 - short_roc.pdf: curves, areas and operating points (scikit-learn);
 - short_xrays.png, short_melt.png: the selection rule, labels, predictions, marks; rho by SciPy;
+- short_overlap.png: the selection from the two forms and the key, R by an explicit weight matrix;
 - a rerun of scripts/short_paper.py gives identical files;
 - short.tex: every macro exists; every verbal claim in CLAIMS appears once and holds; no other digit typed by hand.
 
@@ -159,6 +160,17 @@ def facts():
                                                               range(1, 8 if c == "C1" else 7)]
             melt["blank"][c] = [not m.any() for m in maps]
             melt["rho"][c] = [None if not m.any() else float(stats.spearmanr(maps[0].ravel(), m.ravel())[0]) for m in maps]
+    spec_w = importlib.util.spec_from_file_location("_cgs", ROOT / "scripts/check_gradcam_summary.py")
+    cgs = importlib.util.module_from_spec(spec_w)
+    spec_w.loader.exec_module(cgs)
+    W, overlap = cgs.weights_224(), []
+    with np.load(ROOT / "results/gradcam/gradcam.npz") as G:
+        for q in ("marker", "device"):
+            areas = []
+            for e in K[f"both_{q}"]:
+                up = W @ G[f"{e['run']}_trained"][e["test_index"]].astype(float) @ W.T
+                areas.append((float((up >= up.max() / 2).mean()), e["run"], e["test_index"]))
+            overlap += [{"question": q, "run": r, "image": i, "area": a} for a, r, i in sorted(areas)[:2]]
     fpr = {c: 100 * (1 - v) for c, v in K["spec"].items()}
     names = {"C1": "Custom CNN & no", "C2": "Custom CNN & yes", "R1": "ResNet18, ImageNet & no",
              "R2": "ResNet18, ImageNet & yes", "S1": "ResNet18, scratch & no"}
@@ -172,7 +184,7 @@ def facts():
            "val.n0": "/".join(map(str, K["n0"])), "val.fp.min": min(a for a, _ in K["fp"]), "val.fp.max": max(a for a, _ in K["fp"]),
            "test.fp.min": min(b for _, b in K["fp"]), "test.fp.max": max(b for _, b in K["fp"]),
            "val.auc.min": f"{min(v['auc_val'] for v in K['view'].values()):.4f}"}
-    return {"K": K, "scores": sc, "melt": melt, "roc": roc, "rows": rows, "num": {**{k: str(v) for k, v in num.items()}, "fpr.r2": f"{fpr['R2']:.0f}", "fpr.max": f"{max(fpr.values()):.0f}"},
+    return {"K": K, "scores": sc, "melt": melt, "overlap": overlap, "roc": roc, "rows": rows, "num": {**{k: str(v) for k, v in num.items()}, "fpr.r2": f"{fpr['R2']:.0f}", "fpr.max": f"{max(fpr.values()):.0f}"},
             "main_keys": set(F["res"]) | set(CPN.KEYS)}
 
 
@@ -205,6 +217,8 @@ def check(f, F, final=False):
                     out.append(f"{name}: {k} {c} drawn {str(q)[:60]}, recomputed {str(w)[:60]}")
     if J["scores"]["order"] != K["auc_order"][::-1]:
         out.append("scores: row order")
+    if not close(J["overlap"], F["overlap"]):
+        out.append(f"overlap: drawn {J['overlap']}, recomputed {F['overlap']}")
     if len(J["xrays"]) != 20:
         out.append("xrays: number of panels")
     for a, b in zip(J["xrays"], K["xr"]):
@@ -279,6 +293,9 @@ PLANTS = [
     ("fact: one run favours specificity", lambda f, F: F["K"]["runs"]["R2_seed1"].__setitem__("specificity_b", 0.999)),
     ("melt: rho of the other model", rec_plant(lambda J: J["melt"]["rho"].__setitem__("R2", J["melt"]["rho"]["C1"][:7]))),
     ("melt: other image", rec_plant(lambda J: J["melt"].__setitem__("image", 1))),
+    ("overlap: another map", rec_plant(lambda J: J["overlap"][1].__setitem__("image", 189))),
+    ("overlap: marker and device swapped", rec_plant(lambda J: J["overlap"].reverse())),
+    ("overlap: other region", rec_plant(lambda J: J["overlap"][3].__setitem__("area", 0.21))),
     ("other X-ray chosen", rec_plant(lambda J: J["xrays"][0].__setitem__("image", 5))),
     ("wrong mark", rec_plant(lambda J: J["xrays"][5].__setitem__("text", "pneumonia ✓"))),
     ("number typed in prose", text_plant("short", "\\pn{sens.min}", "0.9889")),
@@ -310,7 +327,8 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         subprocess.run([sys.executable, str(ROOT / "scripts/short_paper.py"), "--out", tmp, "--allow-dirty"], check=True,
                        capture_output=True)
-        for n in ("short_xrays.png", "short_wall.png", "short_scores.pdf", "short_melt.png", "short_roc.pdf", "table.tex", "numbers.tex"):
+        for n in ("short_xrays.png", "short_wall.png", "short_scores.pdf", "short_melt.png", "short_roc.pdf", "short_overlap.png",
+                  "table.tex", "numbers.tex"):
             if (Path(tmp) / n).read_bytes() != (P / "short" / n).read_bytes():
                 problems.append(f"{n}: a rerun gives another file")
     if problems:

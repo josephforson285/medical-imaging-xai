@@ -2,7 +2,7 @@
 
 We trained 15 neural networks to spot pneumonia in children's chest X-rays. Every setup scored above 0.95 out of 1, on average, on a standard measure, ROC-AUC. Then we looked at what they actually did.
 
-**Read it:** [short paper, 4 pages](https://github.com/josephforson285/medical-imaging-xai/releases/download/papers-v1/forson_2026_short_paper.pdf) · [full manuscript, 40 pages](https://github.com/josephforson285/medical-imaging-xai/releases/download/papers-v1/forson_2026_full_manuscript.pdf) · [trained models](https://github.com/josephforson285/medical-imaging-xai/releases/tag/weights-v1)
+**Read it:** [short paper, 4 pages](https://github.com/josephforson285/medical-imaging-xai/releases/download/papers-v2/forson_2026_short_paper.pdf) · [full manuscript, 41 pages](https://github.com/josephforson285/medical-imaging-xai/releases/download/papers-v2/forson_2026_full_manuscript.pdf) · [trained models](https://github.com/josephforson285/medical-imaging-xai/releases/tag/weights-v1)
 
 ![Every normal test X-ray, coloured by how many of the 15 models called it pneumonia](paper/short/short_wall.png)
 

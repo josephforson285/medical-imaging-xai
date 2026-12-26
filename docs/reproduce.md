@@ -66,6 +66,7 @@ Each folder in `kaggle/` is one Kaggle job: a script plus `kernel-metadata.json`
   - `results/figures/gradcam_displayed_*.png`: shown plain and with a Grad-CAM map and a border line overlaid;
   - `paper/short/short_wall.png`: reduced and coloured;
   - `paper/short/short_xrays.png` and `paper/short/short_melt.png`: Grad-CAM maps overlaid (the first also shows the plain X-rays);
+  - `paper/short/short_overlap.png`: outline and tint added;
   - `results/a9/sheet/`: enlarged three times; on some pages an outline and a tint are added.
   - Dataset: Yang, J., Shi, R., Wei, D., Liu, Z., Zhao, L., Ke, B., Pfister, H. & Ni, B. *[MedMNIST+] 18x Standardized Datasets for 2D and 3D Biomedical Image Classification with Multiple Size Options.* Zenodo, version 3.0. https://doi.org/10.5281/zenodo.10519652
   - Yang, J. et al. *MedMNIST v2 – A large-scale lightweight benchmark for 2D and 3D biomedical image classification.* Scientific Data 10, 41 (2023).
