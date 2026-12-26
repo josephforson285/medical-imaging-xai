@@ -20,9 +20,6 @@
 \input{numbers.tex}
 \graphicspath{{../results/figures/}}
 
-% Draft markers; the final check refuses any that remain.
-\newcommand{\TODO}[1]{\textcolor{red}{[TODO: #1]}}
-
 % Not a PMLR publication: clear the class's default proceedings name and page range in the header.
 \jmlrproceedings{}{}
 \jmlrpages{}
@@ -586,12 +583,14 @@ and repeat the bootstrap of the comparisons and temperature-scaling effects with
 guards against errors of computation and transcription; it is not an independent replication, as no model was
 retrained.
 
-\paragraph{Availability.} The repository \TODO{URL after the first push} holds the code, tests,
+\begin{sloppypar}   % long web addresses
+\paragraph{Availability.} The repository (\url{https://github.com/josephforson285/medical-imaging-xai}) holds the code, tests,
 protocol, decision log, run records, logits, analysis outputs, Grad-CAM maps, the visual-check sheet,
 both forms and the key. The trained weights of C1, C2 and S1 are
-public \TODO{link after the first push}; those of R1 and R2 are available on request for non-commercial research. R1 and
+public (\url{https://github.com/josephforson285/medical-imaging-xai/releases/tag/weights-v1}); those of R1 and R2 are available on request for non-commercial research. R1 and
 R2 start from torchvision's ImageNet weights, for which torchvision states no specific licence; ImageNet's terms
 of access limit the database itself to non-commercial research and educational use. The data are not redistributed, except the X-rays shown in figures and on the rating sheet (CC BY 4.0).
+\end{sloppypar}
 
 \paragraph{Ethics.} The study used only published, public X-rays; the source reports ethics approval for their
 collection \citep[STAR Methods]{kermany2018}.

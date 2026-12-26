@@ -6,7 +6,7 @@
 python demo/app.py --weights DIR     # DIR/<run>/best.pt for the 15 runs
 ```
 
-Open http://127.0.0.1:8000. You need the dataset in `data/` (see the main README) and the trained weights, which are not in this repository; their SHA-256 values are checked.
+Open http://127.0.0.1:8000. You need the dataset in `data/` (see the main README) and the trained weights of all 15 models (C1, C2 and S1 are in the release [`weights-v1`](https://github.com/josephforson285/medical-imaging-xai/releases/tag/weights-v1); R1 and R2 on request); their SHA-256 values are checked.
 
 ## A blind try
 

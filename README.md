@@ -98,7 +98,7 @@ python scripts/check_md5.py
 python scripts/check_splits.py       # split sizes and class counts
 ```
 
-The data files and the trained weights are not part of this repository.
+The data files are not part of this repository. The trained weights of C1, C2 and S1 are in the release [`weights-v1`](https://github.com/josephforson285/medical-imaging-xai/releases/tag/weights-v1); those of R1 and R2 are available on request for non-commercial research.
 
 ## Tests
 
