@@ -1,9 +1,10 @@
 {
- "code_commit": "bc2792c8f2a43b3832d3ec443c5e5fc8328724ca",
+ "code_commit": "8f5bea5866bab0879cc9c75a71b074c31e7cd0dd",
  "dirty": false,
  "tables": [
   "data",
   "test",
+  "valtest",
   "comp_auc",
   "comp_ba",
   "temperature",
@@ -46,6 +47,10 @@
   "sensitivity": {
    "path": "results/evaluation/sensitivity.json",
    "sha256": "bc9eab480c460fe59344641fa5a660ba7152fde6fbebb2c895b8eb3de8a1dba2"
+  },
+  "logits": {
+   "path": "results/evaluation/logits.npz",
+   "sha256": "dd93cd24220099bcaa59a7f15c4ab474cf32ef39999958f415633dc9e9761ac9"
   }
  }
 }

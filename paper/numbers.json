@@ -1,5 +1,5 @@
 {
- "code_commit": "bc2792c8f2a43b3832d3ec443c5e5fc8328724ca",
+ "code_commit": "8f5bea5866bab0879cc9c75a71b074c31e7cd0dd",
  "dirty": false,
  "numbers": {
   "a9.both.device": "12",
@@ -110,7 +110,18 @@
   "ts.c1.brier.lo": "$-0.0049$",
   "ts.c1.nll.est": "$-0.1055$",
   "ts.c1.nll.hi": "$-0.0795$",
-  "ts.c1.nll.lo": "$-0.1324$"
+  "ts.c1.nll.lo": "$-0.1324$",
+  "vt.auc.val.min": "0.9964",
+  "vt.fp.test.max": "76",
+  "vt.fp.test.min": "27",
+  "vt.fp.val.max": "4",
+  "vt.fp.val.min": "0",
+  "vt.fpr.test.max": "29.3",
+  "vt.fpr.test.min": "14.8",
+  "vt.fpr.val.max": "1.7",
+  "vt.fpr.val.min": "0.2",
+  "vt.n0.test": "234",
+  "vt.n0.val": "135"
  },
  "sources": {
   "split_counts": {
@@ -160,6 +171,10 @@
   "gradcam_job": {
    "path": "results/gradcam/gradcam.json",
    "sha256": "d58d15705354e85df8f12bfebc085d7a789c59ad1cf274182c09d688424a8274"
+  },
+  "logits": {
+   "path": "results/evaluation/logits.npz",
+   "sha256": "dd93cd24220099bcaa59a7f15c4ab474cf32ef39999958f415633dc9e9761ac9"
   }
  }
 }
