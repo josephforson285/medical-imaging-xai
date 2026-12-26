@@ -11,6 +11,7 @@ generator or with the scripts that wrote the result files:
 - parameters and multiply-adds: by formula (check_paper_tables.py) and from torchvision's ResNet18;
 - uniform border share: 1 - (180/224)^2 (22-pixel border on each side);
 - visual-check counts: the committed A9 key (distinct X-rays of part 1; maps of part 2);
+- validation against test (A11): from both sets of logits by check_paper_tables.facts();
 - Results: metrics, temperatures, thresholds and timing recomputed by check_paper_tables.facts() (scikit-learn,
   SciPy, the logits and timing files); bootstrap intervals compared with analysis.json (no independent copy
   exists), with "detectable" re-derived from the interval and the per-seed signs; Grad-CAM values from
@@ -45,7 +46,8 @@ SOURCES = {"split_counts": "data_checks/split_counts.json", "duplicates": "data_
            "gradcam_summary": "gradcam/summary.json", "agreement": "a9/agreement.json", "a9_key": "a9/key.json",
            "a9_per_map": "a9/per_map.csv", "lr_job": "lr_runs/lr_runs.json",
            "confirmatory_job": "confirmatory/confirmatory.json", "evaluation_job": "evaluation/evaluation.json",
-           "gradcam_job": "gradcam/gradcam.json"}
+           "gradcam_job": "gradcam/gradcam.json",
+           "logits": "evaluation/logits.npz"}
 PN_DEF = ("\\newcommand{\\pn}[1]{\\@ifundefined{pn@#1}{\\PackageError{numbers}{undefined number key #1}{}"
           "\\textbf{??}}{\\@nameuse{pn@#1}}}")
 
@@ -294,6 +296,12 @@ def results_facts():
     V["tb.r1.sd"] = fmt(sd["R1"], 3)
     for s_ in range(3):
         V[f"tb.r1_seed{s_}"] = fmt(run[f"R1_seed{s_}"]["threshold_b"], 3)
+    for sp, cm, n0 in (("val", "cm_val", T["data"]["val"][0]), ("test", "cm_b", T["data"]["test"][0])):
+        rates, fps = [100 * m[f"fpr_{sp}"][c] for c in C], [r[cm][2] for r in run.values()]
+        V[f"vt.fpr.{sp}.min"], V[f"vt.fpr.{sp}.max"] = fmt(min(rates), 1), fmt(max(rates), 1)
+        V[f"vt.fp.{sp}.min"], V[f"vt.fp.{sp}.max"], V[f"vt.n0.{sp}"] = str(min(fps)), str(max(fps)), str(n0)
+    V["vt.auc.val.min"] = fmt(min(m["auc_val"].values()), 4)
+    K["vt"] = {c: {k: m[k][c] for k in ("fpr_val", "fpr_test", "sens_val", "sensitivity_b", "auc_val", "roc_auc")} for c in C}
     K["nll_order"] = sorted(C, key=lambda c: m["nll"][c])
     V["nll.r2"], V["nll.c1"] = fmt(m["nll"]["R2"], 4), fmt(m["nll"]["C1"], 4)
     K["T_order"] = sorted(C, key=lambda c: m["temperature"][c])
@@ -495,6 +503,17 @@ CLAIMS = [
                                                          if e["cell"] == "TN"}) == ["C1", "R1", "R2"]),
     ("rater~1 gave \\pn{a9.unclear.r1} `unclear' answer and", lambda K: K["unclear_r1"] == 1),
     ("before the first training job", lambda K: K["protocol_before_jobs"]),
+    # validation against test (A11, added after the results were known)
+    ("Mean sensitivity was no higher on validation than on test in any configuration",
+     lambda K: all(v["sens_val"] <= v["sensitivity_b"] for v in K["vt"].values())),
+    ("mean validation ROC-AUC, which needs no threshold, was at least \\pn{vt.auc.val.min} and above the test value "
+     "in every configuration", lambda K: all(v["auc_val"] > v["roc_auc"] for v in K["vt"].values())),
+    ("gave few false positives on validation and many more on test",
+     lambda K: all(v["fpr_val"] < 0.02 and v["fpr_test"] > 8 * v["fpr_val"] for v in K["vt"].values())),
+    ("the higher false-positive rate on test than on validation",
+     lambda K: all(v["fpr_test"] > v["fpr_val"] for v in K["vt"].values())),
+    ("These thresholds did not carry over from validation, where they had given few false positives",
+     lambda K: all(v["fpr_val"] < 0.02 and v["fpr_test"] > 8 * v["fpr_val"] for v in K["vt"].values())),
     # Abstract
     ("ranged from \\pn{auc.c1} (custom CNN without augmentation) to \\pn{auc.r2} (pretrained ResNet18 with augmentation)",
      lambda K: K["auc_order"][0] == "C1" and K["auc_order"][-1] == "R2"),
@@ -624,10 +643,10 @@ def check(numbers_tex, main_tex, record, F, allow_dirty=False, final=False):
     if not allow_dirty:
         if record.get("dirty") is not False:
             bad("numbers.json: generated from a dirty tree")
-        shown = subprocess.run(["git", "show", f"{record.get('code_commit')}:scripts/paper_numbers.py"], cwd=ROOT,
-                               capture_output=True)
-        if shown.returncode or shown.stdout != (ROOT / "scripts/paper_numbers.py").read_bytes():
-            bad("numbers.json: the generator at code_commit differs from the current one")
+        for script in ("scripts/paper_numbers.py", "scripts/short_paper.py"):     # the second: A11, item 5
+            shown = subprocess.run(["git", "show", f"{record.get('code_commit')}:{script}"], cwd=ROOT, capture_output=True)
+            if shown.returncode or shown.stdout != (ROOT / script).read_bytes():
+                bad(f"numbers.json: {script} at code_commit differs from the current one")
 
     # main.tex: keys used, hand-typed numbers, TODOs
     text = strip_comments(main_tex)
@@ -695,6 +714,10 @@ PLANTS += [
     ("plus sign lost", "numbers", "{pn@cmp.auc.r1_r2.hi99}{$+0.0002$}", "{pn@cmp.auc.r1_r2.hi99}{0.0002}"),
     ("A9 count", "numbers", "{pn@a9.r_touch}{128}", "{pn@a9.r_touch}{123}"),
     ("rho range", "numbers", "{pn@rnd.later.min}{$-0.220$}", "{pn@rnd.later.min}{$-0.198$}"),
+    ("validation rate", "numbers", "{pn@vt.fpr.val.max}{1.7}", "{pn@vt.fpr.val.max}{1.0}"),
+    ("test rate", "numbers", "{pn@vt.fpr.test.min}{14.8}", "{pn@vt.fpr.test.min}{18.4}"),
+    ("false positives of one run", "numbers", "{pn@vt.fp.test.max}{76}", "{pn@vt.fp.test.max}{67}"),
+    ("normal validation images", "numbers", "{pn@vt.n0.val}{135}", "{pn@vt.n0.val}{389}"),
     ("claim text changed", "main", "highest for R2 (\\pn{auc.r2})", "highest for R1 (\\pn{auc.r2})"),
     ("claim text duplicated", "main", "C1$-$S1 was not detectable", "C1$-$S1 was not detectable; C1$-$S1 was not detectable"),
 ]
@@ -729,6 +752,9 @@ FACT_PLANTS = [
     ("rater 2 fewer unclear", lambda K: K.__setitem__("unclear_r2", 0)),
     ("S1-R1 positive", lambda K: K["auc"]["S1-R1"].__setitem__("est", 0.01)),
     ("C1 temperature effect worsens", lambda K: K["te"][("C1", "brier")].__setitem__("est", 0.001)),
+    ("sensitivity higher on validation", lambda K: K["vt"]["S1"].__setitem__("sens_val", 0.999)),
+    ("validation AUC below test", lambda K: K["vt"]["R2"].__setitem__("auc_val", 0.98)),
+    ("validation as bad as test", lambda K: K["vt"]["C2"].__setitem__("fpr_val", 0.19)),
     ("same rate scratch and pretrained", lambda K: K["lr"].__setitem__("scratch", K["lr"]["pretrained"])),
 ]
 

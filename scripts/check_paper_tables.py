@@ -5,6 +5,7 @@ Recomputed here, without src/ or scripts/paper_tables.py:
   balanced accuracy and confusion matrices; NLL and ECE written here), with threshold (b) refitted by
   brute force over A7's candidates and the temperature refitted with scipy.optimize; means and SDs by
   the statistics module; comparison estimates, per-seed differences and the reading rule;
+- validation against test at threshold (b) (A11) from the validation and test logits, with scikit-learn;
 - the learning-rate table from the nine run logs; split counts from the published data file;
 - parameters by formula (custom CNN, protocol A3) and torchvision (ResNet18); the architecture table
   (shapes, parameters, multiply-adds per stage) by formula, ResNet18's multiply-adds by formula and
@@ -43,17 +44,19 @@ R = ROOT / "results"
 CONFIGS = ["C1", "C2", "R1", "R2", "S1"]
 SEEDS = [0, 1, 2]
 COMPS = ["C1-R1", "C2-R2", "C1-C2", "R1-R2", "S1-R1", "C1-S1"]
-NAMES = ["data", "test", "comp_auc", "comp_ba", "temperature", "sens_comp", "sens_temp", "cost", "lr", "per_run", "secondary", "confusion",
+NAMES = ["data", "test", "valtest", "comp_auc", "comp_ba", "temperature", "sens_comp", "sens_temp", "cost", "lr", "per_run", "secondary", "confusion",
          "border", "randomisation",
          "randomisation_displayed", "a9", "a9_full", "a9_cells", "arch"]
 SOURCES = {"split_counts": "data_checks/split_counts.json", "lr_choice": "lr_runs/lr_choice.json",
            "analysis": "evaluation/analysis.json", "gradcam_summary": "gradcam/summary.json",
-           "agreement": "a9/agreement.json", "sensitivity": "evaluation/sensitivity.json"}
+           "agreement": "a9/agreement.json", "sensitivity": "evaluation/sensitivity.json",
+           "logits": "evaluation/logits.npz"}
 CATS = ["yes", "no", "unclear"]
 P95, P99 = "95\\,\\%", "99.17\\,\\%"
 HEADERS = {   # written out here, not taken from the generator
     "data": ["Split", "Images", "Normal", "Pneumonia", "Pneumonia share"],
     "test": ["Metric"] + CONFIGS,
+    "valtest": ["Config.", "FPR, val.", "FPR, test", "FP, val.", "FP, test", "Sens., val.", "Sens., test", "AUC, val."],
     "comp_auc": ["Comparison", "Estimate", P95, P99, "Detectable"],
     "comp_ba": ["Comparison", "Estimate", P95, P99, "Detectable"],
     "temperature": ["Config.", "Metric", "Estimate", P95, P99, "Detectable"],
@@ -140,6 +143,9 @@ def facts():
                       "brier": brier_score_loss(yt, expit(zt)), "brier_ts": brier_score_loss(yt, expit(zt / T)),
                       "ece": ece15(yt, expit(zt)), "ece_ts": ece15(yt, expit(zt / T)),
                       "temperature": T, "threshold_b": tb, "n_pos_pred_b": int((zt >= tb).sum()), **extra}
+            tn_, fp_, fn_, tp_ = confusion_matrix(yv, (zv >= tb).astype(int), labels=[0, 1]).ravel()
+            run[n].update({"fpr_val": fp_ / (fp_ + tn_), "sens_val": tp_ / (tp_ + fn_), "auc_val": roc_auc_score(yv, zv),
+                           "fpr_test": 1 - pb["specificity"], "cm_val": [int(tp_), int(fn_), int(fp_), int(tn_)]})
             if s == 0:
                 pr = zt >= tb
                 cells0[c] = [int((pr & (yt == 1)).sum()), int((~pr & (yt == 0)).sum()),
@@ -408,6 +414,23 @@ def check(texts, F, manifest, allow_dirty=False):
         if abs(F["run"][n]["threshold_b"] - fo["threshold_b"]) > 1e-12 or \
                 abs(F["run"][n]["temperature"] / fo["temperature"] - 1) > 1e-6:
             bad(f"{n}: refitted t_b or T differs from analysis.json")
+
+    # validation against test at threshold (b) (A11)
+    rows = rows_of(texts["valtest"])
+    if first(rows, CONFIGS, "valtest"):
+        for row, c in zip(rows, CONFIGS):
+            for col, k, f, d in ((1, "fpr_val", 100, 1), (2, "fpr_test", 100, 1), (5, "sens_val", 100, 1),
+                                 (6, "sensitivity_b", 100, 1), (7, "auc_val", 1, 4)):
+                number(row[col], f * F["summ"][c][k][0], d, f"valtest {c} {k}")
+            for col, k in ((3, "cm_val"), (4, "cm_b")):
+                want = ", ".join(str(F["run"][f"{c}_seed{s}"][k][2]) for s in SEEDS)
+                if row[col] != want:
+                    bad(f"valtest {c}: false positives {row[col]!r} vs {want!r}")
+    cap = caption_of(texts["valtest"])
+    if f"of {F['data']['val'][0]} on validation and {F['data']['test'][0]} on test" not in cap:
+        bad("valtest caption: numbers of normal images")
+    if "added after the test results were known (A11)" not in cap or "validation values are optimistic" not in cap:
+        bad("valtest caption: status of the comparison not stated")
 
     # comparisons
     lv = [str(x) for x in AN["settings"]["levels"]]
@@ -716,6 +739,14 @@ PLANTS = [
     ("test sd without parentheses", "test", "(0.0048)", "0.0048"),
     ("font size added", "test", "\\centering\n", "\\centering\n\\small\n"),
     ("test row dropped", "test", "ECE after temperature & 0.1263", None),
+    ("validation rate", "valtest", "C1 & 0.5 & 25.5", "C1 & 0.4 & 25.5"),
+    ("validation and test swapped", "valtest", "C1 & 0.5 & 25.5", "C1 & 25.5 & 0.5"),
+    ("validation false positives of another seed", "valtest", "4, 3, 0", "4, 0, 3"),
+    ("test false positives", "valtest", "74, 76, 56", "74, 67, 56"),
+    ("validation sensitivity", "valtest", "& 97.7 & 98.9", "& 98.9 & 97.7"),
+    ("validation AUC", "valtest", "0.9964", "0.9946"),
+    ("validation caption count", "valtest", "of 135 on", "of 389 on"),
+    ("validation caption without its status", "valtest", " added after the test results were known (A11)", ""),
     ("comparison sign", "comp_auc", "C1 $-$ S1 & $-0.0053$", "C1 $-$ S1 & 0.0053"),
     ("comparison detectable", "comp_ba", "[$-0.0500$, $-0.0052$] & no", "[$-0.0500$, $-0.0052$] & yes"),
     ("comparison per seed", "comp_auc", "$-0.0203$, $-0.0335$, $-0.0232$", "$-0.0203$, $-0.0353$, $-0.0232$"),

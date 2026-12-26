@@ -51,7 +51,9 @@ Mean test ROC-AUC ranged from \pn{auc.c1} (custom CNN without augmentation) to \
 with augmentation). In the primary comparison, without augmentation, the difference in ROC-AUC between the custom
 CNN and the pretrained ResNet18 was \pn{cmp.auc.c1_r1.est} (95\,\% paired bootstrap interval [\pn{cmp.auc.c1_r1.lo}, \pn{cmp.auc.c1_r1.hi}]),
 negative for all three seeds. At thresholds chosen on validation, mean sensitivity was at least \pn{sens.min} and
-mean specificity at most \pn{spec.max}. Temperature scaling improved test negative log-likelihood and Brier score
+mean specificity at most \pn{spec.max}. In a descriptive comparison added after the results were known, the mean
+false-positive rate at these thresholds was at most \pn{vt.fpr.val.max}\,\% on validation and at least
+\pn{vt.fpr.test.min}\,\% on test; the cause was not established. Temperature scaling improved test negative log-likelihood and Brier score
 consistently only for the custom CNN without augmentation. Gradient-weighted class activation maps (Grad-CAM)
 changed when model weights were randomised, which shows dependence on the weights, not faithfulness. In an
 exploratory check of \pn{a9.n_maps} maps, sampled by prediction outcome, two raters, one without radiology training
@@ -242,6 +244,13 @@ ten temperature-scaling effects.
 Three exploratory checks were added after the results were known (deviation A10): the same analysis on the 621
 distinct test images, with 10,000 resamples, and with 99.5\,\% intervals for the ten temperature-scaling effects.
 
+One descriptive comparison was also added after the test results were known (deviation A11): the false-positive rate (the
+share of normal images called pneumonia, one minus specificity) and the sensitivity at threshold (b) on validation and on test, as means over the seeds,
+without intervals. It was written into the protocol before it was computed for all runs, when the validation value of $J$ of one run
+had been seen; the validation ROC-AUC was computed alongside. The validation values are optimistic by
+construction, as checkpoints and thresholds were chosen on those images. The comparison cannot separate this optimism from a
+difference between the two sets of images.
+
 \subsection{Calibration}
 
 On $p=\sigma(z)$, the probability of pneumonia, we report the negative log-likelihood (NLL; our main measure of the quality of the probabilities, as it needs no binning and reflects calibration indirectly,
@@ -299,7 +308,7 @@ in the border was measured, not rated.
 
 \section{Results}\label{sec:results}
 
-All results are on the test set. Table~\ref{tab:test} gives every metric per configuration and
+All results are on the test set unless stated otherwise. Table~\ref{tab:test} gives every metric per configuration and
 Table~\ref{tab:per_run} (Appendix~\ref{app:more}) every run.
 
 \input{tables/test.tex}
@@ -325,7 +334,17 @@ and mean specificity between \pn{spec.min} and \pn{spec.max}. Threshold (b) vari
 R1 (SD \pn{tb.r1.sd} on the logit scale): \pn{tb.r1_seed1} for seed 1, against \pn{tb.r1_seed0} and
 \pn{tb.r1_seed2} for seeds 0 and 2.
 
-In the exploratory checks on distinct test images and with more resamples, the classification of every comparison
+\paragraph{Validation against test (added after the results were known).} At the same thresholds (b), the mean
+false-positive rate lay between \pn{vt.fpr.val.min}\,\% and \pn{vt.fpr.val.max}\,\% on validation, and between
+\pn{vt.fpr.test.min}\,\% and \pn{vt.fpr.test.max}\,\% on test (Table~\ref{tab:valtest}). Single runs called
+\pn{vt.fp.val.min} to \pn{vt.fp.val.max} of the \pn{vt.n0.val} normal validation images pneumonia, but \pn{vt.fp.test.min} to
+\pn{vt.fp.test.max} of the \pn{vt.n0.test} normal test images. Mean sensitivity was no higher on validation than on
+test in any configuration; mean validation ROC-AUC, which needs no threshold, was at least \pn{vt.auc.val.min} and above the test value in every
+configuration. The comparison is descriptive, and it does not establish the cause of the gap.
+
+\input{tables/valtest.tex}
+
+\paragraph{Checks of the intervals.} In the exploratory checks on distinct test images and with more resamples, the classification of every comparison
 and temperature-scaling effect as detectable or not was unchanged, and the two detectable temperature-scaling
 effects also had 99.5\,\% intervals below zero (Tables~\ref{tab:sens_comp} and~\ref{tab:sens_temp},
 Appendix~\ref{app:more}).
@@ -468,9 +487,14 @@ Bonferroni-adjusted interval reaches \pn{cmp.auc.r1_r2.hi99}, so it includes zer
 disadvantage the augmented configurations.
 
 \paragraph{Operating points.} At threshold (b), sensitivity was high in every configuration (mean at least
-\pn{sens.min}) and specificity lower (mean at most \pn{spec.max}). Both depend on the threshold, so another operating point would trade one for the other. A change in class
-proportions alone would not alter the expected value of either. Threshold (b) also varied markedly between seeds for
-R1.
+\pn{sens.min}) and specificity lower (mean at most \pn{spec.max}). Both depend on the threshold, so another operating point would trade one for the other. Threshold (b) also varied markedly between seeds for
+R1. These thresholds did not carry over from validation, where they had given few false positives
+(Table~\ref{tab:valtest}; a comparison added after the results were known). We did not establish the cause. Some
+optimism on validation is expected, as checkpoints and thresholds were chosen on those images. The two sets also differ in origin:
+validation was split from the source's training set, while the test set is the source's separate validation set
+\citep{yang2021medmnistv2}. We cannot say how much each contributes, but a change in class proportions alone would not
+alter the expected value of sensitivity or specificity. The error rates of a threshold should therefore be estimated on
+images that were not used to choose it.
 
 \paragraph{Calibration.} Temperature scaling detectably improved test NLL and Brier score only for C1, which
 before scaling had the highest NLL and received the largest temperature. For C2 the fitted temperature was below
@@ -502,7 +526,7 @@ not radiologists, one was a language model, both had seen labelled figures befor
 to five years. There was no external test set, and overlap of patients between the splits could not be excluded.
 Generalisation to other hospitals, ages, equipment or image sizes was not assessed. The intervals are conditional on the trained models and on the thresholds and temperatures fitted on validation; they do
 not cover retraining, about which three seeds give limited information. The \pn{dup.val_in_train} validation images that
-are copies of training images may have affected every choice made on validation; this was not quantified. The causes of the lower specificity, of the limited
+are copies of training images may have affected every choice made on validation; this was not quantified. The causes of the higher false-positive rate on test than on validation, of the limited
 effect of temperature scaling, of the modest gain in speed and of R2's higher map similarity were not
 investigated. The dataset is not intended for clinical use
 \citep[Usage Notes]{yang2021medmnistv2}, and clinical validity was not assessed.
@@ -510,7 +534,8 @@ investigated. The dataset is not intended for clinical use
 \section{Conclusion}
 
 On PneumoniaMNIST, the pretrained ResNet18 reached a higher ROC-AUC than the custom CNN, and augmentation was associated with a
-further gain for both, less certain for ResNet18 once the comparisons are adjusted for multiplicity. Differences in balanced accuracy were less consistent across seeds, and temperature
+further gain for both, less certain for ResNet18 once the comparisons are adjusted for multiplicity. Thresholds chosen on validation gave few false positives on validation and many more on test; this comparison was
+added after the results were known, and the cause of the gap was not established. Differences in balanced accuracy were less consistent across seeds, and temperature
 scaling improved the probabilities consistently for one configuration only. Grad-CAM maps depended on the trained
 weights, but neither the randomisation check nor the visual check shows that they are faithful or locate disease.
 Evaluating discrimination, calibration and explanations together showed limits that ROC-AUC alone would have hidden.
@@ -535,7 +560,8 @@ open, after the test metrics and before any map was computed, and widened the ra
 the displayed images to all test images; both are reported (Tables~\ref{tab:randomisation}
 and~\ref{tab:randomisation_displayed}). A9 defined the blinded visual check after the maps and their
 figures existed; both raters had seen the labelled figures before rating, and rater~2 settled a question about the rules during
-rating instead of before it. A10 added the exploratory checks of the intervals (\texttt{results/evaluation/sensitivity.json}), and A11 descriptive figures and a comparison of validation with test, used only in a short version of this paper. Appendix~\ref{app:audit} lists the
+rating instead of before it. A10 added the exploratory checks of the intervals (\texttt{results/evaluation/sensitivity.json}), and A11 a descriptive comparison of
+validation with test at threshold (b) (Table~\ref{tab:valtest}), and descriptive figures used only in a short version of this paper. Appendix~\ref{app:audit} lists the
 events during rating and the corrections. In the confirmatory training
 job the test suite did not run, because an installed package named \texttt{tests} shadowed the
 repository's tests; the training code was unchanged since a commit whose suite had passed on the same

@@ -1,7 +1,7 @@
 """Write the paper's LaTeX tables from the committed result files (D2: no number typed by hand).
 
 Sources: results/data_checks/split_counts.json; results/lr_runs/lr_choice.json;
-results/evaluation/analysis.json and sensitivity.json; results/gradcam/summary.json; results/a9/agreement.json; the
+results/evaluation/analysis.json, sensitivity.json and logits.npz (validation against test, A11); results/gradcam/summary.json; results/a9/agreement.json; the
 architecture table from src/models.py (the models are built and run once on a zero input; no data).
 Output: paper/tables/<name>.tex (booktabs; a table environment with caption and label) and
 paper/tables/manifest.json (SHA-256 of every source, code commit). Checked independently by
@@ -12,6 +12,7 @@ Usage: python scripts/paper_tables.py [--out paper/tables] [--force]
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import subprocess
 import sys
@@ -28,11 +29,20 @@ CONFIGS = ["C1", "C2", "R1", "R2", "S1"]
 SEEDS = [0, 1, 2]
 SOURCES = {"split_counts": "data_checks/split_counts.json", "lr_choice": "lr_runs/lr_choice.json",
            "analysis": "evaluation/analysis.json", "gradcam_summary": "gradcam/summary.json",
-           "agreement": "a9/agreement.json", "sensitivity": "evaluation/sensitivity.json"}
+           "agreement": "a9/agreement.json", "sensitivity": "evaluation/sensitivity.json",
+           "logits": "evaluation/logits.npz"}
 LR_MODELS = [("custom", "Custom CNN"), ("resnet_pretrained", "ResNet18, pretrained"),
              ("resnet_scratch", "ResNet18, scratch")]
 LR_VALUES = ["0.0001", "0.0003", "0.001"]
 LR_LABEL = {"0.0001": "$10^{-4}$", "0.0003": "$3\\times10^{-4}$", "0.001": "$10^{-3}$"}
+
+
+def validation_view(analysis):
+    """Protocol A11, item 5, as the short paper computes it (scripts/short_paper.py, from the stored logits)."""
+    spec = importlib.util.spec_from_file_location("_short_paper", ROOT / "scripts/short_paper.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.validation_view(analysis)
 
 
 def num(x, d):
@@ -144,8 +154,8 @@ def main(argv=None):
     args = ap.parse_args(argv)
     out = Path(args.out)
 
-    J = {k: json.loads((R / v).read_text()) for k, v in SOURCES.items()}
-    SC, LR, AN, GS, AG, SN = (J[k] for k in SOURCES)
+    J = {k: json.loads((R / v).read_text()) for k, v in SOURCES.items() if v.endswith(".json")}
+    SC, LR, AN, GS, AG, SN = J.values()
     S, runs = AN["summaries"], AN["runs"]
     assert AN["settings"]["seeds"] == SEEDS and list(S) == CONFIGS
     tables = []
@@ -176,6 +186,20 @@ def main(argv=None):
                         "parentheses. "
                         "Threshold (a): logit 0; (b): Youden's $J$ on validation. Temperature and threshold (b) are "
                         "fitted on validation.", "l" + "c" * 5, ["Metric"] + CONFIGS, rows))
+
+    # 2b. validation against test at the same threshold (A11, item 5)
+    V = validation_view(AN)
+    n0 = {"val": V["C1"]["n0_val"], "test": SC["splits"]["test"]["size_224"]["counts"]["normal"]}
+    rows = [[c] + [num(100 * V[c][k], 1) for k in ("fpr_val", "fpr_test")]
+            + [", ".join(str(p[j]) for p in V[c]["flagged"]) for j in (0, 1)]
+            + [num(100 * V[c][k], 1) for k in ("sens_val", "sens_test")] + [num(V[c]["auc_val"], 4)] for c in CONFIGS]
+    tables.append(table("valtest", "Validation against test at the same threshold (b): a descriptive comparison added "
+                        "after the test results were known (A11). FPR: false-positive rate; Sens.: sensitivity; both in "
+                        "\\%; AUC: ROC-AUC; means over the seeds. FP: normal images called pneumonia by seeds 0, 1, 2, "
+                        f"of {n0['val']} on validation and {n0['test']} on test. The validation values are optimistic, as "
+                        "checkpoints and thresholds were chosen on those images.", "lccccccc",
+                        ["Config.", "FPR, val.", "FPR, test", "FP, val.", "FP, test", "Sens., val.", "Sens., test",
+                         "AUC, val."], rows, colsep="4pt"))
 
     # 3, 4. comparisons
     lv = [str(x) for x in AN["settings"]["levels"]]
@@ -394,7 +418,8 @@ def main(argv=None):
     for n, text in tables:
         (out / f"{n}.tex").write_text(text)
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    dirty = subprocess.run(["git", "status", "--porcelain", "--", "scripts/paper_tables.py", "results/"], cwd=ROOT,
+    dirty = subprocess.run(["git", "status", "--porcelain", "--", "scripts/paper_tables.py",
+                            "scripts/short_paper.py", "results/"], cwd=ROOT,
                            capture_output=True, text=True).stdout.strip() != ""
     manifest = {"code_commit": commit, "dirty": dirty, "tables": names,
                 "sources": {k: {"path": f"results/{v}", "sha256": hashlib.sha256((R / v).read_bytes()).hexdigest()}

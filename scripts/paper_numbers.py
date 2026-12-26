@@ -12,6 +12,7 @@ Usage: python scripts/paper_numbers.py [--out paper] [--force]
 import argparse
 import csv
 import hashlib
+import importlib.util
 import json
 import subprocess
 import sys
@@ -29,8 +30,17 @@ SOURCES = {"split_counts": "data_checks/split_counts.json", "duplicates": "data_
            "gradcam_summary": "gradcam/summary.json", "agreement": "a9/agreement.json", "a9_key": "a9/key.json",
            "a9_per_map": "a9/per_map.csv", "lr_job": "lr_runs/lr_runs.json",
            "confirmatory_job": "confirmatory/confirmatory.json", "evaluation_job": "evaluation/evaluation.json",
-           "gradcam_job": "gradcam/gradcam.json"}
+           "gradcam_job": "gradcam/gradcam.json",
+           "logits": "evaluation/logits.npz"}
 LR_TEX = {0.0001: "$10^{-4}$", 0.0003: "$3\\times10^{-4}$", 0.001: "$10^{-3}$"}
+
+
+def validation_view(analysis):
+    """Protocol A11, item 5, as the short paper computes it (scripts/short_paper.py, from the stored logits)."""
+    spec = importlib.util.spec_from_file_location("_short_paper", ROOT / "scripts/short_paper.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.validation_view(analysis)
 
 
 def num(x, d):
@@ -87,7 +97,24 @@ def numbers():
     N["a9.n_xrays"] = str(ag["n_xrays"])
     N["a9.n_maps"] = str(len(key["part2"]))
     N.update(results_numbers(an, gs, ag, per_map))
+    N.update(valtest_numbers(an, sc))
     N.update(repro_numbers([J[k] for k in ("lr_job", "confirmatory_job", "evaluation_job", "gradcam_job")]))
+    return N
+
+
+def valtest_numbers(an, sc):
+    """Validation against test at threshold (b) (protocol A11, item 5; rates in %)."""
+    V, N = validation_view(an), {}
+    for split in ("val", "test"):
+        r = [100 * q[f"fpr_{split}"] for q in V.values()]
+        k = [p[split == "test"] for q in V.values() for p in q["flagged"]]
+        N[f"vt.fpr.{split}.min"], N[f"vt.fpr.{split}.max"] = num(min(r), 1), num(max(r), 1)
+        N[f"vt.fp.{split}.min"], N[f"vt.fp.{split}.max"] = str(min(k)), str(max(k))
+        N[f"vt.n0.{split}"] = str(sc["splits"][split]["size_224"]["counts"]["normal"])
+    assert N["vt.n0.val"] == str(V["C1"]["n0_val"])
+    assert all(q["sens_val"] <= q["sens_test"] for q in V.values()), "text: sensitivity no higher on validation"
+    assert all(q["auc_val"] > an["summaries"][c]["roc_auc"]["mean"] for c, q in V.items()), "text: AUC higher on validation"
+    N["vt.auc.val.min"] = num(min(q["auc_val"] for q in V.values()), 4)
     return N
 
 
@@ -272,7 +299,8 @@ def main(argv=None):
     out.mkdir(parents=True, exist_ok=True)
     (out / "numbers.tex").write_text("\n".join(lines))
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    dirty = subprocess.run(["git", "status", "--porcelain", "--", "scripts/paper_numbers.py", "src/", "results/"],
+    dirty = subprocess.run(["git", "status", "--porcelain", "--", "scripts/paper_numbers.py",
+                            "scripts/short_paper.py", "src/", "results/"],
                            cwd=ROOT, capture_output=True, text=True).stdout.strip() != ""
     record = {"code_commit": commit, "dirty": dirty, "numbers": dict(sorted(N.items())),
               "sources": {k: {"path": f"results/{v}", "sha256": hashlib.sha256((R / v).read_bytes()).hexdigest()}
