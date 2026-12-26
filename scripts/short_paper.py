@@ -148,7 +148,7 @@ def kde(v, x):
 def scores_figure(A, path):
     order = sorted(C, key=lambda c: -A["summaries"][c]["roc_auc"]["mean"])
     x = np.linspace(-14, 14, 1121)                     # contains 0 (index 560)
-    fig, (ax, bx) = plt.subplots(1, 2, figsize=(7.0, 3.5), gridspec_kw={"width_ratios": [1.62, 1]})
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=(7.0, 3.3), gridspec_kw={"width_ratios": [1.62, 1]})
     rec = {"order": order, "share": {}, "range": {}, "normal": {}, "pneumonia": {}, "nll": {}}
     with np.load(ROOT / SOURCES["logits"]) as L:
         y = L["test_labels"].astype(int)
@@ -202,8 +202,8 @@ def scores_figure(A, path):
     bx.set_ylim(0.08, 0.66)
     bx.set_yticks([0.2, 0.3, 0.4, 0.5, 0.6])
     bx.set_ylabel("penalty for wrong confidence (NLL)", fontsize=FONT, labelpad=3)
-    bx.text(0.75, 0.64, "improved", color=BETTER, fontsize=FONT, fontweight="bold", ha="left", va="center")
-    bx.text(2.3, 0.64, "got worse", color=WORSE, fontsize=FONT, fontweight="bold", ha="left", va="center")
+    bx.text(0.6, 0.64, "improved", color=BETTER, fontsize=FONT, fontweight="bold", ha="left", va="center")
+    bx.text(2.4, 0.64, "got worse", color=WORSE, fontsize=FONT, fontweight="bold", ha="left", va="center")
     bx.set_title("(b) Does temperature scaling\n      improve the probabilities?", fontsize=FONT + 0.5, loc="left", pad=5)
     bx.grid(axis="y", color="0.92", linewidth=0.6)
     for a in (ax, bx):
