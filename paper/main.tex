@@ -3,6 +3,20 @@
 % tables are \input from tables/ (scripts/paper_tables.py); figures from ../results/figures/.
 \documentclass{midl}
 \usepackage{booktabs,rotating}
+\usepackage{eso-pic}
+
+% Draft watermark on every page, behind the text: remove this block for the final version.
+\AddToShipoutPictureBG{\AtPageCenter{\makebox(0,0){\rotatebox{52}{\textcolor[gray]{0.93}{%
+  \shortstack{\resizebox{0.8\paperwidth}{!}{\sffamily\bfseries DRAFT}\\[3ex]
+  \resizebox{0.8\paperwidth}{!}{\sffamily\bfseries WORK IN PROGRESS}}}}}}}
+
+% fewer half-empty pages: larger share of a page for floats, float pages only when nearly full
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{5}
 \input{numbers.tex}
 \graphicspath{{../results/figures/}}
 
@@ -14,7 +28,7 @@
 \jmlrpages{}
 \jmlrvolume{}
 \jmlryear{2026}
-\jmlrworkshop{Preprint, not peer reviewed}
+\jmlrworkshop{Draft, work in progress; not peer reviewed}
 \editors{}
 
 \title[Custom CNN versus ResNet18 on PneumoniaMNIST]{Custom CNN versus ResNet18 for paediatric pneumonia
@@ -34,8 +48,8 @@ protocol fixed before training, we compared a small custom convolutional neural 
 pretrained on ImageNet or trained from scratch, with and without augmentation, on PneumoniaMNIST at
 $224\times224$ pixels: five configurations, three seeds each, one final evaluation on \pn{data.test.n} test images.
 Mean test ROC-AUC ranged from \pn{auc.c1} (custom CNN without augmentation) to \pn{auc.r2} (pretrained ResNet18
-with augmentation). In the primary comparison, without augmentation, the custom CNN minus the pretrained ResNet18
-was \pn{cmp.auc.c1_r1.est} (95\,\% paired bootstrap interval [\pn{cmp.auc.c1_r1.lo}, \pn{cmp.auc.c1_r1.hi}]),
+with augmentation). In the primary comparison, without augmentation, the difference in ROC-AUC between the custom
+CNN and the pretrained ResNet18 was \pn{cmp.auc.c1_r1.est} (95\,\% paired bootstrap interval [\pn{cmp.auc.c1_r1.lo}, \pn{cmp.auc.c1_r1.hi}]),
 negative for all three seeds. At thresholds chosen on validation, mean sensitivity was at least \pn{sens.min} and
 mean specificity at most \pn{spec.max}. Temperature scaling improved test negative log-likelihood and Brier score
 consistently only for the custom CNN without augmentation. Gradient-weighted class activation maps (Grad-CAM)
@@ -55,17 +69,16 @@ paediatric pneumonia, chest X-ray, calibration, Grad-CAM, sanity checks, interra
 
 MedMNIST v2 adopted accuracy and area under the receiver operating characteristic curve (ROC-AUC) as its
 standard metrics \citep[Technical Validation]{yang2021medmnistv2}, and MedMNIST+ reports their mean and standard
-deviation over three seeds \citep[Experiments and Results; Methods]{doerrich2024medmnistplus}. These metrics leave
-three points open: how large the differences between models are relative to the sampling of test images; whether the
+deviation over three seeds \citep[Experiments and Results; Methods]{doerrich2024medmnistplus}. These metrics leave three questions open: how large the differences between models are relative to the sampling of test images; whether the
 predicted probabilities are calibrated, which those of modern networks often are not \citep{guo2017calibration}; and
 whether saliency maps depend on the learned parameters, which visual inspection alone does not show reliably
 \citep[Sec.~1]{adebayo2018sanity}.
 
-We address these points on PneumoniaMNIST from MedMNIST+ \citep{medmnistplus_zenodo}, comparing a small
+We address these questions on PneumoniaMNIST from MedMNIST+ \citep{medmnistplus_zenodo}, comparing a small
 custom convolutional neural network (CNN) with ResNet18, pretrained on ImageNet or trained from scratch, with and without augmentation. The primary
 comparison is the ROC-AUC of the custom CNN against that of the pretrained ResNet18, both without augmentation. The
 protocol was committed to version control before the first training run, and the models, classification thresholds and
-temperatures were fixed before test metrics were computed, once; later additions are listed as deviations
+temperatures were fixed before the single computation of the test metrics; later additions are listed as deviations
 (Section~\ref{sec:repro}). This is a
 benchmark study of evaluation, not a proposal of a new architecture. It contributes:
 \begin{itemize}
@@ -231,7 +244,7 @@ distinct test images, with 10,000 resamples, and with 99.5\,\% intervals for the
 
 \subsection{Calibration}
 
-On $p=\sigma(z)$, the probability of pneumonia, we report the negative log-likelihood (NLL; our main measure of the probabilities, as it needs no binning and reflects calibration indirectly,
+On $p=\sigma(z)$, the probability of pneumonia, we report the negative log-likelihood (NLL; our main measure of the quality of the probabilities, as it needs no binning and reflects calibration indirectly,
 \citealp[Sec.~3]{guo2017calibration}), the Brier score and, descriptively, the expected calibration error (ECE)
 with 15 equal-width bins. NLL and the Brier score measure the quality of the probabilities as a whole, which
 includes calibration but also discrimination. We bin $p$, not the confidence of the predicted class as in
@@ -432,6 +445,7 @@ rating, including one deviation from the instructions, are listed in Appendix~\r
 
 \input{tables/a9.tex}
 
+\FloatBarrier
 \section{Discussion}\label{sec:discussion}
 
 High ROC-AUC did not ensure consistent performance at a chosen threshold: at thresholds chosen on validation,
@@ -478,7 +492,7 @@ high observed agreement ($p_o$ \pn{a9.p2.marker.po}) came with a lower $\kappa$ 
 wide interval, because `yes' was rare and chance agreement high ($p_e$ \pn{a9.p2.marker.pe}): the first paradox
 of \citet[p.~544]{feinstein1990paradoxes}. All overlaps reported by both raters were on X-rays labelled
 pneumonia for devices and on X-rays labelled normal for markers. This pattern is consistent with a shortcut but does not
-establish one: the grouping was not pre-specified, it rests on few X-rays (\pn{a9.both.device.xrays} and
+establish one: the grouping was not pre-specified, it is based on few distinct X-rays (\pn{a9.both.device.xrays} and
 \pn{a9.both.marker.xrays}), the region $R$ was broad, and overlap does not show that a model uses the object. We
 did not examine whether devices are more frequent on X-rays labelled pneumonia in this dataset. The raters were
 not radiologists, one was a language model, both had seen labelled figures before rating, and rater~2 answered
@@ -540,9 +554,9 @@ evaluation, Grad-CAM) each ran on one NVIDIA Tesla T4 on Kaggle with Python \pn{
 included). The analysis scripts (NumPy; PyTorch only to
 count parameters) ran on a laptop CPU with the versions pinned in \texttt{requirements.txt}.
 
-\paragraph{Checks of the reported numbers.} The numbers of the results and all result tables are generated from the
+\paragraph{Checks of the reported numbers.} The reported numerical results and all result tables are generated from the
 result files. Separate scripts recompute the point estimates from the stored logits, run logs, maps and rating forms,
-and repeat the bootstrap of the comparisons and temperature-scaling effects with other code and another seed. This
+and repeat the bootstrap of the comparisons and temperature-scaling effects with a separate implementation and another seed. This
 guards against errors of computation and transcription; it is not an independent replication, as no model was
 retrained.
 
@@ -568,10 +582,16 @@ competing interests.
 \section{Learning-rate runs}\label{app:lr}
 \input{tables/lr.tex}
 
+\clearpage
 \section{Custom CNN}\label{app:arch}
 \input{tables/arch.tex}
 
+\FloatBarrier
 \section{Additional results}\label{app:more}
+
+This appendix gives the results per run, the exploratory checks of the intervals, the remaining prespecified metrics,
+the confusion matrices, the randomisation check on the displayed images, the full answer tables of the visual check and
+the reliability diagrams after temperature scaling.
 
 \input{tables/per_run.tex}
 \input{tables/sens_comp.tex}
@@ -588,6 +608,7 @@ competing interests.
 {\includegraphics[width=\linewidth]{eval_reliability_ts.pdf}}
 \end{figure}
 
+\FloatBarrier
 \section{Displayed Grad-CAM maps}\label{app:maps}
 
 Each figure shows, for one seed-0 model, the images drawn per cell (TP, TN, FP, FN at threshold (b)),
@@ -627,6 +648,7 @@ X-rays: PneumoniaMNIST, MedMNIST+ \citep{medmnistplus_zenodo}, from \citet{kerma
 {\includegraphics[width=\linewidth]{gradcam_displayed_S1.png}}
 \end{figure}
 
+\FloatBarrier
 \section{Events during rating and corrections}\label{app:audit}
 
 \paragraph{Events during rating.} (i) Rater~1 asked a separate Claude session assisting with the project
