@@ -98,7 +98,7 @@ with a recipe based on MedMNIST+ \citep{doerrich2024medmnistplus} and learning r
 
 \begin{figure}[!b]
 \centering
-\includegraphics[width=\columnwidth]{short/short_roc.pdf}
+\includegraphics[width=0.92\columnwidth]{short/short_roc.pdf}
 \caption{\textbf{High curves, many false alarms.} Test ROC curves of all \pn{wall.runs} models; darker blue and red: with
 augmentation. Inset: top left corner. Thresholds that balanced sensitivity and specificity on validation give high sensitivity but lower specificity on test.}
 \label{fig:roc}
@@ -110,7 +110,7 @@ on validation. Temperature scaling divides a model's logits by one positive numb
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.6\textwidth]{short/short_xrays.png}
+\includegraphics[width=0.62\textwidth]{short/short_xrays.png}
 \caption{\textbf{Same X-ray, different maps.} Grad-CAM maps of the five seed-0 models. Each map explains the class
 written below it, so maps under different answers explain different things. The X-rays were picked by rule, not by eye: the lowest-numbered of up to eight images drawn at random from each outcome group of R2 (rows: true positive, true negative, false positive, false negative). The maps are not evidence of where disease is; no
 lesion annotations exist for these images. X-rays as in Figure~\ref{fig:wall}, with the maps overlaid.}
@@ -119,7 +119,7 @@ lesion annotations exist for these images. X-rays as in Figure~\ref{fig:wall}, w
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{short/short_melt.png}
+\includegraphics[width=0.9\textwidth]{short/short_melt.png}
 \caption{\textbf{Erasing what the model learned.} Grad-CAM maps of one pneumonia X-ray (the first in
 Figure~\ref{fig:xrays}) as blocks of trained weights are replaced by random ones, from the output backwards, for the
 configurations with the lowest (C1) and highest (R2) mean ROC-AUC. A block is the output layer, a stage of the network or, in R2, its first layers; C1 has seven, R2 six. $\rho$: rank correlation with the trained map, undefined when a map is all zero. X-ray as in Figure~\ref{fig:wall}, with the maps overlaid.}
@@ -214,5 +214,5 @@ work received no funding; the author declares no competing interests.
 
 \bibliographystyle{unsrtnat}
 \setlength{\bibsep}{2pt}
-{\footnotesize\bibliography{references}}
+{\scriptsize\bibliography{references}}
 \end{document}
