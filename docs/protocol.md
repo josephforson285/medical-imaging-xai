@@ -517,6 +517,16 @@ After the Phase 1 review, short markers in the form *[…]* were added to Sectio
   - Part 1, marker: 8 disagreements, 7 of them Joseph 'no' and Claude 'unclear'. Whether these are the tick-mark images of disclosure 3 was not checked.
   - No verbal labels for κ (GRRAS item 14). The raters are not radiologists; agreement between them does not show that an answer is right, and overlap of R with an object does not show what a model uses (A9, Not claimed).
 
+### A10. Exploratory sensitivity checks of the intervals (2026-12-26; a deviation by this section's definition)
+- **Why:** an outside review of the paper draft raised three points: the 3 pairs of identical test images break the bootstrap's independence assumption; 2,000 resamples leave few values beyond the 99.17 % limits; and the 99.17 % level was planned for the six model comparisons (Section 7), but Table "temperature effect" shows ten effects.
+- **Status:** written after all test results were known. Exploratory. It uses only the stored logits (`results/evaluation/logits.npz`); no model is run. The results of A7 stay the reported results, whatever these checks give.
+- **Checks**, all with the metrics, thresholds, temperatures and reading rule of A7, unchanged:
+  1. *Distinct test images:* the second image of each identical pair (test indices 311, 401 and 538; all labelled pneumonia, as are their copies) is left out, giving 621 images; 2,000 resamples, seed 20261220.
+  2. *More resamples:* all 624 images, 10,000 resamples, seed 20261220.
+  3. *Ten temperature effects:* 99.5 % intervals (Bonferroni for 10) from the resamples of check 2.
+- **Reported:** for checks 1 and 2, all 12 comparisons and 10 temperature effects (estimate, 95 % and 99.17 % intervals, detectable or not); in the paper, which conclusions change, and the 99.17 % upper limit of R1 − R2 on ROC-AUC, which lies very close to zero.
+- **Corrections to wording from the same review:** (i) Section 5 says Youden's J "weights a missed pneumonia and a false alarm equally"; precisely, it weights sensitivity and specificity equally, and with unequal class sizes a single missed pneumonia and a single false positive do not count the same. (ii) The 25 % in Section 7's reading rule assumes that the three signs are independent; the seeds share one test set, so the figure is only indicative.
+
 ---
 
 ## Choices settled on 2026-12-19
