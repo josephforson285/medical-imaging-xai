@@ -1,0 +1,50 @@
+{
+  "batch_size": 64,
+  "warmup_batches": 10,
+  "batches_per_repeat": 10,
+  "models": {
+    "custom": [
+      13.304512927999895,
+      18.16206438500012,
+      18.555414762999135,
+      19.541625706999184,
+      18.029933494999568
+    ],
+    "resnet18": [
+      21.583581804999994,
+      16.129317392998928,
+      22.621813961999578,
+      18.317034553001577,
+      22.932401070997003
+    ]
+  },
+  "environment": {
+    "device": "cpu",
+    "cpu_model": "13th Gen Intel(R) Core(TM) i5-1334U",
+    "logical_cpus": 12,
+    "threads": 10,
+    "interop_threads": 10,
+    "omp_num_threads_env": null,
+    "mkldnn": true,
+    "governor": "powersave",
+    "on_ac_power": true,
+    "python": "3.13.18",
+    "torch": "2.16.0+cpu",
+    "numpy": "2.5.5",
+    "os": "Linux",
+    "deterministic": true,
+    "commit": "eac1ab0889522313551b8f5913a241d4be562a72",
+    "started": "2026-12-20T20:17:02+0200",
+    "loadavg_before": [
+      1.037109375,
+      2.31640625,
+      2.146484375
+    ],
+    "finished": "2026-12-20T20:20:44+0200",
+    "loadavg_after": [
+      10.86865234375,
+      6.9013671875,
+      4.04541015625
+    ]
+  }
+}

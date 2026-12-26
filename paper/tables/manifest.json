@@ -1,0 +1,56 @@
+{
+ "code_commit": "8f5bea5866bab0879cc9c75a71b074c31e7cd0dd",
+ "dirty": false,
+ "tables": [
+  "data",
+  "test",
+  "valtest",
+  "comp_auc",
+  "comp_ba",
+  "temperature",
+  "sens_comp",
+  "sens_temp",
+  "cost",
+  "lr",
+  "per_run",
+  "secondary",
+  "confusion",
+  "border",
+  "randomisation",
+  "randomisation_displayed",
+  "a9",
+  "a9_full",
+  "a9_cells",
+  "arch"
+ ],
+ "sources": {
+  "split_counts": {
+   "path": "results/data_checks/split_counts.json",
+   "sha256": "7d45d867d61635c6d49c31ac1b170480e09442865ea0b0ad5ce49e4eff9c85c1"
+  },
+  "lr_choice": {
+   "path": "results/lr_runs/lr_choice.json",
+   "sha256": "91d9ecfa1ac499b91771705e5eba472cbbc2d28239ccc88ec7c81cf4bd7edefc"
+  },
+  "analysis": {
+   "path": "results/evaluation/analysis.json",
+   "sha256": "980883195c89734b22fd21987c89e0e9934a83d567866f1f3d6b466c9f95c71d"
+  },
+  "gradcam_summary": {
+   "path": "results/gradcam/summary.json",
+   "sha256": "5cdaf091f000b7b0d7436cee0e498f08363ae8fba54b420c72f9f7a6f934998b"
+  },
+  "agreement": {
+   "path": "results/a9/agreement.json",
+   "sha256": "1ca0cd23357b829539e14aa7db9ef624ecee3e29ad5f735c176c3f92d2465212"
+  },
+  "sensitivity": {
+   "path": "results/evaluation/sensitivity.json",
+   "sha256": "bc9eab480c460fe59344641fa5a660ba7152fde6fbebb2c895b8eb3de8a1dba2"
+  },
+  "logits": {
+   "path": "results/evaluation/logits.npz",
+   "sha256": "dd93cd24220099bcaa59a7f15c4ab474cf32ef39999958f415633dc9e9761ac9"
+  }
+ }
+}

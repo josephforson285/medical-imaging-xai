@@ -1,0 +1,217 @@
+{
+  "started": "2026-12-20T02:18:38+0000",
+  "kaggle": true,
+  "python": "3.13.16",
+  "torch": "2.11.0+cu130",
+  "torchvision": "0.26.0+cu130",
+  "cuda": "13.0",
+  "gpu": "Tesla T4",
+  "settings": {
+    "epochs": 3,
+    "kill_epoch": 0,
+    "kill_delay_s": 5.0,
+    "augment": true,
+    "lr": 0.001,
+    "seed": 0,
+    "cuda_visible_devices": "0"
+  },
+  "commit": "55d39c2",
+  "pytest_exit_code": 0,
+  "pytest_last_line": "================= 103 passed, 2 skipped, 2 warnings in 59.02s ==================",
+  "models": {
+    "custom": {
+      "expected_met": true,
+      "A": [
+        {
+          "mode": "full",
+          "returncode": 0,
+          "seconds": 58.1
+        }
+      ],
+      "B": [
+        {
+          "mode": "kill",
+          "returncode": -9,
+          "seconds": 29.5,
+          "stderr_tail": "",
+          "checkpoint_epoch_after_kill": 0
+        },
+        {
+          "mode": "resume",
+          "returncode": 0,
+          "seconds": 40.9
+        }
+      ],
+      "C": [
+        {
+          "mode": "kill",
+          "returncode": -9,
+          "seconds": 29.1,
+          "stderr_tail": "",
+          "checkpoint_epoch_after_kill": 0
+        },
+        {
+          "mode": "resume_no_rng",
+          "returncode": 0,
+          "seconds": 41.1
+        }
+      ],
+      "A_start_epochs": [
+        0
+      ],
+      "A_epochs_logged": 3,
+      "B_start_epochs": [
+        0,
+        1
+      ],
+      "B_epochs_logged": 3,
+      "C_start_epochs": [
+        0,
+        1
+      ],
+      "C_epochs_logged": 3,
+      "B_vs_A": {
+        "checkpoint.pt": {
+          "identical": true,
+          "n_differences": 0,
+          "first": []
+        },
+        "best.pt": {
+          "identical": true,
+          "n_differences": 0,
+          "first": []
+        },
+        "identical": true
+      },
+      "C_vs_A": {
+        "checkpoint.pt": {
+          "identical": false,
+          "n_differences": 144,
+          "first": [
+            "/model/stages.0.0.weight",
+            "/model/stages.0.1.weight",
+            "/model/stages.0.1.bias",
+            "/model/stages.0.1.running_mean",
+            "/model/stages.0.1.running_var",
+            "/model/stages.0.3.weight",
+            "/model/stages.0.4.weight",
+            "/model/stages.0.4.bias"
+          ]
+        },
+        "best.pt": {
+          "identical": false,
+          "n_differences": 63,
+          "first": [
+            "/val_loss",
+            "/model/stages.0.0.weight",
+            "/model/stages.0.1.weight",
+            "/model/stages.0.1.bias",
+            "/model/stages.0.1.running_mean",
+            "/model/stages.0.1.running_var",
+            "/model/stages.0.3.weight",
+            "/model/stages.0.4.weight"
+          ]
+        },
+        "identical": false
+      }
+    },
+    "resnet_scratch": {
+      "expected_met": true,
+      "A": [
+        {
+          "mode": "full",
+          "returncode": 0,
+          "seconds": 62.2
+        }
+      ],
+      "B": [
+        {
+          "mode": "kill",
+          "returncode": -9,
+          "seconds": 31.4,
+          "stderr_tail": "",
+          "checkpoint_epoch_after_kill": 0
+        },
+        {
+          "mode": "resume",
+          "returncode": 0,
+          "seconds": 45.0
+        }
+      ],
+      "C": [
+        {
+          "mode": "kill",
+          "returncode": -9,
+          "seconds": 31.3,
+          "stderr_tail": "",
+          "checkpoint_epoch_after_kill": 0
+        },
+        {
+          "mode": "resume_no_rng",
+          "returncode": 0,
+          "seconds": 45.6
+        }
+      ],
+      "A_start_epochs": [
+        0
+      ],
+      "A_epochs_logged": 3,
+      "B_start_epochs": [
+        0,
+        1
+      ],
+      "B_epochs_logged": 3,
+      "C_start_epochs": [
+        0,
+        1
+      ],
+      "C_epochs_logged": 3,
+      "B_vs_A": {
+        "checkpoint.pt": {
+          "identical": true,
+          "n_differences": 0,
+          "first": []
+        },
+        "best.pt": {
+          "identical": true,
+          "n_differences": 0,
+          "first": []
+        },
+        "identical": true
+      },
+      "C_vs_A": {
+        "checkpoint.pt": {
+          "identical": false,
+          "n_differences": 236,
+          "first": [
+            "/model/conv1.weight",
+            "/model/bn1.weight",
+            "/model/bn1.bias",
+            "/model/bn1.running_mean",
+            "/model/bn1.running_var",
+            "/model/layer1.0.conv1.weight",
+            "/model/layer1.0.bn1.weight",
+            "/model/layer1.0.bn1.bias"
+          ]
+        },
+        "best.pt": {
+          "identical": false,
+          "n_differences": 124,
+          "first": [
+            "/epoch",
+            "/val_loss",
+            "/model/conv1.weight",
+            "/model/bn1.weight",
+            "/model/bn1.bias",
+            "/model/bn1.running_mean",
+            "/model/bn1.running_var",
+            "/model/bn1.num_batches_tracked"
+          ]
+        },
+        "identical": false
+      }
+    }
+  },
+  "expected_all_met": true,
+  "finished": "2026-12-20T02:26:40+0000"
+}

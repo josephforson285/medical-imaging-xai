@@ -1,0 +1,1201 @@
+{
+ "code_commit": "e2052cbe449e17901e5b3cf78ff9b1a75f6ee275",
+ "dry_run": false,
+ "versions": {
+  "python": "3.13.18",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "torch": "2.16.0+cpu"
+ },
+ "settings": {
+  "categories": [
+   "yes",
+   "no",
+   "unclear"
+  ],
+  "n_boot": 2000,
+  "seed": 20261223,
+  "level": 0.95,
+  "questions": [
+   "marker",
+   "device"
+  ],
+  "first_rater_is_rows": true
+ },
+ "inputs": {
+  "key_sha256": "d4d97f9a0e5f91d569d35ff30683e550bd431fa8ab784d85cfa96ac6d1ef6140",
+  "manifest_sha256": "dfcb9172340f36590a6486cbacc914c1a4c0ba20c2373586b5bf3bfa1dfc18c9",
+  "gradcam_sha256": "23fd3da09315ed7d4a3c35c5dc9563e3257ba85353c7b0dd6b5a6d8f48e6bba9",
+  "forms_sha256": {
+   "joseph": "6bf1e0f2976dcdeeb466527ac25844c5f5661fa1ec659fcc5d62a515373bcad8",
+   "claude": "f5125e063ffaec991867174b33d4405019dcd437eb8ea0fa8f8d09d877324951"
+  }
+ },
+ "raters": [
+  "joseph",
+  "claude"
+ ],
+ "n_items": {
+  "part1": 80,
+  "part2": 131
+ },
+ "n_xrays": 80,
+ "answers": {
+  "joseph": {
+   "part1": {
+    "marker": {
+     "yes": 15,
+     "no": 65,
+     "unclear": 0
+    },
+    "device": {
+     "yes": 10,
+     "no": 70,
+     "unclear": 0
+    }
+   },
+   "part2": {
+    "marker": {
+     "yes": 5,
+     "no": 126,
+     "unclear": 0
+    },
+    "device": {
+     "yes": 13,
+     "no": 117,
+     "unclear": 1
+    }
+   }
+  },
+  "claude": {
+   "part1": {
+    "marker": {
+     "yes": 16,
+     "no": 57,
+     "unclear": 7
+    },
+    "device": {
+     "yes": 9,
+     "no": 69,
+     "unclear": 2
+    }
+   },
+   "part2": {
+    "marker": {
+     "yes": 5,
+     "no": 122,
+     "unclear": 4
+    },
+    "device": {
+     "yes": 15,
+     "no": 114,
+     "unclear": 2
+    }
+   }
+  }
+ },
+ "pairs": {
+  "joseph|claude": {
+   "part1": {
+    "marker": {
+     "n": 80,
+     "p_o": 0.9,
+     "p_e": 0.61640625,
+     "kappa": 0.7393075356415478,
+     "categories": [
+      "yes",
+      "no",
+      "unclear"
+     ],
+     "table": [
+      [
+       15,
+       0,
+       0
+      ],
+      [
+       1,
+       57,
+       7
+      ],
+      [
+       0,
+       0,
+       0
+      ]
+     ],
+     "n_clusters": 80,
+     "n_boot": 2000,
+     "level": 0.95,
+     "kappa_interval": [
+      0.5633863000534588,
+      0.8873239436619719
+     ],
+     "boot_kappa_undefined": 0,
+     "p_o_interval": [
+      0.825,
+      0.9625
+     ]
+    },
+    "device": {
+     "n": 80,
+     "p_o": 0.975,
+     "p_e": 0.76875,
+     "kappa": 0.8918918918918919,
+     "categories": [
+      "yes",
+      "no",
+      "unclear"
+     ],
+     "table": [
+      [
+       9,
+       0,
+       1
+      ],
+      [
+       0,
+       69,
+       1
+      ],
+      [
+       0,
+       0,
+       0
+      ]
+     ],
+     "n_clusters": 80,
+     "n_boot": 2000,
+     "level": 0.95,
+     "kappa_interval": [
+      0.7292724196277496,
+      1.0
+     ],
+     "boot_kappa_undefined": 0,
+     "p_o_interval": [
+      0.9375,
+      1.0
+     ]
+    }
+   },
+   "part2": {
+    "marker": {
+     "n": 131,
+     "p_o": 0.9541984732824428,
+     "p_e": 0.8972087873667036,
+     "kappa": 0.5544217687074829,
+     "categories": [
+      "yes",
+      "no",
+      "unclear"
+     ],
+     "table": [
+      [
+       4,
+       1,
+       0
+      ],
+      [
+       1,
+       121,
+       4
+      ],
+      [
+       0,
+       0,
+       0
+      ]
+     ],
+     "n_clusters": 80,
+     "n_boot": 2000,
+     "level": 0.95,
+     "kappa_interval": [
+      0.14800644334717392,
+      0.8543042730709097
+     ],
+     "boot_kappa_undefined": 0,
+     "p_o_interval": [
+      0.9083969465648855,
+      0.9906666115292365
+     ]
+    },
+    "device": {
+     "n": 131,
+     "p_o": 0.9465648854961832,
+     "p_e": 0.7887069518093351,
+     "kappa": 0.747104247104247,
+     "categories": [
+      "yes",
+      "no",
+      "unclear"
+     ],
+     "table": [
+      [
+       12,
+       1,
+       0
+      ],
+      [
+       3,
+       112,
+       2
+      ],
+      [
+       0,
+       1,
+       0
+      ]
+     ],
+     "n_clusters": 80,
+     "n_boot": 2000,
+     "level": 0.95,
+     "kappa_interval": [
+      0.46822788436113644,
+      0.9290019043846821
+     ],
+     "boot_kappa_undefined": 1,
+     "p_o_interval": [
+      0.8939393939393939,
+      0.9855072463768116
+     ]
+    }
+   }
+  }
+ },
+ "part2_by_model_cell": {
+  "C1_seed0": {
+   "TP": {
+    "n_maps": 8,
+    "answers": {
+     "joseph": {
+      "marker": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 3,
+       "no": 5,
+       "unclear": 0
+      }
+     },
+     "claude": {
+      "marker": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 3,
+       "no": 4,
+       "unclear": 1
+      }
+     }
+    },
+    "both_yes": {
+     "joseph|claude": {
+      "marker": 0,
+      "device": 3
+     }
+    },
+    "r_area": {
+     "median": 0.6692841198979591,
+     "min": 0.550163424744898,
+     "max": 0.8924984056122449
+    },
+    "r_border_share": {
+     "median": 0.27104912669605463,
+     "min": 0.18304654953812716,
+     "max": 0.29538653923451386
+    },
+    "r_touches_border": 8
+   },
+   "TN": {
+    "n_maps": 8,
+    "answers": {
+     "joseph": {
+      "marker": {
+       "yes": 1,
+       "no": 7,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      }
+     },
+     "claude": {
+      "marker": {
+       "yes": 1,
+       "no": 7,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      }
+     }
+    },
+    "both_yes": {
+     "joseph|claude": {
+      "marker": 1,
+      "device": 0
+     }
+    },
+    "r_area": {
+     "median": 0.3669882015306123,
+     "min": 0.18016581632653061,
+     "max": 0.5308314732142857
+    },
+    "r_border_share": {
+     "median": 0.2136145211965315,
+     "min": 0.0910021401321299,
+     "max": 0.3311295654277191
+    },
+    "r_touches_border": 8
+   },
+   "FP": {
+    "n_maps": 8,
+    "answers": {
+     "joseph": {
+      "marker": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      }
+     },
+     "claude": {
+      "marker": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      }
+     }
+    },
+    "both_yes": {
+     "joseph|claude": {
+      "marker": 0,
+      "device": 0
+     }
+    },
+    "r_area": {
+     "median": 0.453483737244898,
+     "min": 0.17045998086734693,
+     "max": 0.8731863839285714
+    },
+    "r_border_share": {
+     "median": 0.22776818432751314,
+     "min": 0.19279631439341058,
+     "max": 0.4755477431100508
+    },
+    "r_touches_border": 8
+   },
+   "FN": {
+    "n_maps": 1,
+    "answers": {
+     "joseph": {
+      "marker": {
+       "yes": 0,
+       "no": 1,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 0,
+       "no": 1,
+       "unclear": 0
+      }
+     },
+     "claude": {
+      "marker": {
+       "yes": 0,
+       "no": 1,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 0,
+       "no": 1,
+       "unclear": 0
+      }
+     }
+    },
+    "both_yes": {
+     "joseph|claude": {
+      "marker": 0,
+      "device": 0
+     }
+    },
+    "r_area": {
+     "median": 0.38052056760204084,
+     "min": 0.38052056760204084,
+     "max": 0.38052056760204084
+    },
+    "r_border_share": {
+     "median": 0.37102603048237576,
+     "min": 0.37102603048237576,
+     "max": 0.37102603048237576
+    },
+    "r_touches_border": 1
+   }
+  },
+  "C2_seed0": {
+   "TP": {
+    "n_maps": 8,
+    "answers": {
+     "joseph": {
+      "marker": {
+       "yes": 1,
+       "no": 7,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 2,
+       "no": 6,
+       "unclear": 0
+      }
+     },
+     "claude": {
+      "marker": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 3,
+       "no": 5,
+       "unclear": 0
+      }
+     }
+    },
+    "both_yes": {
+     "joseph|claude": {
+      "marker": 0,
+      "device": 2
+     }
+    },
+    "r_area": {
+     "median": 0.39852718431122447,
+     "min": 0.3306162308673469,
+     "max": 0.5935706313775511
+    },
+    "r_border_share": {
+     "median": 0.12953546983854794,
+     "min": 0.03562284314816876,
+     "max": 0.2268370607028754
+    },
+    "r_touches_border": 8
+   },
+   "TN": {
+    "n_maps": 8,
+    "answers": {
+     "joseph": {
+      "marker": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      }
+     },
+     "claude": {
+      "marker": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      }
+     }
+    },
+    "both_yes": {
+     "joseph|claude": {
+      "marker": 0,
+      "device": 0
+     }
+    },
+    "r_area": {
+     "median": 0.20089285714285715,
+     "min": 0.10110411352040816,
+     "max": 0.3985570790816326
+    },
+    "r_border_share": {
+     "median": 0.2787083195220915,
+     "min": 0.08160989456609895,
+     "max": 0.3958210132071752
+    },
+    "r_touches_border": 8
+   },
+   "FP": {
+    "n_maps": 8,
+    "answers": {
+     "joseph": {
+      "marker": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      }
+     },
+     "claude": {
+      "marker": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      }
+     }
+    },
+    "both_yes": {
+     "joseph|claude": {
+      "marker": 0,
+      "device": 0
+     }
+    },
+    "r_area": {
+     "median": 0.23076769770408162,
+     "min": 0.11770567602040816,
+     "max": 0.37649473852040816
+    },
+    "r_border_share": {
+     "median": 0.14038642995760464,
+     "min": 0.0,
+     "max": 0.3095895453708816
+    },
+    "r_touches_border": 7
+   },
+   "FN": {
+    "n_maps": 2,
+    "answers": {
+     "joseph": {
+      "marker": {
+       "yes": 0,
+       "no": 2,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 0,
+       "no": 2,
+       "unclear": 0
+      }
+     },
+     "claude": {
+      "marker": {
+       "yes": 0,
+       "no": 2,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 0,
+       "no": 2,
+       "unclear": 0
+      }
+     }
+    },
+    "both_yes": {
+     "joseph|claude": {
+      "marker": 0,
+      "device": 0
+     }
+    },
+    "r_area": {
+     "median": 0.18016581632653061,
+     "min": 0.14634486607142858,
+     "max": 0.21398676658163265
+    },
+    "r_border_share": {
+     "median": 0.24705455384695663,
+     "min": 0.1756775160016342,
+     "max": 0.318431591692279
+    },
+    "r_touches_border": 2
+   }
+  },
+  "R1_seed0": {
+   "TP": {
+    "n_maps": 8,
+    "answers": {
+     "joseph": {
+      "marker": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 2,
+       "no": 6,
+       "unclear": 0
+      }
+     },
+     "claude": {
+      "marker": {
+       "yes": 1,
+       "no": 6,
+       "unclear": 1
+      },
+      "device": {
+       "yes": 2,
+       "no": 5,
+       "unclear": 1
+      }
+     }
+    },
+    "both_yes": {
+     "joseph|claude": {
+      "marker": 0,
+      "device": 2
+     }
+    },
+    "r_area": {
+     "median": 0.7987982302295918,
+     "min": 0.5793207908163265,
+     "max": 0.9497369260204082
+    },
+    "r_border_share": {
+     "median": 0.3005867940291369,
+     "min": 0.2752105208441626,
+     "max": 0.3500207835394368
+    },
+    "r_touches_border": 8
+   },
+   "TN": {
+    "n_maps": 8,
+    "answers": {
+     "joseph": {
+      "marker": {
+       "yes": 1,
+       "no": 7,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      }
+     },
+     "claude": {
+      "marker": {
+       "yes": 1,
+       "no": 7,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      }
+     }
+    },
+    "both_yes": {
+     "joseph|claude": {
+      "marker": 1,
+      "device": 0
+     }
+    },
+    "r_area": {
+     "median": 0.28846460459183676,
+     "min": 0.10875717474489796,
+     "max": 0.3627830038265306
+    },
+    "r_border_share": {
+     "median": 0.1502290640357771,
+     "min": 0.0,
+     "max": 0.23589087809036657
+    },
+    "r_touches_border": 7
+   },
+   "FP": {
+    "n_maps": 8,
+    "answers": {
+     "joseph": {
+      "marker": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      }
+     },
+     "claude": {
+      "marker": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      }
+     }
+    },
+    "both_yes": {
+     "joseph|claude": {
+      "marker": 0,
+      "device": 0
+     }
+    },
+    "r_area": {
+     "median": 0.3377012914540816,
+     "min": 0.16761001275510204,
+     "max": 0.6610730229591837
+    },
+    "r_border_share": {
+     "median": 0.39323847349461555,
+     "min": 0.24283991558637322,
+     "max": 0.4929845422116528
+    },
+    "r_touches_border": 8
+   },
+   "FN": {
+    "n_maps": 1,
+    "answers": {
+     "joseph": {
+      "marker": {
+       "yes": 0,
+       "no": 1,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 0,
+       "no": 1,
+       "unclear": 0
+      }
+     },
+     "claude": {
+      "marker": {
+       "yes": 0,
+       "no": 1,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 0,
+       "no": 1,
+       "unclear": 0
+      }
+     }
+    },
+    "both_yes": {
+     "joseph|claude": {
+      "marker": 0,
+      "device": 0
+     }
+    },
+    "r_area": {
+     "median": 0.34823421556122447,
+     "min": 0.34823421556122447,
+     "max": 0.34823421556122447
+    },
+    "r_border_share": {
+     "median": 0.08584673496251359,
+     "min": 0.08584673496251359,
+     "max": 0.08584673496251359
+    },
+    "r_touches_border": 1
+   }
+  },
+  "R2_seed0": {
+   "TP": {
+    "n_maps": 8,
+    "answers": {
+     "joseph": {
+      "marker": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 3,
+       "no": 5,
+       "unclear": 0
+      }
+     },
+     "claude": {
+      "marker": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 4,
+       "no": 4,
+       "unclear": 0
+      }
+     }
+    },
+    "both_yes": {
+     "joseph|claude": {
+      "marker": 0,
+      "device": 3
+     }
+    },
+    "r_area": {
+     "median": 0.6186324139030612,
+     "min": 0.38040098852040816,
+     "max": 0.8749202806122449
+    },
+    "r_border_share": {
+     "median": 0.29299714557959644,
+     "min": 0.16351443390789544,
+     "max": 0.37446586763939554
+    },
+    "r_touches_border": 8
+   },
+   "TN": {
+    "n_maps": 8,
+    "answers": {
+     "joseph": {
+      "marker": {
+       "yes": 1,
+       "no": 7,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      }
+     },
+     "claude": {
+      "marker": {
+       "yes": 1,
+       "no": 7,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      }
+     }
+    },
+    "both_yes": {
+     "joseph|claude": {
+      "marker": 1,
+      "device": 0
+     }
+    },
+    "r_area": {
+     "median": 0.23398636798469388,
+     "min": 0.16408242984693877,
+     "max": 0.44240274234693877
+    },
+    "r_border_share": {
+     "median": 0.15717358494297018,
+     "min": 0.008380906109559091,
+     "max": 0.27530064754856615
+    },
+    "r_touches_border": 8
+   },
+   "FP": {
+    "n_maps": 8,
+    "answers": {
+     "joseph": {
+      "marker": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      }
+     },
+     "claude": {
+      "marker": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      }
+     }
+    },
+    "both_yes": {
+     "joseph|claude": {
+      "marker": 0,
+      "device": 0
+     }
+    },
+    "r_area": {
+     "median": 0.43759964923469385,
+     "min": 0.24529655612244897,
+     "max": 0.7047991071428571
+    },
+    "r_border_share": {
+     "median": 0.3636141606671493,
+     "min": 0.1883808869027157,
+     "max": 0.3852194287885504
+    },
+    "r_touches_border": 8
+   },
+   "FN": {
+    "n_maps": 3,
+    "answers": {
+     "joseph": {
+      "marker": {
+       "yes": 0,
+       "no": 3,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 0,
+       "no": 3,
+       "unclear": 0
+      }
+     },
+     "claude": {
+      "marker": {
+       "yes": 0,
+       "no": 3,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 0,
+       "no": 3,
+       "unclear": 0
+      }
+     }
+    },
+    "both_yes": {
+     "joseph|claude": {
+      "marker": 0,
+      "device": 0
+     }
+    },
+    "r_area": {
+     "median": 0.18975207270408162,
+     "min": 0.16747050382653061,
+     "max": 0.39584661989795916
+    },
+    "r_border_share": {
+     "median": 0.222875748345762,
+     "min": 0.22223341053267545,
+     "max": 0.23336903486849936
+    },
+    "r_touches_border": 3
+   }
+  },
+  "S1_seed0": {
+   "TP": {
+    "n_maps": 8,
+    "answers": {
+     "joseph": {
+      "marker": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 0,
+       "no": 7,
+       "unclear": 1
+      }
+     },
+     "claude": {
+      "marker": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 1,
+       "no": 7,
+       "unclear": 0
+      }
+     }
+    },
+    "both_yes": {
+     "joseph|claude": {
+      "marker": 0,
+      "device": 0
+     }
+    },
+    "r_area": {
+     "median": 0.32228555484693877,
+     "min": 0.17169563137755103,
+     "max": 0.4945591517857143
+    },
+    "r_border_share": {
+     "median": 0.33651505015026034,
+     "min": 0.2774361400189215,
+     "max": 0.38915423616724226
+    },
+    "r_touches_border": 8
+   },
+   "TN": {
+    "n_maps": 8,
+    "answers": {
+     "joseph": {
+      "marker": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 1,
+       "no": 7,
+       "unclear": 0
+      }
+     },
+     "claude": {
+      "marker": {
+       "yes": 0,
+       "no": 7,
+       "unclear": 1
+      },
+      "device": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      }
+     }
+    },
+    "both_yes": {
+     "joseph|claude": {
+      "marker": 0,
+      "device": 0
+     }
+    },
+    "r_area": {
+     "median": 0.16450095663265307,
+     "min": 0.12372448979591837,
+     "max": 0.3068000637755102
+    },
+    "r_border_share": {
+     "median": 0.03908036201010168,
+     "min": 0.0014085609202598012,
+     "max": 0.30927835051546393
+    },
+    "r_touches_border": 8
+   },
+   "FP": {
+    "n_maps": 8,
+    "answers": {
+     "joseph": {
+      "marker": {
+       "yes": 1,
+       "no": 7,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      }
+     },
+     "claude": {
+      "marker": {
+       "yes": 1,
+       "no": 5,
+       "unclear": 2
+      },
+      "device": {
+       "yes": 0,
+       "no": 8,
+       "unclear": 0
+      }
+     }
+    },
+    "both_yes": {
+     "joseph|claude": {
+      "marker": 1,
+      "device": 0
+     }
+    },
+    "r_area": {
+     "median": 0.16965282206632654,
+     "min": 0.08795041454081633,
+     "max": 0.22048389668367346
+    },
+    "r_border_share": {
+     "median": 0.4949156462241152,
+     "min": 0.36869528970404336,
+     "max": 0.8372988896442329
+    },
+    "r_touches_border": 8
+   },
+   "FN": {
+    "n_maps": 4,
+    "answers": {
+     "joseph": {
+      "marker": {
+       "yes": 0,
+       "no": 4,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 2,
+       "no": 2,
+       "unclear": 0
+      }
+     },
+     "claude": {
+      "marker": {
+       "yes": 0,
+       "no": 4,
+       "unclear": 0
+      },
+      "device": {
+       "yes": 2,
+       "no": 2,
+       "unclear": 0
+      }
+     }
+    },
+    "both_yes": {
+     "joseph|claude": {
+      "marker": 0,
+      "device": 2
+     }
+    },
+    "r_area": {
+     "median": 0.1632553411989796,
+     "min": 0.13434709821428573,
+     "max": 0.19724569515306123
+    },
+    "r_border_share": {
+     "median": 0.09246132200043858,
+     "min": 0.0,
+     "max": 0.24366998577524893
+    },
+    "r_touches_border": 3
+   }
+  }
+ },
+ "outputs": {
+  "per_map.csv": "468993f167d7595a649a297df2174bbc3877bcfac152d3eed1f1db500c025c32",
+  "per_xray.csv": "104962c84f59855f6a84f8135585063d5703acfe7de7aff60edec233fe83a951"
+ }
+}

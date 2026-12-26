@@ -1,0 +1,8 @@
+Rater record (protocol A9; see the rater instructions)
+
+rater (name, or for a language model the exact model ID):
+start (date and time, with time zone):
+end (date and time, with time zone):
+device and screen used to view the sheet:
+zoomed in (yes/no; how):
+anything that went wrong or might matter:

@@ -1,0 +1,647 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.16, pytest-8.4.2, pluggy-1.7.0 -- /usr/bin/python3
+rootdir: /tmp/repo
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.15.1, langsmith-0.14.12, platformdirs-4.13.5, typeguard-4.6.0
+collecting ... collected 312 items
+
+tests/test_analysis.py::test_run_values_match_direct_computation[C1_seed0] PASSED [  0%]
+tests/test_analysis.py::test_run_values_match_direct_computation[R2_seed1] PASSED [  0%]
+tests/test_analysis.py::test_run_values_match_direct_computation[S1_seed2] PASSED [  0%]
+tests/test_analysis.py::test_each_run_has_its_own_threshold_and_temperature PASSED [  1%]
+tests/test_analysis.py::test_fits_use_validation_only PASSED             [  1%]
+tests/test_analysis.py::test_temperature_leaves_every_decision_unchanged PASSED [  1%]
+tests/test_analysis.py::test_summaries_are_mean_and_sample_sd_over_the_three_seeds PASSED [  2%]
+tests/test_analysis.py::test_comparisons_are_the_six_of_section_7_in_order PASSED [  2%]
+tests/test_analysis.py::test_comparison_matches_direct_computation[C1-R1-roc_auc] PASSED [  2%]
+tests/test_analysis.py::test_comparison_matches_direct_computation[C1-R1-balanced_accuracy_b] PASSED [  3%]
+tests/test_analysis.py::test_comparison_matches_direct_computation[S1-R1-roc_auc] PASSED [  3%]
+tests/test_analysis.py::test_comparison_matches_direct_computation[S1-R1-balanced_accuracy_b] PASSED [  3%]
+tests/test_analysis.py::test_comparison_matches_direct_computation[C1-C2-roc_auc] PASSED [  4%]
+tests/test_analysis.py::test_comparison_matches_direct_computation[C1-C2-balanced_accuracy_b] PASSED [  4%]
+tests/test_analysis.py::test_comparison_direction_is_a_minus_b PASSED    [  4%]
+tests/test_analysis.py::test_temperature_effect_is_after_minus_before PASSED [  5%]
+tests/test_analysis.py::test_undefined_temperature_is_reported_not_hidden PASSED [  5%]
+tests/test_analysis.py::test_summarise_undefined_values PASSED           [  5%]
+tests/test_analysis.py::test_analysis_is_reproducible PASSED             [  6%]
+tests/test_analysis.py::test_load_logits_round_trip PASSED               [  6%]
+tests/test_analysis.py::test_load_logits_refuses_bad_files[drop-missing] PASSED [  6%]
+tests/test_analysis.py::test_load_logits_refuses_bad_files[extra-unexpected] PASSED [  7%]
+tests/test_analysis.py::test_load_logits_refuses_bad_files[counts-counts] PASSED [  7%]
+tests/test_analysis.py::test_load_logits_refuses_bad_files[nan-not finite] PASSED [  7%]
+tests/test_analysis.py::test_load_logits_refuses_bad_files[short-shape] PASSED [  8%]
+tests/test_analysis.py::test_training_seconds_per_epoch PASSED           [  8%]
+tests/test_analysis.py::test_inference_seconds_per_image PASSED          [  8%]
+tests/test_analysis.py::test_to_json_safe PASSED                         [  8%]
+tests/test_analysis.py::test_script_end_to_end PASSED                    [  9%]
+tests/test_data.py::test_scaling_endpoints_and_dtype PASSED              [  9%]
+tests/test_data.py::test_scaling_rejects_non_uint8 PASSED                [  9%]
+tests/test_data.py::test_unknown_split_rejected PASSED                   [ 10%]
+tests/test_data.py::test_counts_match_reference[train-28] PASSED         [ 10%]
+tests/test_data.py::test_counts_match_reference[train-224] PASSED        [ 10%]
+tests/test_data.py::test_counts_match_reference[val-28] PASSED           [ 11%]
+tests/test_data.py::test_counts_match_reference[val-224] PASSED          [ 11%]
+tests/test_data.py::test_counts_match_reference[test-28] PASSED          [ 11%]
+tests/test_data.py::test_counts_match_reference[test-224] PASSED         [ 12%]
+tests/test_data.py::test_items_are_scaled_copies_of_raw_pixels[28] PASSED [ 12%]
+tests/test_data.py::test_items_are_scaled_copies_of_raw_pixels[224] PASSED [ 12%]
+tests/test_data.py::test_dataset_keeps_uint8_in_memory PASSED            [ 13%]
+tests/test_data.py::test_train_stats_match_histogram_reference[28] PASSED [ 13%]
+tests/test_data.py::test_train_stats_match_histogram_reference[224] PASSED [ 13%]
+tests/test_data.py::test_train_stats_match_torch_reference PASSED        [ 14%]
+tests/test_data.py::test_train_stats_read_train_split_only PASSED        [ 14%]
+tests/test_data.py::test_train_stats_differ_from_all_splits PASSED       [ 14%]
+tests/test_data.py::test_normalised_train_set_has_mean_0_std_1 PASSED    [ 15%]
+tests/test_data.py::test_val_uses_training_statistics PASSED             [ 15%]
+tests/test_data.py::test_imagenet_matches_torchvision_normalize PASSED   [ 15%]
+tests/test_data.py::test_imagenet_channels_differ_only_by_their_statistics PASSED [ 16%]
+tests/test_data.py::test_imagenet_rejects_three_channel_input PASSED     [ 16%]
+tests/test_data.py::test_imagenet_constants_match_torchvision_weights PASSED [ 16%]
+tests/test_data.py::test_augmentation_settings_match_protocol PASSED     [ 16%]
+tests/test_data.py::test_no_flip_in_augmentation PASSED                  [ 17%]
+tests/test_data.py::test_fill_value_is_used PASSED                       [ 17%]
+tests/test_data.py::test_fill_edge_is_exact_blend PASSED                 [ 17%]
+tests/test_data.py::test_augmented_values_stay_in_unit_range PASSED      [ 18%]
+tests/test_data.py::test_augmentation_refused_outside_train PASSED       [ 18%]
+tests/test_data.py::test_build_datasets[custom-1] PASSED                 [ 18%]
+tests/test_data.py::test_build_datasets[resnet-3] PASSED                 [ 19%]
+tests/test_data.py::test_unknown_model_rejected PASSED                   [ 19%]
+tests/test_data.py::test_build_datasets_selected_splits_only PASSED      [ 19%]
+tests/test_data.py::test_loader_reproducible_without_workers PASSED      [ 20%]
+tests/test_data.py::test_loader_reproducible_with_workers PASSED         [ 20%]
+tests/test_data.py::test_unshuffled_val_loader_keeps_file_order PASSED   [ 20%]
+tests/test_data.py::test_fill_on_fixed_shift_matches_slicing PASSED      [ 21%]
+tests/test_data.py::test_colour_jitter_effect_on_constant_image PASSED   [ 21%]
+tests/test_data.py::test_epochs_differ_but_repeat_for_a_seed[0] PASSED   [ 21%]
+tests/test_data.py::test_epochs_differ_but_repeat_for_a_seed[2] PASSED   [ 22%]
+tests/test_data.py::test_build_datasets_224[custom-1] PASSED             [ 22%]
+tests/test_data.py::test_build_datasets_224[resnet-3] PASSED             [ 22%]
+tests/test_data.py::test_counts_match_published[28] PASSED               [ 23%]
+tests/test_data.py::test_counts_match_published[224] PASSED              [ 23%]
+tests/test_lr_choice.py::test_score_is_minimum_over_epochs_not_last PASSED [ 23%]
+tests/test_lr_choice.py::test_score_first_epoch_of_a_tie_within_a_run PASSED [ 24%]
+tests/test_lr_choice.py::test_score_ignores_non_finite_epochs PASSED     [ 24%]
+tests/test_lr_choice.py::test_score_none_when_no_finite_loss PASSED      [ 24%]
+tests/test_lr_choice.py::test_lowest_minimum_wins PASSED                 [ 25%]
+tests/test_lr_choice.py::test_minimum_over_epochs_decides_not_final_epoch PASSED [ 25%]
+tests/test_lr_choice.py::test_exact_tie_goes_to_smaller_rate[losses0-0.0003] PASSED [ 25%]
+tests/test_lr_choice.py::test_exact_tie_goes_to_smaller_rate[losses1-0.0001] PASSED [ 25%]
+tests/test_lr_choice.py::test_exact_tie_goes_to_smaller_rate[losses2-0.0001] PASSED [ 26%]
+tests/test_lr_choice.py::test_no_tolerance_tiny_difference_is_not_a_tie PASSED [ 26%]
+tests/test_lr_choice.py::test_diverged_run_listed_but_not_chosen PASSED  [ 26%]
+tests/test_lr_choice.py::test_no_choice_when_every_run_diverged PASSED   [ 27%]
+tests/test_lr_choice.py::test_models_are_chosen_independently PASSED     [ 27%]
+tests/test_lr_choice.py::test_missing_rate_gives_no_choice PASSED        [ 27%]
+tests/test_lr_choice.py::test_missing_model_gives_no_choice_for_it_only PASSED [ 28%]
+tests/test_lr_choice.py::test_unexpected_rate_gives_no_choice PASSED     [ 28%]
+tests/test_lr_choice.py::test_bad_run_blocks_the_choice[<lambda>-seed] PASSED [ 28%]
+tests/test_lr_choice.py::test_bad_run_blocks_the_choice[<lambda>-augment] PASSED [ 29%]
+tests/test_lr_choice.py::test_bad_run_blocks_the_choice[<lambda>-lr] PASSED [ 29%]
+tests/test_lr_choice.py::test_bad_run_blocks_the_choice[<lambda>-arch] PASSED [ 29%]
+tests/test_lr_choice.py::test_bad_run_blocks_the_choice[<lambda>-not finished] PASSED [ 30%]
+tests/test_lr_choice.py::test_bad_run_blocks_the_choice[<lambda>-log epochs] PASSED [ 30%]
+tests/test_lr_choice.py::test_bad_run_blocks_the_choice[<lambda>-recorded0] PASSED [ 30%]
+tests/test_lr_choice.py::test_bad_run_blocks_the_choice[<lambda>-recorded1] PASSED [ 31%]
+tests/test_lr_choice.py::test_diverged_run_with_a_recorded_best_epoch_is_a_problem PASSED [ 31%]
+tests/test_lr_choice.py::test_input_is_not_modified PASSED               [ 31%]
+tests/test_lr_choice.py::test_real_run_json_has_no_problems PASSED       [ 32%]
+tests/test_metrics.py::test_sigmoid_matches_torch_and_has_no_overflow PASSED [ 32%]
+tests/test_metrics.py::test_roc_auc_matches_sklearn[0-False] PASSED      [ 32%]
+tests/test_metrics.py::test_roc_auc_matches_sklearn[0-True] PASSED       [ 33%]
+tests/test_metrics.py::test_roc_auc_matches_sklearn[1-False] PASSED      [ 33%]
+tests/test_metrics.py::test_roc_auc_matches_sklearn[1-True] PASSED       [ 33%]
+tests/test_metrics.py::test_roc_auc_matches_sklearn[2-False] PASSED      [ 33%]
+tests/test_metrics.py::test_roc_auc_matches_sklearn[2-True] PASSED       [ 34%]
+tests/test_metrics.py::test_roc_auc_matches_sklearn[3-False] PASSED      [ 34%]
+tests/test_metrics.py::test_roc_auc_matches_sklearn[3-True] PASSED       [ 34%]
+tests/test_metrics.py::test_roc_auc_by_hand PASSED                       [ 35%]
+tests/test_metrics.py::test_average_precision_matches_sklearn[0-False] PASSED [ 35%]
+tests/test_metrics.py::test_average_precision_matches_sklearn[0-True] PASSED [ 35%]
+tests/test_metrics.py::test_average_precision_matches_sklearn[1-False] PASSED [ 36%]
+tests/test_metrics.py::test_average_precision_matches_sklearn[1-True] PASSED [ 36%]
+tests/test_metrics.py::test_average_precision_matches_sklearn[2-False] PASSED [ 36%]
+tests/test_metrics.py::test_average_precision_matches_sklearn[2-True] PASSED [ 37%]
+tests/test_metrics.py::test_average_precision_matches_sklearn[3-False] PASSED [ 37%]
+tests/test_metrics.py::test_average_precision_matches_sklearn[3-True] PASSED [ 37%]
+tests/test_metrics.py::test_average_precision_by_hand PASSED             [ 38%]
+tests/test_metrics.py::test_average_precision_is_not_the_trapezoid PASSED [ 38%]
+tests/test_metrics.py::test_threshold_metrics_match_sklearn[-1.0-0-False] PASSED [ 38%]
+tests/test_metrics.py::test_threshold_metrics_match_sklearn[-1.0-0-True] PASSED [ 39%]
+tests/test_metrics.py::test_threshold_metrics_match_sklearn[-1.0-1-False] PASSED [ 39%]
+tests/test_metrics.py::test_threshold_metrics_match_sklearn[-1.0-1-True] PASSED [ 39%]
+tests/test_metrics.py::test_threshold_metrics_match_sklearn[-1.0-2-False] PASSED [ 40%]
+tests/test_metrics.py::test_threshold_metrics_match_sklearn[-1.0-2-True] PASSED [ 40%]
+tests/test_metrics.py::test_threshold_metrics_match_sklearn[-1.0-3-False] PASSED [ 40%]
+tests/test_metrics.py::test_threshold_metrics_match_sklearn[-1.0-3-True] PASSED [ 41%]
+tests/test_metrics.py::test_threshold_metrics_match_sklearn[0.0-0-False] PASSED [ 41%]
+tests/test_metrics.py::test_threshold_metrics_match_sklearn[0.0-0-True] PASSED [ 41%]
+tests/test_metrics.py::test_threshold_metrics_match_sklearn[0.0-1-False] PASSED [ 41%]
+tests/test_metrics.py::test_threshold_metrics_match_sklearn[0.0-1-True] PASSED [ 42%]
+tests/test_metrics.py::test_threshold_metrics_match_sklearn[0.0-2-False] PASSED [ 42%]
+tests/test_metrics.py::test_threshold_metrics_match_sklearn[0.0-2-True] PASSED [ 42%]
+tests/test_metrics.py::test_threshold_metrics_match_sklearn[0.0-3-False] PASSED [ 43%]
+tests/test_metrics.py::test_threshold_metrics_match_sklearn[0.0-3-True] PASSED [ 43%]
+tests/test_metrics.py::test_threshold_metrics_match_sklearn[0.3-0-False] PASSED [ 43%]
+tests/test_metrics.py::test_threshold_metrics_match_sklearn[0.3-0-True] PASSED [ 44%]
+tests/test_metrics.py::test_threshold_metrics_match_sklearn[0.3-1-False] PASSED [ 44%]
+tests/test_metrics.py::test_threshold_metrics_match_sklearn[0.3-1-True] PASSED [ 44%]
+tests/test_metrics.py::test_threshold_metrics_match_sklearn[0.3-2-False] PASSED [ 45%]
+tests/test_metrics.py::test_threshold_metrics_match_sklearn[0.3-2-True] PASSED [ 45%]
+tests/test_metrics.py::test_threshold_metrics_match_sklearn[0.3-3-False] PASSED [ 45%]
+tests/test_metrics.py::test_threshold_metrics_match_sklearn[0.3-3-True] PASSED [ 46%]
+tests/test_metrics.py::test_threshold_metrics_match_sklearn[1.0-0-False] PASSED [ 46%]
+tests/test_metrics.py::test_threshold_metrics_match_sklearn[1.0-0-True] PASSED [ 46%]
+tests/test_metrics.py::test_threshold_metrics_match_sklearn[1.0-1-False] PASSED [ 47%]
+tests/test_metrics.py::test_threshold_metrics_match_sklearn[1.0-1-True] PASSED [ 47%]
+tests/test_metrics.py::test_threshold_metrics_match_sklearn[1.0-2-False] PASSED [ 47%]
+tests/test_metrics.py::test_threshold_metrics_match_sklearn[1.0-2-True] PASSED [ 48%]
+tests/test_metrics.py::test_threshold_metrics_match_sklearn[1.0-3-False] PASSED [ 48%]
+tests/test_metrics.py::test_threshold_metrics_match_sklearn[1.0-3-True] PASSED [ 48%]
+tests/test_metrics.py::test_logit_equal_to_threshold_counts_as_pneumonia PASSED [ 49%]
+tests/test_metrics.py::test_no_predicted_positives_precision_and_f1_undefined PASSED [ 49%]
+tests/test_metrics.py::test_youden_reaches_the_best_j_of_sklearn_roc_curve[0-False] PASSED [ 49%]
+tests/test_metrics.py::test_youden_reaches_the_best_j_of_sklearn_roc_curve[0-True] PASSED [ 50%]
+tests/test_metrics.py::test_youden_reaches_the_best_j_of_sklearn_roc_curve[1-False] PASSED [ 50%]
+tests/test_metrics.py::test_youden_reaches_the_best_j_of_sklearn_roc_curve[1-True] PASSED [ 50%]
+tests/test_metrics.py::test_youden_reaches_the_best_j_of_sklearn_roc_curve[2-False] PASSED [ 50%]
+tests/test_metrics.py::test_youden_reaches_the_best_j_of_sklearn_roc_curve[2-True] PASSED [ 51%]
+tests/test_metrics.py::test_youden_reaches_the_best_j_of_sklearn_roc_curve[3-False] PASSED [ 51%]
+tests/test_metrics.py::test_youden_reaches_the_best_j_of_sklearn_roc_curve[3-True] PASSED [ 51%]
+tests/test_metrics.py::test_youden_closest_to_zero_among_maximisers_brute_force[0-False] PASSED [ 52%]
+tests/test_metrics.py::test_youden_closest_to_zero_among_maximisers_brute_force[0-True] PASSED [ 52%]
+tests/test_metrics.py::test_youden_closest_to_zero_among_maximisers_brute_force[1-False] PASSED [ 52%]
+tests/test_metrics.py::test_youden_closest_to_zero_among_maximisers_brute_force[1-True] PASSED [ 53%]
+tests/test_metrics.py::test_youden_closest_to_zero_among_maximisers_brute_force[2-False] PASSED [ 53%]
+tests/test_metrics.py::test_youden_closest_to_zero_among_maximisers_brute_force[2-True] PASSED [ 53%]
+tests/test_metrics.py::test_youden_closest_to_zero_among_maximisers_brute_force[3-False] PASSED [ 54%]
+tests/test_metrics.py::test_youden_closest_to_zero_among_maximisers_brute_force[3-True] PASSED [ 54%]
+tests/test_metrics.py::test_youden_by_hand PASSED                        [ 54%]
+tests/test_metrics.py::test_nll_matches_sklearn_and_torch[0-False] PASSED [ 55%]
+tests/test_metrics.py::test_nll_matches_sklearn_and_torch[0-True] PASSED [ 55%]
+tests/test_metrics.py::test_nll_matches_sklearn_and_torch[1-False] PASSED [ 55%]
+tests/test_metrics.py::test_nll_matches_sklearn_and_torch[1-True] PASSED [ 56%]
+tests/test_metrics.py::test_nll_matches_sklearn_and_torch[2-False] PASSED [ 56%]
+tests/test_metrics.py::test_nll_matches_sklearn_and_torch[2-True] PASSED [ 56%]
+tests/test_metrics.py::test_nll_matches_sklearn_and_torch[3-False] PASSED [ 57%]
+tests/test_metrics.py::test_nll_matches_sklearn_and_torch[3-True] PASSED [ 57%]
+tests/test_metrics.py::test_nll_large_logits_stay_finite_and_match_torch PASSED [ 57%]
+tests/test_metrics.py::test_brier_matches_sklearn[0-False] PASSED        [ 58%]
+tests/test_metrics.py::test_brier_matches_sklearn[0-True] PASSED         [ 58%]
+tests/test_metrics.py::test_brier_matches_sklearn[1-False] PASSED        [ 58%]
+tests/test_metrics.py::test_brier_matches_sklearn[1-True] PASSED         [ 58%]
+tests/test_metrics.py::test_brier_matches_sklearn[2-False] PASSED        [ 59%]
+tests/test_metrics.py::test_brier_matches_sklearn[2-True] PASSED         [ 59%]
+tests/test_metrics.py::test_brier_matches_sklearn[3-False] PASSED        [ 59%]
+tests/test_metrics.py::test_brier_matches_sklearn[3-True] PASSED         [ 60%]
+tests/test_metrics.py::test_reliability_matches_sklearn_calibration_curve[0] PASSED [ 60%]
+tests/test_metrics.py::test_reliability_matches_sklearn_calibration_curve[1] PASSED [ 60%]
+tests/test_metrics.py::test_reliability_matches_sklearn_calibration_curve[2] PASSED [ 61%]
+tests/test_metrics.py::test_reliability_matches_sklearn_calibration_curve[3] PASSED [ 61%]
+tests/test_metrics.py::test_bin_edges_follow_a7_not_calibration_curve PASSED [ 61%]
+tests/test_metrics.py::test_ece_matches_loop_reference[0-False] PASSED   [ 62%]
+tests/test_metrics.py::test_ece_matches_loop_reference[0-True] PASSED    [ 62%]
+tests/test_metrics.py::test_ece_matches_loop_reference[1-False] PASSED   [ 62%]
+tests/test_metrics.py::test_ece_matches_loop_reference[1-True] PASSED    [ 63%]
+tests/test_metrics.py::test_ece_matches_loop_reference[2-False] PASSED   [ 63%]
+tests/test_metrics.py::test_ece_matches_loop_reference[2-True] PASSED    [ 63%]
+tests/test_metrics.py::test_ece_matches_loop_reference[3-False] PASSED   [ 64%]
+tests/test_metrics.py::test_ece_matches_loop_reference[3-True] PASSED    [ 64%]
+tests/test_metrics.py::test_ece_by_hand PASSED                           [ 64%]
+tests/test_metrics.py::test_temperature_matches_unpenalised_logistic_regression[0.4-0] PASSED [ 65%]
+tests/test_metrics.py::test_temperature_matches_unpenalised_logistic_regression[0.4-1] PASSED [ 65%]
+tests/test_metrics.py::test_temperature_matches_unpenalised_logistic_regression[0.4-2] PASSED [ 65%]
+tests/test_metrics.py::test_temperature_matches_unpenalised_logistic_regression[0.4-3] PASSED [ 66%]
+tests/test_metrics.py::test_temperature_matches_unpenalised_logistic_regression[1.0-0] PASSED [ 66%]
+tests/test_metrics.py::test_temperature_matches_unpenalised_logistic_regression[1.0-1] PASSED [ 66%]
+tests/test_metrics.py::test_temperature_matches_unpenalised_logistic_regression[1.0-2] PASSED [ 66%]
+tests/test_metrics.py::test_temperature_matches_unpenalised_logistic_regression[1.0-3] PASSED [ 67%]
+tests/test_metrics.py::test_temperature_matches_unpenalised_logistic_regression[3.0-0] PASSED [ 67%]
+tests/test_metrics.py::test_temperature_matches_unpenalised_logistic_regression[3.0-1] PASSED [ 67%]
+tests/test_metrics.py::test_temperature_matches_unpenalised_logistic_regression[3.0-2] PASSED [ 68%]
+tests/test_metrics.py::test_temperature_matches_unpenalised_logistic_regression[3.0-3] PASSED [ 68%]
+tests/test_metrics.py::test_temperature_undefined_cases PASSED           [ 68%]
+tests/test_metrics.py::test_temperature_with_one_wrong_image_is_finite PASSED [ 69%]
+tests/test_metrics.py::test_bad_input_is_refused[y0-z0] PASSED           [ 69%]
+tests/test_metrics.py::test_bad_input_is_refused[y1-z1] PASSED           [ 69%]
+tests/test_metrics.py::test_bad_input_is_refused[y2-z2] PASSED           [ 70%]
+tests/test_metrics.py::test_bad_input_is_refused[y3-z3] PASSED           [ 70%]
+tests/test_metrics.py::test_one_class_is_refused[roc_auc] PASSED         [ 70%]
+tests/test_metrics.py::test_one_class_is_refused[average_precision] PASSED [ 71%]
+tests/test_metrics.py::test_one_class_is_refused[youden_threshold] PASSED [ 71%]
+tests/test_metrics.py::test_one_class_is_refused[fit_temperature] PASSED [ 71%]
+tests/test_models.py::test_counters_reproduce_torchvision_resnet18 PASSED [ 72%]
+tests/test_models.py::test_resnet18_one_output_size PASSED               [ 72%]
+tests/test_models.py::test_custom_size_matches_a3_and_closed_form PASSED [ 72%]
+tests/test_models.py::test_stage_outputs_match_a3_table PASSED           [ 73%]
+tests/test_models.py::test_layer_counts_and_no_dropout PASSED            [ 73%]
+tests/test_models.py::test_each_conv_is_followed_by_batchnorm_and_relu PASSED [ 73%]
+tests/test_models.py::test_head_is_global_average_then_linear PASSED     [ 74%]
+tests/test_models.py::test_receptive_field_from_a3_layer_list PASSED     [ 74%]
+tests/test_models.py::test_receptive_field_is_284 PASSED                 [ 74%]
+tests/test_models.py::test_gradcam_target_is_7x7[<lambda>-shape0] PASSED [ 75%]
+tests/test_models.py::test_gradcam_target_is_7x7[<lambda>-shape1] PASSED [ 75%]
+tests/test_models.py::test_gradcam_target_rejects_other_models PASSED    [ 75%]
+tests/test_models.py::test_initialisation PASSED                         [ 75%]
+tests/test_models.py::test_same_seed_same_weights PASSED                 [ 76%]
+tests/test_models.py::test_custom_cnn_can_fit_a_tiny_batch PASSED        [ 76%]
+tests/test_models.py::test_count_macs_restores_training_mode PASSED      [ 76%]
+tests/test_models.py::test_gradient_at_gradcam_target[<lambda>-1-shape0] PASSED [ 77%]
+tests/test_models.py::test_gradient_at_gradcam_target[<lambda>-3-shape1] PASSED [ 77%]
+tests/test_models.py::test_gradcam_target_is_the_last_stage_output PASSED [ 77%]
+tests/test_models.py::test_resnet18_weights_choice PASSED                [ 78%]
+tests/test_models.py::test_count_macs_on_model_device PASSED             [ 78%]
+tests/test_models.py::test_sha256_of_known_vector PASSED                 [ 78%]
+tests/test_models.py::test_expected_hash_matches_torchvision_file_name PASSED [ 79%]
+tests/test_models.py::test_pretrained_loads_from_copy_without_download SKIPPED [ 79%]
+tests/test_models.py::test_tampered_copy_is_refused SKIPPED (/root/....) [ 79%]
+tests/test_models.py::test_no_adaptive_avgpool_left[<lambda>0] PASSED    [ 80%]
+tests/test_models.py::test_no_adaptive_avgpool_left[<lambda>1] PASSED    [ 80%]
+tests/test_models.py::test_global_avgpool_matches_adaptive_avgpool PASSED [ 80%]
+tests/test_models.py::test_resnet18_logits_unchanged_by_a4 PASSED        [ 81%]
+tests/test_pipeline.py::test_batch_through_model_and_loss[custom-<lambda>] PASSED [ 81%]
+tests/test_pipeline.py::test_batch_through_model_and_loss[resnet-<lambda>] PASSED [ 81%]
+tests/test_repro.py::test_seed_everything_repeats_all_three_generators PASSED [ 82%]
+tests/test_repro.py::test_set_deterministic_sets_all_flags PASSED        [ 82%]
+tests/test_repro.py::test_check_refuses_when_strict_mode_off PASSED      [ 82%]
+tests/test_repro.py::test_check_refuses_warn_only PASSED                 [ 83%]
+tests/test_repro.py::test_check_passes_on_cpu_with_strict_mode PASSED    [ 83%]
+tests/test_repro.py::test_cuda_branch_passes_when_operation_is_stopped PASSED [ 83%]
+tests/test_repro.py::test_cuda_branch_fails_when_operation_runs PASSED   [ 83%]
+tests/test_repro.py::test_cuda_branch_passes_other_errors_on PASSED      [ 84%]
+tests/test_repro.py::test_canary_runs_on_cpu_without_error PASSED        [ 84%]
+tests/test_stats.py::test_constants_follow_a7 PASSED                     [ 84%]
+tests/test_stats.py::test_indices_keep_class_counts_and_stay_in_class PASSED [ 85%]
+tests/test_stats.py::test_indices_are_reproducible_and_depend_on_seed PASSED [ 85%]
+tests/test_stats.py::test_indices_follow_the_documented_draws PASSED     [ 85%]
+tests/test_stats.py::test_every_image_is_drawn_about_once_per_resample PASSED [ 86%]
+tests/test_stats.py::test_bootstrap_variance_of_a_mean_matches_stratified_theory PASSED [ 86%]
+tests/test_stats.py::test_bad_labels_refused PASSED                      [ 86%]
+tests/test_stats.py::test_percentile_interval_by_hand PASSED             [ 87%]
+tests/test_stats.py::test_percentile_interval_refuses_non_finite PASSED  [ 87%]
+tests/test_stats.py::test_mean_sd_uses_n_minus_1 PASSED                  [ 87%]
+tests/test_stats.py::test_reading_rule[interval0-per_seed0-True] PASSED  [ 88%]
+tests/test_stats.py::test_reading_rule[interval1-per_seed1-True] PASSED  [ 88%]
+tests/test_stats.py::test_reading_rule[interval2-per_seed2-False] PASSED [ 88%]
+tests/test_stats.py::test_reading_rule[interval3-per_seed3-False] PASSED [ 89%]
+tests/test_stats.py::test_reading_rule[interval4-per_seed4-False] PASSED [ 89%]
+tests/test_stats.py::test_reading_rule[interval5-per_seed5-False] PASSED [ 89%]
+tests/test_stats.py::test_compare_matches_a_plain_loop PASSED            [ 90%]
+tests/test_stats.py::test_identical_configurations_differ_by_exactly_zero PASSED [ 90%]
+tests/test_stats.py::test_pairing_same_images_on_both_sides PASSED       [ 90%]
+tests/test_stats.py::test_paired_interval_is_narrower_than_unpaired_for_similar_models PASSED [ 91%]
+tests/test_stats.py::test_reading_rule_uses_the_95_interval_not_the_bonferroni_one PASSED [ 91%]
+tests/test_stats.py::test_compare_refuses_mismatched_shapes PASSED       [ 91%]
+tests/test_timing.py::test_warmup_and_repeats_call_counts_and_modes PASSED [ 91%]
+tests/test_timing.py::test_defaults_follow_a7 PASSED                     [ 92%]
+tests/test_timing.py::test_input_shapes PASSED                           [ 92%]
+tests/test_timing.py::test_record_is_accepted_by_the_analysis PASSED     [ 92%]
+tests/test_train.py::test_validation_loss_is_mean_over_images PASSED     [ 93%]
+tests/test_train.py::test_validation_loss_runs_without_autograd PASSED   [ 93%]
+tests/test_train.py::test_validation_loss_uses_eval_mode_and_no_gradients PASSED [ 93%]
+tests/test_train.py::test_train_one_epoch_mean_over_images_and_updates PASSED [ 94%]
+tests/test_train.py::test_early_stopping_strict_improvement_and_patience PASSED [ 94%]
+tests/test_train.py::test_early_stopping_counter_resets_on_improvement PASSED [ 94%]
+tests/test_train.py::test_early_stopping_nan_never_improves PASSED       [ 95%]
+tests/test_train.py::test_early_stopping_state_round_trip PASSED         [ 95%]
+tests/test_train.py::test_optimizer_settings PASSED                      [ 95%]
+tests/test_train.py::test_schedule_matches_closed_form PASSED            [ 96%]
+tests/test_train.py::test_rng_state_round_trip_through_file PASSED       [ 96%]
+tests/test_train.py::test_atomic_save_keeps_old_file_on_crash PASSED     [ 96%]
+tests/test_train.py::test_driver_version_one_line_per_gpu PASSED         [ 97%]
+tests/test_train.py::test_resume_is_bit_identical PASSED                 [ 97%]
+tests/test_train.py::test_resume_detects_missing_random_state PASSED     [ 97%]
+tests/test_train.py::test_logged_lr_follows_schedule_and_best_weights_reproduce_val_loss PASSED [ 98%]
+tests/test_train.py::test_early_stopping_ends_run_and_finished_run_is_not_retrained PASSED [ 98%]
+tests/test_train.py::test_resume_in_a_run_without_improvement_stops_at_the_same_epoch PASSED [ 98%]
+tests/test_train.py::test_resume_refuses_other_environment PASSED        [ 99%]
+tests/test_train.py::test_resume_refuses_other_settings PASSED           [ 99%]
+tests/test_train.py::test_train_run_resume_is_bit_identical[custom-True] PASSED [ 99%]
+tests/test_train.py::test_train_run_resume_is_bit_identical[resnet_scratch-False] PASSED [100%]
+
+=============================== warnings summary ===============================
+tests/test_data.py::test_loader_reproducible_with_workers
+tests/test_data.py::test_epochs_differ_but_repeat_for_a_seed[2]
+  /usr/lib/python3.13/multiprocessing/popen_fork.py:73: DeprecationWarning: This process (pid=29) is multi-threaded, use of fork() may lead to deadlocks in the child.
+    self.pid = os.fork()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+==================================== PASSES ====================================
+____________________________ test_script_end_to_end ____________________________
+----------------------------- Captured stdout call -----------------------------
+wrote /tmp/pytest-of-root/pytest-0/test_script_end_to_end0/analysis.json (n_boot 10, commit ed6b97f)
+=========================== short test summary info ============================
+PASSED tests/test_analysis.py::test_run_values_match_direct_computation[C1_seed0]
+PASSED tests/test_analysis.py::test_run_values_match_direct_computation[R2_seed1]
+PASSED tests/test_analysis.py::test_run_values_match_direct_computation[S1_seed2]
+PASSED tests/test_analysis.py::test_each_run_has_its_own_threshold_and_temperature
+PASSED tests/test_analysis.py::test_fits_use_validation_only
+PASSED tests/test_analysis.py::test_temperature_leaves_every_decision_unchanged
+PASSED tests/test_analysis.py::test_summaries_are_mean_and_sample_sd_over_the_three_seeds
+PASSED tests/test_analysis.py::test_comparisons_are_the_six_of_section_7_in_order
+PASSED tests/test_analysis.py::test_comparison_matches_direct_computation[C1-R1-roc_auc]
+PASSED tests/test_analysis.py::test_comparison_matches_direct_computation[C1-R1-balanced_accuracy_b]
+PASSED tests/test_analysis.py::test_comparison_matches_direct_computation[S1-R1-roc_auc]
+PASSED tests/test_analysis.py::test_comparison_matches_direct_computation[S1-R1-balanced_accuracy_b]
+PASSED tests/test_analysis.py::test_comparison_matches_direct_computation[C1-C2-roc_auc]
+PASSED tests/test_analysis.py::test_comparison_matches_direct_computation[C1-C2-balanced_accuracy_b]
+PASSED tests/test_analysis.py::test_comparison_direction_is_a_minus_b
+PASSED tests/test_analysis.py::test_temperature_effect_is_after_minus_before
+PASSED tests/test_analysis.py::test_undefined_temperature_is_reported_not_hidden
+PASSED tests/test_analysis.py::test_summarise_undefined_values
+PASSED tests/test_analysis.py::test_analysis_is_reproducible
+PASSED tests/test_analysis.py::test_load_logits_round_trip
+PASSED tests/test_analysis.py::test_load_logits_refuses_bad_files[drop-missing]
+PASSED tests/test_analysis.py::test_load_logits_refuses_bad_files[extra-unexpected]
+PASSED tests/test_analysis.py::test_load_logits_refuses_bad_files[counts-counts]
+PASSED tests/test_analysis.py::test_load_logits_refuses_bad_files[nan-not finite]
+PASSED tests/test_analysis.py::test_load_logits_refuses_bad_files[short-shape]
+PASSED tests/test_analysis.py::test_training_seconds_per_epoch
+PASSED tests/test_analysis.py::test_inference_seconds_per_image
+PASSED tests/test_analysis.py::test_to_json_safe
+PASSED tests/test_analysis.py::test_script_end_to_end
+PASSED tests/test_data.py::test_scaling_endpoints_and_dtype
+PASSED tests/test_data.py::test_scaling_rejects_non_uint8
+PASSED tests/test_data.py::test_unknown_split_rejected
+PASSED tests/test_data.py::test_counts_match_reference[train-28]
+PASSED tests/test_data.py::test_counts_match_reference[train-224]
+PASSED tests/test_data.py::test_counts_match_reference[val-28]
+PASSED tests/test_data.py::test_counts_match_reference[val-224]
+PASSED tests/test_data.py::test_counts_match_reference[test-28]
+PASSED tests/test_data.py::test_counts_match_reference[test-224]
+PASSED tests/test_data.py::test_items_are_scaled_copies_of_raw_pixels[28]
+PASSED tests/test_data.py::test_items_are_scaled_copies_of_raw_pixels[224]
+PASSED tests/test_data.py::test_dataset_keeps_uint8_in_memory
+PASSED tests/test_data.py::test_train_stats_match_histogram_reference[28]
+PASSED tests/test_data.py::test_train_stats_match_histogram_reference[224]
+PASSED tests/test_data.py::test_train_stats_match_torch_reference
+PASSED tests/test_data.py::test_train_stats_read_train_split_only
+PASSED tests/test_data.py::test_train_stats_differ_from_all_splits
+PASSED tests/test_data.py::test_normalised_train_set_has_mean_0_std_1
+PASSED tests/test_data.py::test_val_uses_training_statistics
+PASSED tests/test_data.py::test_imagenet_matches_torchvision_normalize
+PASSED tests/test_data.py::test_imagenet_channels_differ_only_by_their_statistics
+PASSED tests/test_data.py::test_imagenet_rejects_three_channel_input
+PASSED tests/test_data.py::test_imagenet_constants_match_torchvision_weights
+PASSED tests/test_data.py::test_augmentation_settings_match_protocol
+PASSED tests/test_data.py::test_no_flip_in_augmentation
+PASSED tests/test_data.py::test_fill_value_is_used
+PASSED tests/test_data.py::test_fill_edge_is_exact_blend
+PASSED tests/test_data.py::test_augmented_values_stay_in_unit_range
+PASSED tests/test_data.py::test_augmentation_refused_outside_train
+PASSED tests/test_data.py::test_build_datasets[custom-1]
+PASSED tests/test_data.py::test_build_datasets[resnet-3]
+PASSED tests/test_data.py::test_unknown_model_rejected
+PASSED tests/test_data.py::test_build_datasets_selected_splits_only
+PASSED tests/test_data.py::test_loader_reproducible_without_workers
+PASSED tests/test_data.py::test_loader_reproducible_with_workers
+PASSED tests/test_data.py::test_unshuffled_val_loader_keeps_file_order
+PASSED tests/test_data.py::test_fill_on_fixed_shift_matches_slicing
+PASSED tests/test_data.py::test_colour_jitter_effect_on_constant_image
+PASSED tests/test_data.py::test_epochs_differ_but_repeat_for_a_seed[0]
+PASSED tests/test_data.py::test_epochs_differ_but_repeat_for_a_seed[2]
+PASSED tests/test_data.py::test_build_datasets_224[custom-1]
+PASSED tests/test_data.py::test_build_datasets_224[resnet-3]
+PASSED tests/test_data.py::test_counts_match_published[28]
+PASSED tests/test_data.py::test_counts_match_published[224]
+PASSED tests/test_lr_choice.py::test_score_is_minimum_over_epochs_not_last
+PASSED tests/test_lr_choice.py::test_score_first_epoch_of_a_tie_within_a_run
+PASSED tests/test_lr_choice.py::test_score_ignores_non_finite_epochs
+PASSED tests/test_lr_choice.py::test_score_none_when_no_finite_loss
+PASSED tests/test_lr_choice.py::test_lowest_minimum_wins
+PASSED tests/test_lr_choice.py::test_minimum_over_epochs_decides_not_final_epoch
+PASSED tests/test_lr_choice.py::test_exact_tie_goes_to_smaller_rate[losses0-0.0003]
+PASSED tests/test_lr_choice.py::test_exact_tie_goes_to_smaller_rate[losses1-0.0001]
+PASSED tests/test_lr_choice.py::test_exact_tie_goes_to_smaller_rate[losses2-0.0001]
+PASSED tests/test_lr_choice.py::test_no_tolerance_tiny_difference_is_not_a_tie
+PASSED tests/test_lr_choice.py::test_diverged_run_listed_but_not_chosen
+PASSED tests/test_lr_choice.py::test_no_choice_when_every_run_diverged
+PASSED tests/test_lr_choice.py::test_models_are_chosen_independently
+PASSED tests/test_lr_choice.py::test_missing_rate_gives_no_choice
+PASSED tests/test_lr_choice.py::test_missing_model_gives_no_choice_for_it_only
+PASSED tests/test_lr_choice.py::test_unexpected_rate_gives_no_choice
+PASSED tests/test_lr_choice.py::test_bad_run_blocks_the_choice[<lambda>-seed]
+PASSED tests/test_lr_choice.py::test_bad_run_blocks_the_choice[<lambda>-augment]
+PASSED tests/test_lr_choice.py::test_bad_run_blocks_the_choice[<lambda>-lr]
+PASSED tests/test_lr_choice.py::test_bad_run_blocks_the_choice[<lambda>-arch]
+PASSED tests/test_lr_choice.py::test_bad_run_blocks_the_choice[<lambda>-not finished]
+PASSED tests/test_lr_choice.py::test_bad_run_blocks_the_choice[<lambda>-log epochs]
+PASSED tests/test_lr_choice.py::test_bad_run_blocks_the_choice[<lambda>-recorded0]
+PASSED tests/test_lr_choice.py::test_bad_run_blocks_the_choice[<lambda>-recorded1]
+PASSED tests/test_lr_choice.py::test_diverged_run_with_a_recorded_best_epoch_is_a_problem
+PASSED tests/test_lr_choice.py::test_input_is_not_modified
+PASSED tests/test_lr_choice.py::test_real_run_json_has_no_problems
+PASSED tests/test_metrics.py::test_sigmoid_matches_torch_and_has_no_overflow
+PASSED tests/test_metrics.py::test_roc_auc_matches_sklearn[0-False]
+PASSED tests/test_metrics.py::test_roc_auc_matches_sklearn[0-True]
+PASSED tests/test_metrics.py::test_roc_auc_matches_sklearn[1-False]
+PASSED tests/test_metrics.py::test_roc_auc_matches_sklearn[1-True]
+PASSED tests/test_metrics.py::test_roc_auc_matches_sklearn[2-False]
+PASSED tests/test_metrics.py::test_roc_auc_matches_sklearn[2-True]
+PASSED tests/test_metrics.py::test_roc_auc_matches_sklearn[3-False]
+PASSED tests/test_metrics.py::test_roc_auc_matches_sklearn[3-True]
+PASSED tests/test_metrics.py::test_roc_auc_by_hand
+PASSED tests/test_metrics.py::test_average_precision_matches_sklearn[0-False]
+PASSED tests/test_metrics.py::test_average_precision_matches_sklearn[0-True]
+PASSED tests/test_metrics.py::test_average_precision_matches_sklearn[1-False]
+PASSED tests/test_metrics.py::test_average_precision_matches_sklearn[1-True]
+PASSED tests/test_metrics.py::test_average_precision_matches_sklearn[2-False]
+PASSED tests/test_metrics.py::test_average_precision_matches_sklearn[2-True]
+PASSED tests/test_metrics.py::test_average_precision_matches_sklearn[3-False]
+PASSED tests/test_metrics.py::test_average_precision_matches_sklearn[3-True]
+PASSED tests/test_metrics.py::test_average_precision_by_hand
+PASSED tests/test_metrics.py::test_average_precision_is_not_the_trapezoid
+PASSED tests/test_metrics.py::test_threshold_metrics_match_sklearn[-1.0-0-False]
+PASSED tests/test_metrics.py::test_threshold_metrics_match_sklearn[-1.0-0-True]
+PASSED tests/test_metrics.py::test_threshold_metrics_match_sklearn[-1.0-1-False]
+PASSED tests/test_metrics.py::test_threshold_metrics_match_sklearn[-1.0-1-True]
+PASSED tests/test_metrics.py::test_threshold_metrics_match_sklearn[-1.0-2-False]
+PASSED tests/test_metrics.py::test_threshold_metrics_match_sklearn[-1.0-2-True]
+PASSED tests/test_metrics.py::test_threshold_metrics_match_sklearn[-1.0-3-False]
+PASSED tests/test_metrics.py::test_threshold_metrics_match_sklearn[-1.0-3-True]
+PASSED tests/test_metrics.py::test_threshold_metrics_match_sklearn[0.0-0-False]
+PASSED tests/test_metrics.py::test_threshold_metrics_match_sklearn[0.0-0-True]
+PASSED tests/test_metrics.py::test_threshold_metrics_match_sklearn[0.0-1-False]
+PASSED tests/test_metrics.py::test_threshold_metrics_match_sklearn[0.0-1-True]
+PASSED tests/test_metrics.py::test_threshold_metrics_match_sklearn[0.0-2-False]
+PASSED tests/test_metrics.py::test_threshold_metrics_match_sklearn[0.0-2-True]
+PASSED tests/test_metrics.py::test_threshold_metrics_match_sklearn[0.0-3-False]
+PASSED tests/test_metrics.py::test_threshold_metrics_match_sklearn[0.0-3-True]
+PASSED tests/test_metrics.py::test_threshold_metrics_match_sklearn[0.3-0-False]
+PASSED tests/test_metrics.py::test_threshold_metrics_match_sklearn[0.3-0-True]
+PASSED tests/test_metrics.py::test_threshold_metrics_match_sklearn[0.3-1-False]
+PASSED tests/test_metrics.py::test_threshold_metrics_match_sklearn[0.3-1-True]
+PASSED tests/test_metrics.py::test_threshold_metrics_match_sklearn[0.3-2-False]
+PASSED tests/test_metrics.py::test_threshold_metrics_match_sklearn[0.3-2-True]
+PASSED tests/test_metrics.py::test_threshold_metrics_match_sklearn[0.3-3-False]
+PASSED tests/test_metrics.py::test_threshold_metrics_match_sklearn[0.3-3-True]
+PASSED tests/test_metrics.py::test_threshold_metrics_match_sklearn[1.0-0-False]
+PASSED tests/test_metrics.py::test_threshold_metrics_match_sklearn[1.0-0-True]
+PASSED tests/test_metrics.py::test_threshold_metrics_match_sklearn[1.0-1-False]
+PASSED tests/test_metrics.py::test_threshold_metrics_match_sklearn[1.0-1-True]
+PASSED tests/test_metrics.py::test_threshold_metrics_match_sklearn[1.0-2-False]
+PASSED tests/test_metrics.py::test_threshold_metrics_match_sklearn[1.0-2-True]
+PASSED tests/test_metrics.py::test_threshold_metrics_match_sklearn[1.0-3-False]
+PASSED tests/test_metrics.py::test_threshold_metrics_match_sklearn[1.0-3-True]
+PASSED tests/test_metrics.py::test_logit_equal_to_threshold_counts_as_pneumonia
+PASSED tests/test_metrics.py::test_no_predicted_positives_precision_and_f1_undefined
+PASSED tests/test_metrics.py::test_youden_reaches_the_best_j_of_sklearn_roc_curve[0-False]
+PASSED tests/test_metrics.py::test_youden_reaches_the_best_j_of_sklearn_roc_curve[0-True]
+PASSED tests/test_metrics.py::test_youden_reaches_the_best_j_of_sklearn_roc_curve[1-False]
+PASSED tests/test_metrics.py::test_youden_reaches_the_best_j_of_sklearn_roc_curve[1-True]
+PASSED tests/test_metrics.py::test_youden_reaches_the_best_j_of_sklearn_roc_curve[2-False]
+PASSED tests/test_metrics.py::test_youden_reaches_the_best_j_of_sklearn_roc_curve[2-True]
+PASSED tests/test_metrics.py::test_youden_reaches_the_best_j_of_sklearn_roc_curve[3-False]
+PASSED tests/test_metrics.py::test_youden_reaches_the_best_j_of_sklearn_roc_curve[3-True]
+PASSED tests/test_metrics.py::test_youden_closest_to_zero_among_maximisers_brute_force[0-False]
+PASSED tests/test_metrics.py::test_youden_closest_to_zero_among_maximisers_brute_force[0-True]
+PASSED tests/test_metrics.py::test_youden_closest_to_zero_among_maximisers_brute_force[1-False]
+PASSED tests/test_metrics.py::test_youden_closest_to_zero_among_maximisers_brute_force[1-True]
+PASSED tests/test_metrics.py::test_youden_closest_to_zero_among_maximisers_brute_force[2-False]
+PASSED tests/test_metrics.py::test_youden_closest_to_zero_among_maximisers_brute_force[2-True]
+PASSED tests/test_metrics.py::test_youden_closest_to_zero_among_maximisers_brute_force[3-False]
+PASSED tests/test_metrics.py::test_youden_closest_to_zero_among_maximisers_brute_force[3-True]
+PASSED tests/test_metrics.py::test_youden_by_hand
+PASSED tests/test_metrics.py::test_nll_matches_sklearn_and_torch[0-False]
+PASSED tests/test_metrics.py::test_nll_matches_sklearn_and_torch[0-True]
+PASSED tests/test_metrics.py::test_nll_matches_sklearn_and_torch[1-False]
+PASSED tests/test_metrics.py::test_nll_matches_sklearn_and_torch[1-True]
+PASSED tests/test_metrics.py::test_nll_matches_sklearn_and_torch[2-False]
+PASSED tests/test_metrics.py::test_nll_matches_sklearn_and_torch[2-True]
+PASSED tests/test_metrics.py::test_nll_matches_sklearn_and_torch[3-False]
+PASSED tests/test_metrics.py::test_nll_matches_sklearn_and_torch[3-True]
+PASSED tests/test_metrics.py::test_nll_large_logits_stay_finite_and_match_torch
+PASSED tests/test_metrics.py::test_brier_matches_sklearn[0-False]
+PASSED tests/test_metrics.py::test_brier_matches_sklearn[0-True]
+PASSED tests/test_metrics.py::test_brier_matches_sklearn[1-False]
+PASSED tests/test_metrics.py::test_brier_matches_sklearn[1-True]
+PASSED tests/test_metrics.py::test_brier_matches_sklearn[2-False]
+PASSED tests/test_metrics.py::test_brier_matches_sklearn[2-True]
+PASSED tests/test_metrics.py::test_brier_matches_sklearn[3-False]
+PASSED tests/test_metrics.py::test_brier_matches_sklearn[3-True]
+PASSED tests/test_metrics.py::test_reliability_matches_sklearn_calibration_curve[0]
+PASSED tests/test_metrics.py::test_reliability_matches_sklearn_calibration_curve[1]
+PASSED tests/test_metrics.py::test_reliability_matches_sklearn_calibration_curve[2]
+PASSED tests/test_metrics.py::test_reliability_matches_sklearn_calibration_curve[3]
+PASSED tests/test_metrics.py::test_bin_edges_follow_a7_not_calibration_curve
+PASSED tests/test_metrics.py::test_ece_matches_loop_reference[0-False]
+PASSED tests/test_metrics.py::test_ece_matches_loop_reference[0-True]
+PASSED tests/test_metrics.py::test_ece_matches_loop_reference[1-False]
+PASSED tests/test_metrics.py::test_ece_matches_loop_reference[1-True]
+PASSED tests/test_metrics.py::test_ece_matches_loop_reference[2-False]
+PASSED tests/test_metrics.py::test_ece_matches_loop_reference[2-True]
+PASSED tests/test_metrics.py::test_ece_matches_loop_reference[3-False]
+PASSED tests/test_metrics.py::test_ece_matches_loop_reference[3-True]
+PASSED tests/test_metrics.py::test_ece_by_hand
+PASSED tests/test_metrics.py::test_temperature_matches_unpenalised_logistic_regression[0.4-0]
+PASSED tests/test_metrics.py::test_temperature_matches_unpenalised_logistic_regression[0.4-1]
+PASSED tests/test_metrics.py::test_temperature_matches_unpenalised_logistic_regression[0.4-2]
+PASSED tests/test_metrics.py::test_temperature_matches_unpenalised_logistic_regression[0.4-3]
+PASSED tests/test_metrics.py::test_temperature_matches_unpenalised_logistic_regression[1.0-0]
+PASSED tests/test_metrics.py::test_temperature_matches_unpenalised_logistic_regression[1.0-1]
+PASSED tests/test_metrics.py::test_temperature_matches_unpenalised_logistic_regression[1.0-2]
+PASSED tests/test_metrics.py::test_temperature_matches_unpenalised_logistic_regression[1.0-3]
+PASSED tests/test_metrics.py::test_temperature_matches_unpenalised_logistic_regression[3.0-0]
+PASSED tests/test_metrics.py::test_temperature_matches_unpenalised_logistic_regression[3.0-1]
+PASSED tests/test_metrics.py::test_temperature_matches_unpenalised_logistic_regression[3.0-2]
+PASSED tests/test_metrics.py::test_temperature_matches_unpenalised_logistic_regression[3.0-3]
+PASSED tests/test_metrics.py::test_temperature_undefined_cases
+PASSED tests/test_metrics.py::test_temperature_with_one_wrong_image_is_finite
+PASSED tests/test_metrics.py::test_bad_input_is_refused[y0-z0]
+PASSED tests/test_metrics.py::test_bad_input_is_refused[y1-z1]
+PASSED tests/test_metrics.py::test_bad_input_is_refused[y2-z2]
+PASSED tests/test_metrics.py::test_bad_input_is_refused[y3-z3]
+PASSED tests/test_metrics.py::test_one_class_is_refused[roc_auc]
+PASSED tests/test_metrics.py::test_one_class_is_refused[average_precision]
+PASSED tests/test_metrics.py::test_one_class_is_refused[youden_threshold]
+PASSED tests/test_metrics.py::test_one_class_is_refused[fit_temperature]
+PASSED tests/test_models.py::test_counters_reproduce_torchvision_resnet18
+PASSED tests/test_models.py::test_resnet18_one_output_size
+PASSED tests/test_models.py::test_custom_size_matches_a3_and_closed_form
+PASSED tests/test_models.py::test_stage_outputs_match_a3_table
+PASSED tests/test_models.py::test_layer_counts_and_no_dropout
+PASSED tests/test_models.py::test_each_conv_is_followed_by_batchnorm_and_relu
+PASSED tests/test_models.py::test_head_is_global_average_then_linear
+PASSED tests/test_models.py::test_receptive_field_from_a3_layer_list
+PASSED tests/test_models.py::test_receptive_field_is_284
+PASSED tests/test_models.py::test_gradcam_target_is_7x7[<lambda>-shape0]
+PASSED tests/test_models.py::test_gradcam_target_is_7x7[<lambda>-shape1]
+PASSED tests/test_models.py::test_gradcam_target_rejects_other_models
+PASSED tests/test_models.py::test_initialisation
+PASSED tests/test_models.py::test_same_seed_same_weights
+PASSED tests/test_models.py::test_custom_cnn_can_fit_a_tiny_batch
+PASSED tests/test_models.py::test_count_macs_restores_training_mode
+PASSED tests/test_models.py::test_gradient_at_gradcam_target[<lambda>-1-shape0]
+PASSED tests/test_models.py::test_gradient_at_gradcam_target[<lambda>-3-shape1]
+PASSED tests/test_models.py::test_gradcam_target_is_the_last_stage_output
+PASSED tests/test_models.py::test_resnet18_weights_choice
+PASSED tests/test_models.py::test_count_macs_on_model_device
+PASSED tests/test_models.py::test_sha256_of_known_vector
+PASSED tests/test_models.py::test_expected_hash_matches_torchvision_file_name
+PASSED tests/test_models.py::test_no_adaptive_avgpool_left[<lambda>0]
+PASSED tests/test_models.py::test_no_adaptive_avgpool_left[<lambda>1]
+PASSED tests/test_models.py::test_global_avgpool_matches_adaptive_avgpool
+PASSED tests/test_models.py::test_resnet18_logits_unchanged_by_a4
+PASSED tests/test_pipeline.py::test_batch_through_model_and_loss[custom-<lambda>]
+PASSED tests/test_pipeline.py::test_batch_through_model_and_loss[resnet-<lambda>]
+PASSED tests/test_repro.py::test_seed_everything_repeats_all_three_generators
+PASSED tests/test_repro.py::test_set_deterministic_sets_all_flags
+PASSED tests/test_repro.py::test_check_refuses_when_strict_mode_off
+PASSED tests/test_repro.py::test_check_refuses_warn_only
+PASSED tests/test_repro.py::test_check_passes_on_cpu_with_strict_mode
+PASSED tests/test_repro.py::test_cuda_branch_passes_when_operation_is_stopped
+PASSED tests/test_repro.py::test_cuda_branch_fails_when_operation_runs
+PASSED tests/test_repro.py::test_cuda_branch_passes_other_errors_on
+PASSED tests/test_repro.py::test_canary_runs_on_cpu_without_error
+PASSED tests/test_stats.py::test_constants_follow_a7
+PASSED tests/test_stats.py::test_indices_keep_class_counts_and_stay_in_class
+PASSED tests/test_stats.py::test_indices_are_reproducible_and_depend_on_seed
+PASSED tests/test_stats.py::test_indices_follow_the_documented_draws
+PASSED tests/test_stats.py::test_every_image_is_drawn_about_once_per_resample
+PASSED tests/test_stats.py::test_bootstrap_variance_of_a_mean_matches_stratified_theory
+PASSED tests/test_stats.py::test_bad_labels_refused
+PASSED tests/test_stats.py::test_percentile_interval_by_hand
+PASSED tests/test_stats.py::test_percentile_interval_refuses_non_finite
+PASSED tests/test_stats.py::test_mean_sd_uses_n_minus_1
+PASSED tests/test_stats.py::test_reading_rule[interval0-per_seed0-True]
+PASSED tests/test_stats.py::test_reading_rule[interval1-per_seed1-True]
+PASSED tests/test_stats.py::test_reading_rule[interval2-per_seed2-False]
+PASSED tests/test_stats.py::test_reading_rule[interval3-per_seed3-False]
+PASSED tests/test_stats.py::test_reading_rule[interval4-per_seed4-False]
+PASSED tests/test_stats.py::test_reading_rule[interval5-per_seed5-False]
+PASSED tests/test_stats.py::test_compare_matches_a_plain_loop
+PASSED tests/test_stats.py::test_identical_configurations_differ_by_exactly_zero
+PASSED tests/test_stats.py::test_pairing_same_images_on_both_sides
+PASSED tests/test_stats.py::test_paired_interval_is_narrower_than_unpaired_for_similar_models
+PASSED tests/test_stats.py::test_reading_rule_uses_the_95_interval_not_the_bonferroni_one
+PASSED tests/test_stats.py::test_compare_refuses_mismatched_shapes
+PASSED tests/test_timing.py::test_warmup_and_repeats_call_counts_and_modes
+PASSED tests/test_timing.py::test_defaults_follow_a7
+PASSED tests/test_timing.py::test_input_shapes
+PASSED tests/test_timing.py::test_record_is_accepted_by_the_analysis
+PASSED tests/test_train.py::test_validation_loss_is_mean_over_images
+PASSED tests/test_train.py::test_validation_loss_runs_without_autograd
+PASSED tests/test_train.py::test_validation_loss_uses_eval_mode_and_no_gradients
+PASSED tests/test_train.py::test_train_one_epoch_mean_over_images_and_updates
+PASSED tests/test_train.py::test_early_stopping_strict_improvement_and_patience
+PASSED tests/test_train.py::test_early_stopping_counter_resets_on_improvement
+PASSED tests/test_train.py::test_early_stopping_nan_never_improves
+PASSED tests/test_train.py::test_early_stopping_state_round_trip
+PASSED tests/test_train.py::test_optimizer_settings
+PASSED tests/test_train.py::test_schedule_matches_closed_form
+PASSED tests/test_train.py::test_rng_state_round_trip_through_file
+PASSED tests/test_train.py::test_atomic_save_keeps_old_file_on_crash
+PASSED tests/test_train.py::test_driver_version_one_line_per_gpu
+PASSED tests/test_train.py::test_resume_is_bit_identical
+PASSED tests/test_train.py::test_resume_detects_missing_random_state
+PASSED tests/test_train.py::test_logged_lr_follows_schedule_and_best_weights_reproduce_val_loss
+PASSED tests/test_train.py::test_early_stopping_ends_run_and_finished_run_is_not_retrained
+PASSED tests/test_train.py::test_resume_in_a_run_without_improvement_stops_at_the_same_epoch
+PASSED tests/test_train.py::test_resume_refuses_other_environment
+PASSED tests/test_train.py::test_resume_refuses_other_settings
+PASSED tests/test_train.py::test_train_run_resume_is_bit_identical[custom-True]
+PASSED tests/test_train.py::test_train_run_resume_is_bit_identical[resnet_scratch-False]
+SKIPPED [2] tests/test_models.py:291: /root/.cache/torch/hub/checkpoints/resnet18-f37072fd.pth not present (download once with internet)
+============ 310 passed, 2 skipped, 2 warnings in 80.10s (0:01:20) =============
+
+--- stderr ---

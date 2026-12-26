@@ -1,0 +1,152 @@
+{
+  "splits": {
+    "train": {
+      "size_28": {
+        "n": 4708,
+        "image_shape": [
+          28,
+          28
+        ],
+        "dtype": "uint8",
+        "pixel_min": 0,
+        "pixel_max": 255,
+        "label_values": [
+          0,
+          1
+        ],
+        "counts": {
+          "normal": 1214,
+          "pneumonia": 3494
+        },
+        "pneumonia_share": 0.7421410365335599,
+        "equitability": 0.8234983018851827
+      },
+      "size_224": {
+        "n": 4708,
+        "image_shape": [
+          224,
+          224
+        ],
+        "dtype": "uint8",
+        "pixel_min": 0,
+        "pixel_max": 255,
+        "label_values": [
+          0,
+          1
+        ],
+        "counts": {
+          "normal": 1214,
+          "pneumonia": 3494
+        },
+        "pneumonia_share": 0.7421410365335599,
+        "equitability": 0.8234983018851827
+      }
+    },
+    "val": {
+      "size_28": {
+        "n": 524,
+        "image_shape": [
+          28,
+          28
+        ],
+        "dtype": "uint8",
+        "pixel_min": 0,
+        "pixel_max": 255,
+        "label_values": [
+          0,
+          1
+        ],
+        "counts": {
+          "normal": 135,
+          "pneumonia": 389
+        },
+        "pneumonia_share": 0.7423664122137404,
+        "equitability": 0.8231543874124677
+      },
+      "size_224": {
+        "n": 524,
+        "image_shape": [
+          224,
+          224
+        ],
+        "dtype": "uint8",
+        "pixel_min": 0,
+        "pixel_max": 255,
+        "label_values": [
+          0,
+          1
+        ],
+        "counts": {
+          "normal": 135,
+          "pneumonia": 389
+        },
+        "pneumonia_share": 0.7423664122137404,
+        "equitability": 0.8231543874124677
+      }
+    },
+    "test": {
+      "size_28": {
+        "n": 624,
+        "image_shape": [
+          28,
+          28
+        ],
+        "dtype": "uint8",
+        "pixel_min": 0,
+        "pixel_max": 254,
+        "label_values": [
+          0,
+          1
+        ],
+        "counts": {
+          "normal": 234,
+          "pneumonia": 390
+        },
+        "pneumonia_share": 0.625,
+        "equitability": 0.954434002924965
+      },
+      "size_224": {
+        "n": 624,
+        "image_shape": [
+          224,
+          224
+        ],
+        "dtype": "uint8",
+        "pixel_min": 0,
+        "pixel_max": 255,
+        "label_values": [
+          0,
+          1
+        ],
+        "counts": {
+          "normal": 234,
+          "pneumonia": 390
+        },
+        "pneumonia_share": 0.625,
+        "equitability": 0.954434002924965
+      }
+    }
+  },
+  "train_plus_val_counts": {
+    "normal": 1349,
+    "pneumonia": 3883
+  },
+  "labels_identical_28_vs_224": {
+    "train": true,
+    "val": true,
+    "test": true
+  },
+  "image_order_mismatches_28_vs_224": {
+    "train": 0,
+    "val": 0,
+    "test": 0
+  },
+  "checks": {
+    "split sizes 4708/524/624 (entries 1, 5)": true,
+    "train+val = 3883 pneumonia / 1349 normal (entry 2)": true,
+    "test = 390 pneumonia / 234 normal (entry 2)": true,
+    "equitability 0.82/0.82/0.95 to 2 d.p. (entry 5)": true,
+    "labels identical at 28 and 224": true,
+    "same image order at 28 and 224": true
+  }
+}

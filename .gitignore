@@ -16,3 +16,18 @@ checkpoints/
 
 # Secrets
 .env
+kaggle.json
+access_token
+credentials.json
+
+# Training runs and temporary files from atomic writes
+runs/
+*.tmp
+# ...but the run records (JSON) copied into results/ are committed
+!results/*/runs/
+# local dry runs of Kaggle jobs (fake data)
+kaggle/*/dry_run/
+# the evaluation logits are committed despite *.npz above: raw result, labels and logits only (protocol A7)
+!results/evaluation/logits.npz
+# the Grad-CAM maps are committed despite *.npz above: raw result, 7 x 7 maps and logits only (A8; Joseph, 2026-12-20)
+!results/gradcam/gradcam.npz

@@ -1,0 +1,94 @@
+{
+  "rule": "protocol Section 4: minimum validation loss over epochs; ties to the smaller rate",
+  "files": {
+    "custom 0.0001": "custom_lr0.0001.json",
+    "custom 0.0003": "custom_lr0.0003.json",
+    "custom 0.001": "custom_lr0.001.json",
+    "resnet_pretrained 0.0001": "resnet_pretrained_lr0.0001.json",
+    "resnet_pretrained 0.0003": "resnet_pretrained_lr0.0003.json",
+    "resnet_pretrained 0.001": "resnet_pretrained_lr0.001.json",
+    "resnet_scratch 0.0001": "resnet_scratch_lr0.0001.json",
+    "resnet_scratch 0.0003": "resnet_scratch_lr0.0003.json",
+    "resnet_scratch 0.001": "resnet_scratch_lr0.001.json"
+  },
+  "models": {
+    "custom": {
+      "chosen_lr": 0.0003,
+      "candidates": {
+        "0.0001": {
+          "min_val_loss": 0.05301966546601011,
+          "best_epoch": 13,
+          "epochs_logged": 24,
+          "stopped": "early_stopping",
+          "problems": []
+        },
+        "0.0003": {
+          "min_val_loss": 0.03548158995295299,
+          "best_epoch": 27,
+          "epochs_logged": 38,
+          "stopped": "early_stopping",
+          "problems": []
+        },
+        "0.001": {
+          "min_val_loss": 0.04182709042580073,
+          "best_epoch": 7,
+          "epochs_logged": 18,
+          "stopped": "early_stopping",
+          "problems": []
+        }
+      }
+    },
+    "resnet_pretrained": {
+      "chosen_lr": 0.0003,
+      "candidates": {
+        "0.0001": {
+          "min_val_loss": 0.026616342706989697,
+          "best_epoch": 10,
+          "epochs_logged": 21,
+          "stopped": "early_stopping",
+          "problems": []
+        },
+        "0.0003": {
+          "min_val_loss": 0.0262946485051217,
+          "best_epoch": 2,
+          "epochs_logged": 13,
+          "stopped": "early_stopping",
+          "problems": []
+        },
+        "0.001": {
+          "min_val_loss": 0.047150766434332796,
+          "best_epoch": 9,
+          "epochs_logged": 20,
+          "stopped": "early_stopping",
+          "problems": []
+        }
+      }
+    },
+    "resnet_scratch": {
+      "chosen_lr": 0.001,
+      "candidates": {
+        "0.0001": {
+          "min_val_loss": 0.07249694755514159,
+          "best_epoch": 2,
+          "epochs_logged": 13,
+          "stopped": "early_stopping",
+          "problems": []
+        },
+        "0.0003": {
+          "min_val_loss": 0.07990233935700118,
+          "best_epoch": 9,
+          "epochs_logged": 20,
+          "stopped": "early_stopping",
+          "problems": []
+        },
+        "0.001": {
+          "min_val_loss": 0.07238369804401776,
+          "best_epoch": 19,
+          "epochs_logged": 30,
+          "stopped": "early_stopping",
+          "problems": []
+        }
+      }
+    }
+  }
+}

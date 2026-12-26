@@ -1,20 +1,22 @@
+# Exact versions of the local development environment (Python 3.13, CPU only),
+# from `uv pip freeze` on 2026-12-20. GPU jobs run on Kaggle's own image; each
+# job records its torch, torchvision, CUDA and cuDNN versions in its results.
+# torch and torchvision are pinned to the CPU builds (+cpu), served by the PyTorch CPU index:
+#   uv pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+
 # Core
-torch>=2.2
-torchvision>=0.17
-medmnist>=3.0
+torch==2.16.0+cpu
+torchvision==0.29.2+cpu
 
 # Data and metrics
-numpy>=1.26
-pandas>=2.0
-scikit-learn>=1.4
+numpy==2.5.5
+scikit-learn==1.10.0
+scipy==1.18.1  # also a scikit-learn dependency; pinned because tests compare against it
 
 # Figures and images
-matplotlib>=3.8
-pillow>=10.0
-
-# Config
-pyyaml>=6.0
+matplotlib==3.11.2
+pillow==13.0.0
 
 # Development
-pytest>=8.0
-ipykernel>=6.29
+pytest==9.2.0
+ipykernel==7.4.0
