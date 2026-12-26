@@ -3,12 +3,7 @@
 % tables are \input from tables/ (scripts/paper_tables.py); figures from ../results/figures/.
 \documentclass{midl}
 \usepackage{booktabs,rotating}
-\usepackage{eso-pic}
 
-% Draft watermark on every page, behind the text: remove this block for the final version.
-\AddToShipoutPictureBG{\AtPageCenter{\makebox(0,0){\rotatebox{52}{\textcolor[gray]{0.93}{%
-  \shortstack{\resizebox{0.8\paperwidth}{!}{\sffamily\bfseries DRAFT}\\[3ex]
-  \resizebox{0.8\paperwidth}{!}{\sffamily\bfseries WORK IN PROGRESS}}}}}}}
 
 % fewer half-empty pages: larger share of a page for floats, float pages only when nearly full
 \renewcommand{\topfraction}{0.9}
@@ -25,7 +20,7 @@
 \jmlrpages{}
 \jmlrvolume{}
 \jmlryear{2026}
-\jmlrworkshop{Draft, work in progress; not peer reviewed}
+\jmlrworkshop{Preprint; not peer reviewed}
 \editors{}
 
 \title[Custom CNN versus ResNet18 on PneumoniaMNIST]{Custom CNN versus ResNet18 for paediatric pneumonia
@@ -584,9 +579,9 @@ guards against errors of computation and transcription; it is not an independent
 retrained.
 
 \begin{sloppypar}   % long web addresses
-\paragraph{Availability.} The repository (\url{https://github.com/josephforson285/medical-imaging-xai}) holds the code, tests,
-protocol, decision log, run records, logits, analysis outputs, Grad-CAM maps, the visual-check sheet,
-both forms and the key. The trained weights of C1, C2 and S1 are
+\paragraph{Availability.} The code, tests, protocol, decision log, run records, logits, analysis outputs, Grad-CAM
+maps, the visual-check sheet, both forms and the key are in the repository,
+\url{https://github.com/josephforson285/medical-imaging-xai}. The trained weights of C1, C2 and S1 are
 public (\url{https://github.com/josephforson285/medical-imaging-xai/releases/tag/weights-v1}); those of R1 and R2 are available on request for non-commercial research. R1 and
 R2 start from torchvision's ImageNet weights, for which torchvision states no specific licence; ImageNet's terms
 of access limit the database itself to non-commercial research and educational use. The data are not redistributed, except the X-rays shown in figures and on the rating sheet (CC BY 4.0).

@@ -6,7 +6,7 @@ A methods study with a prespecified protocol on paediatric chest X-rays (Pneumon
 
 ## Status
 
-All planned runs and analyses are finished. There are two drafts, neither peer reviewed: the full manuscript ([`paper/main.tex`](paper/main.tex)) and a four-page companion for a general reader ([`paper/short.tex`](paper/short.tex)).
+All planned runs and analyses are finished. There are two preprints, neither peer reviewed: the full manuscript ([`paper/main.tex`](paper/main.tex)) and a four-page companion for a general reader ([`paper/short.tex`](paper/short.tex)).
 
 ## Results
 

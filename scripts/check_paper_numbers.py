@@ -54,9 +54,6 @@ PN_DEF = ("\\newcommand{\\pn}[1]{\\@ifundefined{pn@#1}{\\PackageError{numbers}{u
 # Numbers typed by hand in main.tex: (pattern, times or None for any, reason). Patterns are regexes.
 ALLOWED = [
     (r"\\jmlryear\{2026\}", 1, "template field: year"),
-    (r"\\makebox\(0,0\)\{\\rotatebox\{52\}\{\\textcolor\[gray\]\{0\.93\}", 1, "draft watermark: position, angle, grey"),
-    (r"\\resizebox\{0\.8\\paperwidth\}", 2, "draft watermark: width of its two lines"),
-    (r"\\\\\[3ex\]", 1, "draft watermark: space between its lines"),
     (r"\\renewcommand\{\\topfraction\}\{0\.9\}\s*\\renewcommand\{\\bottomfraction\}\{0\.8\}\s*"
      r"\\renewcommand\{\\textfraction\}\{0\.08\}\s*\\renewcommand\{\\floatpagefraction\}\{0\.8\}\s*"
      r"\\setcounter\{topnumber\}\{3\}\s*\\setcounter\{totalnumber\}\{5\}", 1, "float placement settings"),
@@ -707,7 +704,6 @@ PLANTS = [  # (name, file, old, new)
 ]
 CLEAN_ONLY = {"json dirty", "json commit"}
 PLANTS += [
-    ("number typed in the watermark", "main", r"\bfseries DRAFT}", r"\bfseries DRAFT 95}"),
     ("float setting changed", "main", r"\setcounter{topnumber}{3}", r"\setcounter{topnumber}{4}"),
     ("result value", "numbers", "{pn@auc.c1}{0.9567}", "{pn@auc.c1}{0.9576}"),
     ("sign lost", "numbers", "{pn@ts.c1.nll.lo}{$-0.1324$}", "{pn@ts.c1.nll.lo}{0.1324}"),
