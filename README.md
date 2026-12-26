@@ -6,7 +6,7 @@ A methods study with a prespecified protocol on paediatric chest X-rays (Pneumon
 
 ## Status
 
-All planned runs and analyses are finished. The paper is a complete draft under review ([`paper/main.tex`](paper/main.tex)); it has not been peer reviewed.
+All planned runs and analyses are finished. There are two drafts, neither peer reviewed: the full manuscript ([`paper/main.tex`](paper/main.tex)) and a four-page companion for a general reader ([`paper/short.tex`](paper/short.tex)).
 
 ## Results
 
@@ -40,6 +40,7 @@ Test set, 624 images (234 normal, 390 pneumonia). Mean ± SD over three training
 - **Model.** The small custom CNN had a lower ROC-AUC than the pretrained ResNet18. The two models trained from scratch did not differ detectably.
 - **Augmentation** raised ROC-AUC detectably for both architectures.
 - **Errors are lopsided.** Every configuration finds nearly all pneumonia images but calls many normal images pneumonia.
+- **Thresholds did not carry over.** At the same thresholds, false alarms were rare on validation and common on test. This comparison was added after the results were known, and its cause is not established.
 - **Calibration.** Temperature scaling detectably improved NLL and Brier score only for the custom CNN without augmentation.
 - **Grad-CAM.** The maps depend on the trained weights (randomisation check). That does not show that they are faithful, and they do not locate lesions. In a blinded check by two raters, neither a radiologist and one a language model, some bright regions overlapped text markers or devices. That is consistent with a shortcut but does not establish one.
 
@@ -120,6 +121,8 @@ Each folder in `kaggle/` is one Kaggle job: a script plus `kernel-metadata.json`
 - **PneumoniaMNIST (MedMNIST+)**, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The data files are not redistributed here, but some X-rays from them are shown in this repository, under the same licence:
   - `results/figures/duplicates_closest_pairs.png`: arranged in pairs, with text added;
   - `results/figures/gradcam_displayed_*.png`: shown plain and with a Grad-CAM map and a border line overlaid;
+  - `paper/short/short_wall.png`: reduced and coloured;
+  - `paper/short/short_xrays.png` and `paper/short/short_melt.png`: Grad-CAM maps overlaid (the first also shows the plain X-rays);
   - `results/a9/sheet/`: enlarged three times; on some pages an outline and a tint are added.
   - Dataset: Yang, J., Shi, R., Wei, D., Liu, Z., Zhao, L., Ke, B., Pfister, H. & Ni, B. *[MedMNIST+] 18x Standardized Datasets for 2D and 3D Biomedical Image Classification with Multiple Size Options.* Zenodo, version 3.0. https://doi.org/10.5281/zenodo.10519652
   - Yang, J. et al. *MedMNIST v2 – A large-scale lightweight benchmark for 2D and 3D biomedical image classification.* Scientific Data 10, 41 (2023).

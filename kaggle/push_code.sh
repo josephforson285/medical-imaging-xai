@@ -29,7 +29,7 @@ cat > "$DIR/dataset-metadata.json" <<EOF
 {
   "title": "medical-imaging-xai code",
   "subtitle": "git archive of the project code for running tests and training jobs",
-  "description": "Private. git archive of one commit of Joseph Forson's medical-imaging-xai project (see the COMMIT file). All rights reserved.",
+  "description": "Private. git archive of one commit of Joseph Forson's medical-imaging-xai project (see the COMMIT file). Licence: MIT.",
   "id": "josephforson/medical-imaging-xai-code",
   "licenses": [{"name": "other"}]
 }
