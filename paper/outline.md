@@ -55,8 +55,7 @@ Rules: every number, table and figure comes from a committed result file through
 
 ## Ethics, AI assistance, acknowledgements
 - Public de-identified data, CC BY 4.0 attribution; no new data collected.
-- AI assistance: Claude (Anthropic) assisted with code, analysis scripts and writing, and was rater 2 in the visual check; all results were produced by committed code and checked independently.
-- Joseph confirms wording.
+- AI assistance: no separate statement in the preprint draft (Joseph, 2026-12-26; D19 update); rater 2 is described in Methods.
 
 ## Appendices
 - A. Learning-rate runs (R learning-rate runs table).

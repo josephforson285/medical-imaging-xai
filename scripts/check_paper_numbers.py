@@ -52,11 +52,10 @@ PN_DEF = ("\\newcommand{\\pn}[1]{\\@ifundefined{pn@#1}{\\PackageError{numbers}{u
 # Numbers typed by hand in main.tex: (pattern, times or None for any, reason). Patterns are regexes.
 ALLOWED = [
     (r"\\jmlryear\{2026\}", 1, "template field: year"),
-    (r"224\\times224", 5, "image size of the data set"),
+    (r"224\\times224", 4, "image size of the data set"),
     (r"CC BY 4\.0", None, "licence name"),
     (r"9:1", 1, "MedMNIST's split ratio, cited"),
     (r"64\\times64", 1, "duplicate-check resolution (A1)"),
-    (r"averages 3 or 4 pixels", 1, "Pillow BOX at scale 3.5 (checked in this script)"),
     (r"\\rho\\ge 0\.98", 1, "duplicate threshold (A1); also asserted against duplicates.json"),
     (r"seeds 0, 1 and 2 \(15 runs\)", 1, "design: seeds and run count"),
     (r"IMAGENET1K\\_V1", None, "weights name"),
@@ -67,11 +66,8 @@ ALLOWED = [
     (r"2\\times2", 1, "pool size (A3)"),
     (r"stages 2--6", 1, "architecture (A3)"),
     (r"widths 16 to 256", 1, "architecture (A3)"),
-    (r"7\\times7", 4, "feature-map size (A3; torchvision)"),
-    (r"the 49 cells of the", 1, "cells of the 7x7 map (Discussion)"),
+    (r"7\\times7", 3, "feature-map size (A3; torchvision)"),
     (r"MedMNIST v2", None, "name of the benchmark"),
-    (r"the 18-layer\s+network of", 1, "ResNet depth, He et al. Table 1"),
-    (r"Their Table~1 shows", 1, "a table of Doerrich et al."),
     (r"\[0,1\]", 1, "pixel scaling"),
     (r"batch size 64, a\s+limit of 100 epochs", 1, "training settings (Doerrich et al.)"),
     (r"weight decay 0\.01", 1, "training setting (A6)"),
@@ -108,7 +104,6 @@ ALLOWED = [
     (r"36\\,\\%\s+\(\$1-0\.8\^2\$\)", 1, "the protocol's original value, Section 8"),
     (r"a 22-pixel border", 1, "border width (A8)"),
     (r"\$1\\times1\$", 2, "global pooling output size; 1x1 shortcut convolutions"),
-    (r"Section~10", 1, "protocol section"),
     (r"seed-0", None, "A8 model choice"),
     (r"stage 6", 1, "architecture (A3)"),
     (r"layer4", None, "torchvision module name"),
@@ -503,7 +498,7 @@ CLAIMS = [
      and sum((x > 0) != (K["ba"]["C1-R1"]["est"] > 0) for x in K["ba"]["C1-R1"]["ps"]) == 1),
     ("yet took more than four fifths of ResNet18's inference time per image on both the GPU and the CPU",
      lambda K: all(0.8 < r < 1 for r in K["inf_ratio"].values())),
-    ("(C1$-$C2 and R1$-$R2 detectable, in each the configuration without augmentation lower)",
+    ("Augmentation went with a higher ROC-AUC for both architectures",
      lambda K: all(K["auc"][p]["det"] and K["auc"][p]["est"] < 0 for p in ("C1-C2", "R1-R2"))),
     ("so that difference is not clear of zero once all six comparisons are taken into account",
      lambda K: K["auc"]["R1-R2"]["hi99"] > 0),
@@ -519,8 +514,9 @@ CLAIMS = [
      lambda K: max(K["sim"][c][0]["all"]["median"] for c in ("C1", "C2", "R1", "S1")) < 0.2),
     ("$\\kappa$ was higher for devices than for markers in both parts",
      lambda K: all(K["a9_kappa"][(p, "device")] > K["a9_kappa"][(p, "marker")] for p in (1, 2))),
-    ("some of which appear in the maps of more than one model",
-     lambda K: any(len(K[f"both_{q}"]) > len({e["test_index"] for e in K[f"both_{q}"]}) for q in ("device", "marker"))),
+    ("All overlaps reported by both raters were on X-rays labelled pneumonia for devices and on X-rays labelled "
+     "normal for markers",
+     lambda K: {e["cell"] for e in K["both_device"]} <= {"TP", "FN"} and {e["cell"] for e in K["both_marker"]} <= {"TN", "FP"}),
     ("rater~2 answered `unclear' more often than rater~1", lambda K: K["unclear_r2"] > K["unclear_r1"]),
     ("C1 and S1 in input normalisation and learning rate, S1 and R1 in learning rate",
      lambda K: K["lr"]["custom"] != K["lr"]["scratch"] != K["lr"]["pretrained"]),
@@ -611,7 +607,7 @@ def check(numbers_tex, main_tex, record, F, allow_dirty=False, final=False):
         bad("main.tex: \\TODO markers remain")
     rest = re.sub(r"\\TODO\{[^{}]*(\{[^{}]*\}[^{}]*)*\}", " ", text)
     rest = re.sub(r"\\newcommand\{\\TODO\}\[1\]\{.*\}", " ", rest)
-    rest = re.sub(r"\\(pn|input|label|ref|citep|citet|cite|url|floatconts)(\[[^\]]*\])?\{[^}]*\}", " ", rest)
+    rest = re.sub(r"\\(pn|input|label|ref|citep|citet|citealp|cite|url|floatconts)(\[[^\]]*\])?\{[^}]*\}", " ", rest)
     rest = re.sub(r"\\includegraphics(\[[^\]]*\])?\{[^}]*\}", " ", rest)
     for pat, times, _ in ALLOWED:
         pat = r"(?<![\d.])" + pat + r"(?![\d])"    # a pattern never matches part of a longer number
@@ -642,8 +638,7 @@ PLANTS = [  # (name, file, old, new)
     ("key unused", "numbers", "\\@namedef{pn@a9.n_xrays}{80}\n",
      "\\@namedef{pn@a9.n_xrays}{80}\n\\@namedef{pn@a9.extra}{1}\n"),
     ("number typed in prose", "main", "over all\n\\pn{data.test.n} test images", "over all\n624 test images"),
-    ("result typed beside a macro", "main", "\\pn{dup.test_val_max} (to validation)",
-     "\\pn{dup.test_val_max} (to validation; 0.911)"),
+    ("result typed beside a macro", "main", "\\pn{dup.test_val_max}. ", "\\pn{dup.test_val_max} (0.911). "),
     ("unknown key in text", "main", "\\pn{lr.scratch}", "\\pn{lr.scrach}"),
     ("design setting changed", "main", "weight decay 0.01", "weight decay 0.05"),
     ("allowed context used twice", "main", "for 10 epochs", "for 10 epochs (10 epochs)"),
@@ -689,8 +684,7 @@ FACT_PLANTS = [
     ("C2 temperature above one", lambda K: K["T"].__setitem__("C2", 1.01)),
     ("C2 step-1 similar", lambda K: K["sim"]["C2"][0]["all"].__setitem__("median", 0.4)),
     ("marker kappa higher", lambda K: K["a9_kappa"].__setitem__((2, "marker"), 0.9)),
-    ("no repeated X-ray", lambda K: [K.__setitem__(f"both_{q}", [dict(e, test_index=10000 + i)
-                                     for i, e in enumerate(K[f"both_{q}"])]) for q in ("device", "marker")]),
+    ("marker overlap on a pneumonia X-ray", lambda K: K["both_marker"].append({"run": "C1_seed0", "cell": "TP", "test_index": 0})),
     ("rater 2 fewer unclear", lambda K: K.__setitem__("unclear_r2", 0)),
     ("S1-R1 positive", lambda K: K["auc"]["S1-R1"].__setitem__("est", 0.01)),
     ("C1 temperature effect worsens", lambda K: K["te"][("C1", "brier")].__setitem__("est", 0.001)),

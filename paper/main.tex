@@ -28,20 +28,19 @@ paediatric pneumonia on PneumoniaMNIST at $224\times224$: discrimination, calibr
 \maketitle
 
 \begin{abstract}
-The reference results of the MedMNIST medical-imaging benchmarks are reported as accuracy and ROC-AUC. In a study pre-registered before training, we compared a small custom CNN with ResNet18,
-pretrained on ImageNet or trained from scratch, with and without augmentation, on PneumoniaMNIST at
-$224\times224$ pixels: five configurations, three seeds each, test metrics computed once. Mean test
-ROC-AUC ranged from \pn{auc.c1} (custom CNN without augmentation) to \pn{auc.r2} (pretrained ResNet18 with augmentation). In
-the primary comparison, without augmentation, the custom CNN minus the pretrained ResNet18 was
-\pn{cmp.auc.c1_r1.est} (95\,\% interval [\pn{cmp.auc.c1_r1.lo}, \pn{cmp.auc.c1_r1.hi}]); ResNet18 from
-scratch was also detectably below the pretrained one, while the two models trained from scratch did not
-differ detectably. At a threshold chosen on validation, mean sensitivity was at least \pn{sens.min} and
-mean specificity at most \pn{spec.max}. Temperature scaling detectably improved test NLL and Brier score
-only for the custom CNN without augmentation. Grad-CAM maps passed a cascading randomisation check, which shows that
-they depend on the trained weights, not that they are faithful. In a blinded check by two raters (neither a
-radiologist; one a language model), Cohen's $\kappa$ for whether bright map regions overlap text markers
-or devices was \pn{a9.p2.marker.kappa} and \pn{a9.p2.device.kappa}. Code, protocol, run records and
-outputs are provided; no clinical claim is made.
+Reference results for the MedMNIST benchmarks are reported as accuracy and ROC-AUC. In a study pre-registered
+before training, we compared a small custom CNN with ResNet18, pretrained on ImageNet or trained from scratch,
+with and without augmentation, on PneumoniaMNIST at $224\times224$ pixels (five configurations, three seeds
+each; test metrics computed once). Mean test ROC-AUC ranged from \pn{auc.c1} (custom CNN without augmentation)
+to \pn{auc.r2} (pretrained ResNet18 with augmentation). In the primary comparison, without augmentation, the
+custom CNN minus the pretrained ResNet18 was \pn{cmp.auc.c1_r1.est} (95\,\% interval [\pn{cmp.auc.c1_r1.lo},
+\pn{cmp.auc.c1_r1.hi}]); ResNet18 from scratch was also detectably below the pretrained one, while the two
+models trained from scratch did not differ detectably. At a threshold chosen on validation, mean sensitivity
+was at least \pn{sens.min} and mean specificity at most \pn{spec.max}. Temperature scaling detectably improved
+test NLL and Brier score only for the custom CNN without augmentation. Grad-CAM maps passed a cascading
+randomisation check, which shows dependence on the trained weights, not faithfulness. In a blinded check by two
+raters (neither a radiologist; one a language model), Cohen's $\kappa$ for overlap of bright map regions with
+text markers and devices was \pn{a9.p2.marker.kappa} and \pn{a9.p2.device.kappa}. No clinical claim is made.
 \end{abstract}
 
 \begin{keywords}
@@ -50,74 +49,56 @@ chest X-ray, pre-registration, calibration, Grad-CAM, sanity checks, interrater 
 
 \section{Introduction}
 
-Public benchmarks such as MedMNIST \citep{yang2021medmnistv2,doerrich2024medmnistplus} make it cheap to
-compare image classifiers on medical tasks. Their reference results are given as accuracy and ROC-AUC:
-MedMNIST v2 chose these two metrics ``for the sake of simplicity and standardization of evaluation''
-\citep[Technical Validation]{yang2021medmnistv2}, and MedMNIST+ reports both, with accuracy at a fixed
-operating point, as mean and standard deviation over three seeds
-\citep[Experiments and Results; Methods]{doerrich2024medmnistplus}.
-Several questions that matter for reading such comparisons lie outside this format: whether a difference
-between models is larger than the variation between training runs and between test samples; whether the
-predicted probabilities are calibrated, which modern networks often are not \citep{guo2017calibration};
-and what saliency maps used to look inside the models show. Some saliency methods give maps that hardly
-depend on the trained weights, and visual inspection is ``a poor guide'' to that dependence
-\citep[Sec.~1]{adebayo2018sanity}. MedMNIST+ lists interpretability among the aspects it did not analyse
-\citep[Discussion and Conclusion]{doerrich2024medmnistplus}.
+Reference results for the MedMNIST benchmarks \citep{yang2021medmnistv2,doerrich2024medmnistplus} are given as
+accuracy and ROC-AUC: MedMNIST v2 chose them ``for the sake of simplicity and standardization of evaluation''
+\citep[Technical Validation]{yang2021medmnistv2}, and MedMNIST+ reports their mean and standard deviation over
+three seeds \citep[Experiments and Results; Methods]{doerrich2024medmnistplus}. This leaves three
+questions open. Is a difference between models larger than the variation from training runs and test sampling
+together? Are the predicted probabilities calibrated, which those of modern networks often are not
+\citep{guo2017calibration}? And do saliency maps depend on what the model learned? For some methods they
+hardly do, and visual inspection is ``a poor guide'' to this \citep[Sec.~1]{adebayo2018sanity}.
 
-We compare, on PneumoniaMNIST from MedMNIST+ \citep{medmnistplus_zenodo}, a small custom CNN with
-ResNet18, pretrained on ImageNet or trained from scratch, with and without augmentation: five
-configurations, three seeds each. The protocol (configurations, training recipe, metrics, comparisons and
-the rule for reading them) was committed to version control before the first training run, and the test
-metrics were computed once, after every choice had been fixed on validation; changes made after test results
-existed are reported as deviations (Section~\ref{sec:repro}). The study contributes:
+We address these questions on PneumoniaMNIST from MedMNIST+ \citep{medmnistplus_zenodo}, comparing a small
+custom CNN with ResNet18, pretrained on ImageNet or trained from scratch, with and without augmentation. The
+protocol was committed to version control before the first training run, and test metrics were computed once,
+after every choice had been fixed on validation. The study contributes:
 \begin{itemize}
-\item a pre-registered comparison of discrimination and cost, with paired, class-stratified bootstrap
-intervals and per-seed differences;
-\item calibration before and after temperature scaling fitted on validation, with a known difference in
-class mix between the validation and test sets;
+\item a pre-registered comparison of discrimination and cost, with paired bootstrap intervals and per-seed
+differences;
+\item calibration before and after temperature scaling, under a known difference in class mix between
+validation and test;
 \item Grad-CAM maps \citep{selvaraju2019gradcam} for every test image, with a cascading randomisation check
-\citep{adebayo2018sanity} and a summary of map mass in the image border;
-\item a blinded visual check of whether bright map regions fall on text markers or devices, by two
-raters, with agreement reported following GRRAS \citep{kottner2011grras};
-\item the code, run records, outputs and protocol with its dated amendments; every number in this paper is
-generated from the result files by script and checked by an independent script.
+\citep{adebayo2018sanity} and a measure of map mass in the image border;
+\item a blinded check by two raters of whether bright map regions fall on text markers or devices;
+\item the code, run records, outputs and dated protocol, with every number in this paper generated from the
+result files and checked by an independent script.
 \end{itemize}
 This is a methods study on a public research dataset; it makes no clinical claim.
 
 \section{Related work}
 
 \paragraph{Benchmarks and data.} MedMNIST v2 \citep{yang2021medmnistv2} standardised a collection of
-biomedical image datasets at low resolution, with fixed splits and baseline results; MedMNIST+
+biomedical image datasets at low resolution, with fixed splits and baselines; MedMNIST+
 \citep{medmnistplus_zenodo} adds larger image sizes. \citet{doerrich2024medmnistplus} benchmarked CNNs and
-vision transformers on MedMNIST+ at several resolutions, comparing end-to-end training, linear probing and
-$k$-nearest neighbours on frozen features; our training recipe follows theirs (Section~\ref{sec:methods}).
-Their Table~1 shows a lower class balance in the training and validation splits of PneumoniaMNIST than in
-its test split. PneumoniaMNIST derives from the paediatric chest X-rays of \citet{kermany2018}.
-\citet{zech2018} trained pneumonia classifiers on adult chest X-rays from three hospital systems; in three
-of five comparisons, test ROC-AUC on an external system was significantly lower than on held-out X-rays
-from the training systems. A network trained to recognise the hospital system did so for nearly all test
-X-rays of the two larger systems, and laterality markers were particularly influential in its activation
-maps \citep[pp.~7--11]{zech2018}. Within one system, X-rays from two departments differed in pneumonia
-prevalence and were told apart by a network without error \citep[pp.~8--9]{zech2018}. Markers of this
-kind are among what our visual check looks for; our data come from one hospital, so they cannot show
-confounding by site.
+vision transformers on MedMNIST+ at several resolutions; our training recipe follows theirs. PneumoniaMNIST
+derives from the paediatric chest X-rays of \citet{kermany2018}.
 
-\paragraph{Calibration.} \citet{guo2017calibration} found modern neural networks poorly calibrated and
-temperature scaling, a single scalar dividing the logits and fitted on validation, effective on most of
-the datasets they studied; they also define the reliability diagram and the expected calibration error
-\citep[Sec.~2]{guo2017calibration}, which we adapt to $P(\text{pneumonia})$ (Section~\ref{sec:methods}).
+\paragraph{Shortcuts.} \citet{zech2018} trained pneumonia classifiers on adult chest X-rays from three hospital
+systems; in three of five comparisons, ROC-AUC was significantly lower on an external system than on held-out
+X-rays from the training systems. A network could also recognise the hospital system of nearly all test X-rays
+of the two larger systems, with laterality markers particularly influential in its activation maps
+\citep[pp.~7--11]{zech2018}. Our visual check looks for markers of this kind; with data from one hospital, it
+cannot show confounding by site.
 
-\paragraph{Saliency maps and their checks.} Grad-CAM \citep{selvaraju2019gradcam} weights the feature maps
-of a convolutional layer by their averaged gradients; for networks that end in global average pooling and
-a linear layer it generalises class activation maps \citep[Sec.~3.1]{selvaraju2019gradcam}, and its
-authors used it to expose a bias in a training set \citep[Sec.~6.3]{selvaraju2019gradcam}.
-\citet{adebayo2018sanity} proposed randomisation tests that ask whether a map depends on the model's
-parameters and on the training labels; in their experiments, Grad-CAM passed and Guided Backpropagation
-did not \citep[Sec.~1]{adebayo2018sanity}.
+\paragraph{Calibration.} \citet{guo2017calibration} found modern neural networks poorly calibrated, and
+temperature scaling, one scalar fitted on validation that divides the logits, effective on most of the datasets
+they studied.
 
-\paragraph{Agreement between raters.} Cohen's $\kappa$ \citep{cohen1960kappa} corrects observed agreement
-for agreement expected by chance; \citet{feinstein1990paradoxes} showed that it can be low when observed
-agreement is high, and GRRAS \citep{kottner2011grras} sets out what an agreement study should report.
+\paragraph{Saliency maps.} Grad-CAM \citep{selvaraju2019gradcam} weights the feature maps of a convolutional
+layer by their averaged gradients; its authors used it to expose a bias in a training set
+\citep[Sec.~6.3]{selvaraju2019gradcam}. \citet{adebayo2018sanity} proposed randomisation tests of whether a map
+depends on the model's parameters and training labels; in their experiments Grad-CAM passed and Guided
+Backpropagation did not \citep[Sec.~1]{adebayo2018sanity}.
 
 \section{Data}\label{sec:data}
 
@@ -125,29 +106,27 @@ We use PneumoniaMNIST from the MedMNIST+ collection at $224\times224$ pixels
 \citep{medmnistplus_zenodo,doerrich2024medmnistplus}, licensed CC BY 4.0, with its official splits
 (Table~\ref{tab:data}). The images are chest X-rays of children aged one to five years from one hospital, labelled pneumonia
 or normal \citep[STAR Methods]{kermany2018}. MedMNIST split the source training set 9:1 into training
-and validation sets and uses the source's validation set as its test set \citep{yang2021medmnistv2}. We use
-the splits as released and do not re-split. They are not documented as patient-level and the release has
-no patient identifiers, so one patient's images may fall in more than one split. The pneumonia share is
+and validation sets and uses the source's validation set as its test set \citep{yang2021medmnistv2}. The
+splits are not documented as patient-level and the release has no patient identifiers, so one patient's images
+may fall in more than one split. The pneumonia share is
 \pn{data.val.share} in validation and \pn{data.test.share} in test.
 
 \input{tables/data.tex}
 
 \paragraph{Duplicate check.} Before training we searched for exact duplicates (identical pixels) and near
-duplicates (Pearson correlation $\rho$ of the images reduced to $64\times64$ by Pillow's box filter, which
-averages 3 or 4 pixels in each direction; flagged at $\rho\ge 0.98$). We used correlation rather than perceptual hashing following \citet[Sec.~II-A and~III]{vangala2026}, who
-found that on the same source data a difference hash flagged most test images as leaked while byte- and
-pixel-level checks found no duplicates. No test image has an exact or near duplicate
-in training or validation; the highest correlations are \pn{dup.test_train_max} (to training) and
-\pn{dup.test_val_max} (to validation). Within the other splits, \pn{dup.val_in_train} validation images are
-exact copies of training images, and the test set contains \pn{dup.within_test} pairs of identical
-images. We kept all of them: the test set is never changed, and the validation copies remain a stated limitation.
+duplicates (Pearson correlation $\rho\ge 0.98$ between images reduced to $64\times64$ by Pillow's box filter).
+We used correlation because, on the same source data, a perceptual hash flagged most test images as leaked while
+byte- and pixel-level checks found no duplicates \citep[Sec.~II-A and~III]{vangala2026}. No test image has an
+exact or near duplicate in training or validation; the highest correlations are \pn{dup.test_train_max} and
+\pn{dup.test_val_max}. However, \pn{dup.val_in_train} validation images are exact copies of training images, and the test
+set contains \pn{dup.within_test} pairs of identical images. All were kept, as the official splits were not
+changed.
 
 \section{Methods}\label{sec:methods}
 
 The protocol, its amendments A1--A9 and the record of every run are in the repository
-(\texttt{docs/protocol.md}). The protocol was committed before the first training run. A change made before any
-test result existed is an \emph{amendment}; a change made afterwards is a \emph{deviation} and is
-reported as such (Section~\ref{sec:repro}). The test set was used once, for all configurations together.
+(\texttt{docs/protocol.md}). A change made before any test result existed is an \emph{amendment}; a change made
+afterwards is a \emph{deviation} (Section~\ref{sec:repro}).
 
 \subsection{Configurations and models}
 
@@ -155,32 +134,28 @@ Five configurations were compared, each trained with seeds 0, 1 and 2 (15 runs):
 C1 and C2, a custom CNN trained from random initialisation without and with augmentation;
 R1 and R2, ResNet18 \citep{he2015resnet} initialised with torchvision's ImageNet weights
 (\texttt{IMAGENET1K\_V1}) \TODO{ImageNet terms of access to read before publication} and fine-tuned end to end, without and with augmentation; and S1, ResNet18 from
-random initialisation without augmentation. S1 against R1 isolates pretraining; C1 against S1 compares
-two architectures trained from scratch, which differ in depth, residual connections, stem and width, so it is
-not a test of any single feature.
+random initialisation without augmentation. S1 against R1 examines pretraining; C1 against S1
+compares two architectures trained from scratch, which differ in several features at once.
 
 The custom CNN (Appendix~\ref{app:arch}) has six stages of two $3\times3$ convolutions with batch
 normalisation and ReLU, a $2\times2$ max-pool before stages 2--6, widths 16 to 256, global average pooling
 and a linear layer with one output: \pn{params.custom} parameters and \pn{macs.custom}\,G multiply-adds per
 image, against \pn{params.resnet} and \pn{macs.resnet}\,G for ResNet18 with one output. Its design was
-fixed before any training, with no selection among candidates. ResNet18 is torchvision's implementation of the 18-layer
-network of \citet[Table~1]{he2015resnet}; where the number of channels increases, its shortcuts are
-$1\times1$ convolutions with batch normalisation, option~B in \citet[Sec.~3.3]{he2015resnet}, whereas the paper's reported ResNet18
-used zero-padded identity shortcuts \citep[option~A; Sec.~4.1]{he2015resnet}. Both networks reduce the image to a
-$7\times7$ feature map before pooling, so their Grad-CAM maps have the same resolution.
+fixed before any training, with no selection among candidates. We use torchvision's ResNet18, whose shortcuts
+are $1\times1$ convolutions where the number of channels increases (option~B,
+\citealp[Sec.~3.3]{he2015resnet}; the ResNet18 reported there used option~A). Both networks reduce the
+image to a $7\times7$ feature map before pooling, so their Grad-CAM maps have the same resolution.
 
 Pixel values were scaled to $[0,1]$. The custom CNN takes one channel, normalised with the training-set
-mean and standard deviation; both ResNet18 configurations take the grey channel copied to three channels
-and normalised with the ImageNet statistics, so S1 and R1 receive the same input and differ in their
-initial weights and in their learning rates (chosen per model, below), while C1 and S1 also differ in input
-normalisation.
+mean and standard deviation; ResNet18 takes the grey channel copied to three channels and normalised with the
+ImageNet statistics. S1 and R1 thus differ in initial weights and learning rate (chosen per model, below), and
+C1 and S1 also in input normalisation.
 
 \subsection{Training}
 
 From \citet{doerrich2024medmnistplus} we take AdamW, a single-cycle cosine schedule, batch size 64, a
 limit of 100 epochs and early stopping on validation. The remaining details are ours: binary
-cross-entropy on one logit without class weights (class weights would change the probabilities the model
-learns to output, and so the calibration question); weight decay 0.01; the cosine schedule over 100
+cross-entropy on one logit without class weights, which would alter the learned probabilities; weight decay 0.01; the cosine schedule over 100
 epochs, stepped per epoch, without warm-up; stopping when the mean validation loss has not strictly
 improved for 10 epochs; and the checkpoint with the lowest validation loss. The learning rate was chosen once per model from $\{10^{-4}, 3\times10^{-4},
 10^{-3}\}$ by the lowest validation loss of one run per value (seed 100, no augmentation;
@@ -190,27 +165,24 @@ and \pn{lr.scratch} for ResNet18 from scratch. No other hyperparameter was tuned
 Augmentation (C2, R2; training images only) applies one random affine transform (rotation up to
 $\pm10^\circ$, translation up to 5\,\%, scaling 0.95--1.05; bilinear interpolation; uncovered pixels filled
 with the training-set mean) followed by brightness and contrast jitter of $\pm10$\,\%. There is no
-horizontal flip: chest anatomy is not left--right symmetric, and laterality markers would be mirrored.
-The ranges were fixed before any run and not tuned.
+horizontal flip, since chest anatomy is not left--right symmetric. The ranges were not tuned.
 
-Training ran on one NVIDIA T4 GPU on Kaggle in deterministic mode (PyTorch's strict deterministic
-algorithms, with a check in every run that the setting is active). In checks before training, two
-identical short runs gave bit-identical weights, and a run killed and resumed gave the same weights as an
-uninterrupted one. The validation
-set served four purposes: learning-rate choice, checkpoint selection, threshold (b) and temperature
-scaling. Validation scores are therefore optimistic; the test set is unaffected.
+Training ran on one NVIDIA T4 GPU in PyTorch's deterministic mode. In checks before training, two identical
+short runs gave bit-identical weights, and a run killed and resumed gave the same weights as an uninterrupted
+one. The validation set served learning-rate choice, checkpoint selection, threshold (b) and temperature
+scaling, so validation scores are optimistic.
 
 \subsection{Evaluation}
 
-All checkpoints were fixed and the evaluation code was tested against scikit-learn and committed before
-one job computed the logit $z$ of every validation and test image; every reported number was computed
-from these logits by a script that was not changed afterwards. An image is predicted as pneumonia if
+With all checkpoints fixed and the evaluation code tested against scikit-learn and committed, one job computed
+the logit $z$ of every validation and test image; a script not changed afterwards computed all metrics from
+these logits. An image is predicted as pneumonia if
 $z\ge t$, at two thresholds per run: (a) $t=0$, i.e.\ probability 0.5, and (b) the threshold maximising
 Youden's $J$ (sensitivity $+$ specificity $-1$) on validation, ties going to the value closest to 0.
 Threshold (b) weights a missed pneumonia and a false alarm equally; it is a neutral reference, not a
 clinical operating point.
 
-The primary metric is test ROC-AUC, which does not depend on a threshold; the key secondary metric is
+The primary metric is test ROC-AUC; the key secondary metric is
 balanced accuracy at threshold (b). We also report average precision (chance level: the test prevalence),
 sensitivity and specificity. Per configuration we report the mean and sample standard deviation over the
 three seeds.
@@ -220,54 +192,45 @@ R1--R2, S1--R1 and C1--S1. The estimand is the difference in mean test ROC-AUC o
 uncertainty comes from a paired bootstrap of the test set: 2,000 resamples drawn with replacement within
 each class, one set shared by all runs and metrics, with thresholds and temperatures held fixed. We report
 95\,\% percentile intervals and, for six comparisons, Bonferroni-adjusted 99.17\,\% intervals. These
-intervals cover the finite test set only, not retraining with other seeds, so the three per-seed
-differences are reported too. By the pre-registered reading rule, a difference is \emph{detectable} only
+intervals cover the sampling of test images, not retraining, so the three per-seed differences are reported
+too. By the pre-registered reading rule, a difference is \emph{detectable} only
 if its 95\,\% interval excludes zero and all three per-seed differences have the same sign. The sign
 condition is a heuristic safeguard, not a test: with no true difference, three signs agree by chance
-with probability $2\times0.5^3=0.25$. A difference that is not detectable is reported as such, never as
-equivalence; we set no minimum important difference, as the study has no clinical basis for one. Balanced
-accuracy and calibration use the same bootstrap and rule, as secondary analyses.
+with probability $2\times0.5^3=0.25$. A difference that is not detectable is not evidence of equivalence.
+Balanced accuracy and calibration use the same bootstrap and rule, as secondary analyses.
 
 \subsection{Calibration}
 
-On $p=\sigma(z)$, the probability of pneumonia, we report the negative log-likelihood (NLL, the training
-loss evaluated on test; our main calibration measure, as it needs no binning and ``can be used to
-indirectly measure model calibration'' \citep[Sec.~3]{guo2017calibration}), the Brier score, and
-the expected calibration error (ECE) with 15 equal-width bins, descriptive only. Unlike
-\citet[Sec.~2]{guo2017calibration}, who bin the confidence of the predicted class, we bin $p$; the two give
-different values. Reliability diagrams show the observed pneumonia share against the mean predicted
-probability per bin, with bin counts. Temperature scaling \citep[Sec.~4.2]{guo2017calibration} divides each run's
-logits by one $T$ fitted by minimising the validation NLL; it changes neither ROC-AUC nor any decision,
-since thresholds are stored as logits. The pre-specified estimand is the change in test NLL and Brier
-score (after minus before), averaged over the seeds, with the bootstrap and reading rule above.
-Validation and test differ in class mix (\pn{data.val.share} against \pn{data.test.share} pneumonia). If
-only the class mix changes, the matching correction adds a constant to the logit, which a temperature
-cannot do; temperature scaling might therefore help less on test than on validation. We did not correct for the
-test prevalence, which would use test-set information.
+On $p=\sigma(z)$, the probability of pneumonia, we report the negative log-likelihood (NLL; the main
+calibration measure, as it needs no binning and ``can be used to indirectly measure model calibration'',
+\citealp[Sec.~3]{guo2017calibration}), the Brier score and, descriptively, the expected calibration error (ECE)
+with 15 equal-width bins. We bin $p$, not the confidence of the predicted class as in
+\citet[Sec.~2]{guo2017calibration}; the two give different values. Temperature scaling
+\citep[Sec.~4.2]{guo2017calibration} divides each run's logits by one $T$ fitted by minimising the validation
+NLL; it changes neither ROC-AUC nor any decision. The pre-specified estimand is the change in test NLL and Brier
+score (after minus before), averaged over the seeds, with the bootstrap and reading rule above. Validation and
+test differ in class mix. If only the class mix changes, the matching correction adds a constant to the logit,
+which a temperature cannot do, so temperature scaling might help less on test than on validation. We did not
+correct for the test prevalence, which would use test-set information.
 
 \subsection{Grad-CAM, border share and randomisation check}
 
 For the seed-0 model of each configuration we computed Grad-CAM \citep{selvaraju2019gradcam} at the last
 $7\times7$ feature map (the output of the custom CNN's stage 6 and of ResNet18's \texttt{layer4}), for the class each model
 predicts at its threshold (b): the score is $z$ for pneumonia and $-z$ for normal. Maps were upsampled
-bilinearly to $224\times224$. All maps are for test images, computed after all metrics; the job checked
-that the recomputed logits equal the stored ones, so every map belongs to the prediction already
-reported.
+bilinearly to $224\times224$. All maps are for test images and were computed after all metrics, with
+recomputed logits equal to the stored ones.
 
 For every test image, the \emph{border share} is the map's mass in the outer 22 pixels on each side
 (about 10\,\% of the width and height), with the map divided by its sum; a uniform map gives \pn{gc.uniform}. We report it
 per model and predicted class, with the mean map of each class. For display, up to 8 images per cell (true
-and false positives and negatives at threshold (b)) were drawn at random with a fixed seed, without
-hand-picking.
+and false positives and negatives at threshold (b)) were drawn at random with a fixed seed.
 
 As a sanity check we applied cascading model-parameter randomisation \citep[Sec.~3.1]{adebayo2018sanity}: the
 blocks are re-initialised one by one from the output layer down, each with the model's own initialisation
 scheme and a fixed seed, and the map of each test image at each step is compared with its trained map by
 Spearman's rank correlation over the 49 map cells. We report the median and range over all
-\pn{data.test.n} test images per step, and, as first planned, over the displayed images only. Such checks can rule a
-method out \citep[Sec.~6]{adebayo2018sanity}; a map that changes when the weights are randomised
-depends on what the model learned, which does not show that the map is faithful to the model's
-reasoning. Nothing here locates lesions: there are no lesion annotations to compare with.
+\pn{data.test.n} test images per step, and, as first planned, over the displayed images only. There are no lesion annotations to compare the maps with.
 
 \subsection{Blinded visual check}
 
@@ -280,21 +243,18 @@ X-ray, and asks whether $R$ overlaps such an
 object. Items were shuffled with a fixed seed and identified only by number. The raters were the author
 (mathematics and data science background, no radiology training) and Claude (Anthropic,
 \texttt{claude-opus-5-5}), a language model whose reading of fine detail in grey-scale images is not
-validated, working in a session that held only the sheet and the written instructions. Neither is a
-radiologist. Each rater worked independently; the first rater's answers were fixed by a recorded hash
-before the second rater started. We report Cohen's $\kappa$ \citep{cohen1960kappa}, the observed
-agreement $p_o$ and the full answer tables, since $\kappa$ can be low despite high agreement when answers
-are unbalanced \citep{feinstein1990paradoxes}, with 95\,\% intervals from 2,000 bootstrap resamples of the
+validated, working in a session that held only the sheet and the written instructions. Each rater worked independently; the first rater's answers were fixed by a recorded hash
+before the second rater started. We report Cohen's $\kappa$ \citep{cohen1960kappa} with the
+observed agreement $p_o$ and the full answer tables, since $\kappa$ can be low despite high agreement when
+answers are unbalanced \citep{feinstein1990paradoxes}, and 95\,\% intervals from 2,000 bootstrap resamples of the
 X-rays (Part~2 resamples all maps of a drawn X-ray, as X-rays repeat across models). Reporting follows
 GRRAS \citep{kottner2011grras}; we attach no verbal labels to $\kappa$ values. The share of $R$'s pixels
 in the border was measured, not rated.
 
 \section{Results}\label{sec:results}
 
-All results are on the test set; thresholds (b) and temperatures were fitted on validation.
-Table~\ref{tab:test} gives every metric per configuration and Table~\ref{tab:per_run}
-(Appendix~\ref{app:more}) every run. Results are reported as observed; their reading is in
-Section~\ref{sec:discussion}.
+All results are on the test set. Table~\ref{tab:test} gives every metric per configuration and
+Table~\ref{tab:per_run} (Appendix~\ref{app:more}) every run.
 
 \input{tables/test.tex}
 
@@ -431,92 +391,64 @@ rating, including one deviation from the instructions, are listed in Section~\re
 
 \paragraph{Model comparison.} Under the pre-registered reading rule, the pretrained ResNet18 without
 augmentation (R1) reached a higher test ROC-AUC than the custom CNN (C1), the primary comparison, and
-than ResNet18 trained from scratch (S1), while C1 and S1 did not differ detectably. Within this design
-the C1$-$R1 gap therefore goes with pretraining rather than with the change of architecture, with two
-qualifications. A difference that is not detectable is not shown to be absent: the C1$-$S1 interval,
-[\pn{cmp.auc.c1_s1.lo}, \pn{cmp.auc.c1_s1.hi}], contains differences of either sign. And the
-configurations differ in more than their names: C1 and S1 in input normalisation and learning rate, S1
-and R1 in learning rate. On balanced accuracy at threshold (b), the primary difference was not detectable, because one seed's
-difference had the other sign. The custom CNN has fewer parameters and multiply-adds than ResNet18
-(Table~\ref{tab:cost}), yet took more than four fifths of ResNet18's inference time per image on both the
-GPU and the CPU; we did not examine why.
+than ResNet18 trained from scratch (S1), while C1 and S1 did not differ detectably. Within this design the
+C1$-$R1 gap therefore goes with pretraining rather than architecture, with two qualifications: the C1$-$S1
+interval contains differences of either sign, and the configurations also differ in other settings (C1 and S1 in
+input normalisation and learning rate, S1 and R1 in learning rate). On balanced accuracy at threshold (b), the
+primary difference was not detectable, because one seed's difference had the other sign. The custom CNN has fewer
+parameters and multiply-adds than ResNet18 (Table~\ref{tab:cost}), yet took more than four fifths of ResNet18's
+inference time per image on both the GPU and the CPU; we did not examine why.
 
-\paragraph{Augmentation.} Augmentation went with a higher ROC-AUC for both architectures (C1$-$C2 and
-R1$-$R2 detectable, in each the configuration without augmentation lower). For R1$-$R2 the Bonferroni-adjusted
-interval reaches \pn{cmp.auc.r1_r2.hi99}, so that difference is not clear of zero once all six
-comparisons are taken into account. The learning rates were chosen with augmentation off, which the protocol noted
-could disadvantage the augmented configurations.
+\paragraph{Augmentation.} Augmentation went with a higher ROC-AUC for both architectures. For R1$-$R2 the
+Bonferroni-adjusted interval reaches \pn{cmp.auc.r1_r2.hi99}, so that difference is not clear of zero once all
+six comparisons are taken into account. The learning rates were chosen with augmentation off, which could
+disadvantage the augmented configurations.
 
-\paragraph{What the intervals cover.} The intervals describe the sampling of the \pn{data.test.n} test
-images with the trained models held fixed; they do not cover retraining. Three seeds show the spread
-between runs only roughly, and the sign condition of the reading rule is a heuristic, not a test. The
-validation set served the choice of learning rate, the checkpoint, threshold (b) and the temperature, so
-quantities fitted on it may be optimistic, and threshold (b) varied markedly between seeds for R1.
+\paragraph{Operating points.} At threshold (b), sensitivity was high in every configuration (mean at least
+\pn{sens.min}) and specificity lower (mean at most \pn{spec.max}). A change in class proportions alone would not
+alter the expected value of either; we did not examine the cause. Threshold (b) also varied markedly between
+seeds for R1, and three seeds show the spread between runs only roughly.
 
-\paragraph{Operating points.} At threshold (b), sensitivity was high in every configuration (mean at
-least \pn{sens.min}) and specificity lower (mean at most \pn{spec.max}). We did not examine the cause.
-If the validation set (\pn{data.val.share} pneumonia) and the test set (\pn{data.test.share}) differed
-only in their class proportions, sensitivity and specificity would have the same expected values on both,
-so a change in class mix alone would not make them differ between the two sets; we did not compare
-them. Threshold (b) weights a missed pneumonia and a false
-alarm equally; it is a neutral reference, not an operating point for patient care.
+\paragraph{Calibration.} Temperature scaling detectably improved test NLL and Brier score only for C1, which
+before scaling had the highest NLL and received the largest temperature. For C2 the fitted temperature was below
+one, which sharpens the probabilities, and its NLL and Brier score rose, though not detectably. We did not test
+how much the shift in class mix, which a temperature cannot correct, limited the effect.
 
-\paragraph{Calibration.} Temperature scaling fitted on validation detectably improved test NLL and Brier
-score only for C1, which before scaling had the highest NLL and received the largest temperature. For C2
-the fitted temperature was below one, which sharpens the probabilities, and its NLL and Brier score rose,
-though not detectably. ECE changed little in any configuration; we binned $P(\text{pneumonia})$ rather
-than the confidence of the predicted class as \citet[Sec.~2]{guo2017calibration} do, and treat ECE as
-descriptive. By Bayes' rule, a change in class proportions alone adds a constant to the true log-odds,
-whereas temperature scaling divides the logit by a constant, so it cannot correct that part of the shift
-between validation and test; we did not test how much this limited its effect.
+\paragraph{Grad-CAM.} The maps changed when the trained weights were re-initialised, so they depend on the
+trained parameters. This does not show that they reflect what a model uses: such checks can rule a method out,
+not in \citep[Sec.~6]{adebayo2018sanity}. For our networks the check is also weaker than it may appear. Both end
+in global average pooling and a single linear output, so the Grad-CAM weight of each feature map is its
+output-layer weight up to a constant and the sign of the predicted class, and re-initialising the output layer
+alone replaces the weighting. After that first step, the maps of C1, C2, R1 and S1 were already nearly unrelated
+to the trained maps (median $\rho$ at most \pn{rnd.step1.max_other}), so the later steps could show little
+further change. Independent layer randomisation \citep[Sec.~3.2]{adebayo2018sanity}, which we did not run, would
+test the blocks one at a time. R2's maps kept a median $\rho$ of \pn{rnd.r2.step1} after the first step; we did
+not investigate why. Only the seed-0 models were examined, and the border share of a map upsampled from
+$7\times7$ is a rough measure.
 
-\paragraph{Grad-CAM.} The maps passed the cascading randomisation check: they changed when the trained
-weights were re-initialised. This shows that they depend on the trained parameters, not that they reflect
-what a model uses; such checks can rule a method out, not in \citep[Sec.~6]{adebayo2018sanity}. For our
-networks the check is also weaker than it may appear. Both end in global average pooling and a single
-linear output, so the Grad-CAM weight of each feature map equals that map's output-layer weight divided by
-the 49 cells of the $7\times7$ map (negated for normal maps), and re-initialising the output layer alone
-replaces the weighting of the feature maps. After that first step, the maps of C1, C2, R1 and S1 were
-already nearly unrelated to the trained maps (median $\rho$ at most \pn{rnd.step1.max_other}), so the
-later steps, which re-initialise the convolutional blocks, could show little further change for them.
-Independent layer randomisation \citep[Sec.~3.2]{adebayo2018sanity}, which we did not run, would test the
-blocks one at a time. R2's maps kept a median $\rho$ of \pn{rnd.r2.step1} after the first step; we did not
-investigate why. Only the seed-0 model of each configuration was examined, the border share of a coarse
-map upsampled from $7\times7$ is a rough measure, and we had no lesion annotations to compare the maps
-with.
+\paragraph{Visual check.} $\kappa$ was higher for devices than for markers in both parts. For marker overlap,
+high observed agreement ($p_o$ \pn{a9.p2.marker.po}) came with a lower $\kappa$ (\pn{a9.p2.marker.kappa}) and a
+wide interval, because `yes' was rare and chance agreement high ($p_e$ \pn{a9.p2.marker.pe}): the first paradox
+of \citet[p.~544]{feinstein1990paradoxes}. All overlaps reported by both raters were on X-rays labelled
+pneumonia for devices and on X-rays labelled normal for markers. This pattern is consistent with a shortcut but does not
+establish one: the grouping was not pre-specified, it rests on few X-rays (\pn{a9.both.device.xrays} and
+\pn{a9.both.marker.xrays}), the region $R$ was broad, and overlap does not show that a model uses the object. We
+did not examine whether devices are more frequent on X-rays labelled pneumonia in this dataset. The raters were
+not radiologists, one was a language model, both had seen labelled figures before rating, and rater~2 answered
+`unclear' more often than rater~1. The check is not a validated measurement.
 
-\paragraph{Visual check.} $\kappa$ was higher for devices than for markers in both parts. For marker
-overlap, a high observed agreement ($p_o$ \pn{a9.p2.marker.po}) came with a lower $\kappa$
-(\pn{a9.p2.marker.kappa}) and a wide interval, because `yes' was rare and the chance agreement high
-($p_e$ \pn{a9.p2.marker.pe}): the first paradox of \citet[p.~544]{feinstein1990paradoxes}, and the reason
-$p_o$ and the full tables are reported with $\kappa$. The grouping by true label (devices on X-rays
-labelled pneumonia, markers on X-rays labelled normal) was not pre-specified and rests on few X-rays
-(\pn{a9.both.device.xrays} and \pn{a9.both.marker.xrays}), some of which appear in the maps of more than one
-model. The region $R$ was broad (median share \pn{a9.r_area.median} of the image) and touched the border in
-\pn{a9.r_touch} of the \pn{a9.n_maps} maps, so its overlap with an object is a weak indication, and it does
-not show that a model uses the object. We did not examine whether devices are more frequent on X-rays
-labelled pneumonia in this dataset. The pattern is consistent with a shortcut but does not establish one;
-had there been no pattern, that would not have shown the absence of one. The raters were not radiologists,
-one was a language model, both had seen labelled figures before rating, and rater~2 answered `unclear'
-more often than rater~1 (\pn{a9.unclear.r2} `unclear' answers against \pn{a9.unclear.r1}). The check is not a
-validated measurement.
-
-\paragraph{Data.} All images come from one public dataset, collected at one hospital from children aged
-one to five years \citep[STAR Methods]{kermany2018}, used at $224\times224$ as MedMNIST+ releases it.
-There was no external test set, the split is not documented to be at patient level, and the test set
-contains \pn{dup.within_test} pairs of identical images, which were kept. The results say nothing about
-other hospitals, ages, equipment or image sizes. Nothing here supports clinical use; the MedMNIST authors
-state that the dataset is not intended for clinical use \citep[Usage Notes]{yang2021medmnistv2}.
+\paragraph{Data.} All images come from one public dataset, collected at one hospital from children aged one to
+five years. There was no external test set, and patient-level separation of the splits is not documented. The
+results say nothing about other hospitals, ages, equipment or image sizes. Nothing here supports clinical use,
+for which the dataset is not intended \citep[Usage Notes]{yang2021medmnistv2}.
 
 \section{Reproducibility, amendments and deviations}\label{sec:repro}
 
 \paragraph{Pre-registration.} The protocol was committed to the project's git repository on
 \pn{repro.protocol.date} (commit \texttt{\pn{repro.protocol.commit}}), before the first training job
 (\pn{repro.first_job.date}). It was not lodged with a public registry: the record is the repository's own
-history, whose timestamps come from the author's computer. Before publication the history was rewritten
-once to remove a private planning note and personal details; a map from the original to the new commit
-hashes is in the repository (\texttt{docs/commit-map.md}). Every amendment and deviation is dated in the
-protocol's Section~10.
+history, whose timestamps come from the author's computer. That history was rewritten once to remove a private
+planning note and personal details; \texttt{docs/commit-map.md} maps the original to the new commit hashes.
 
 \paragraph{Amendments} (before any test result): A1 replaced the planned perceptual-hash duplicate check
 by correlation (Section~\ref{sec:data}); A2 fixed the augmentation details; A3 the custom CNN; A4
@@ -533,25 +465,23 @@ repository's tests; the training code was unchanged since a commit whose suite h
 platform, and the later jobs stopped unless their suite passed.
 
 \paragraph{Events during rating.} (i) Rater~1 asked a separate Claude session assisting with the project
-whether a letter cut off by the image edge counts; the answer only quoted the instructions, and no item
-was named. (ii) A format check of rater~1's form found four answers with a stray space; the assisting
-session saw only line numbers and the type of problem, and rater~1 corrected them before the form was
-fixed by its hash. (iii) Rater~2 met a question during rating, not before it as the instructions ask:
-whether small, regularly spaced tick marks along an image edge count as markers. It answered `unclear'
-for the marker question wherever such marks were the only candidate, and changed one earlier answer
-accordingly; we count this as a deviation from the instructions. (iv) Rater~2's context was compacted at
-Part~2, item 89, after the page was viewed and before its answers were written; by its record, the
-answers were written from that viewing, without viewing the page again. (v) After rater~1's form was fixed, part of rater~2's record, stating one
-of its answers, was seen by rater~1 and the assisting session before the analysis.
+whether a letter cut off by the image edge counts; the answer only quoted the instructions, and no item was
+named. (ii) A format check found a stray space in four of rater~1's answers; the assisting session saw only line
+numbers and the type of problem, and rater~1 corrected them before the form was fixed by its hash. (iii)
+Rater~2 met a question during rating, not before it as the instructions ask: whether small, regularly spaced
+tick marks along an image edge count as markers. It answered `unclear' wherever such marks were the only
+candidate, and changed one earlier answer accordingly; we count this as a deviation from the instructions. (iv)
+Rater~2's context was compacted at Part~2, item 89, after the page was viewed and before its answers were
+written; by its record, the page was not viewed again. (v) After rater~1's form was fixed, part of rater~2's
+record, stating one of its answers, was seen by rater~1 and the assisting session before the analysis.
 
 \paragraph{Corrections and checks.} The protocol gave the uniform border share as 36\,\%
 ($1-0.8^2$); the correct value for a 22-pixel border is \pn{gc.uniform} (A8). Amendment A4 rested on a
-premise that proved wrong for our models (adaptive average pooling to $1\times1$ is already a mean); its
-change computes the same quantity and was kept. A first evaluation job stopped at its test gate, before
+wrong premise (adaptive average pooling to $1\times1$ is already a mean); its change computes the same quantity
+and was kept. A first evaluation job stopped at its test gate, before
 any checkpoint or image was read, because a new test used a scikit-learn argument absent from the job's
-version; the evaluation results come from the second job, and
-the Grad-CAM job read the test images afterwards. No test image was flagged as a duplicate, so the
-planned result without such images does not arise.
+version; the evaluation results come from the second job. No test image was
+flagged as a duplicate, so the planned result without such images does not arise.
 
 \paragraph{Not done.} The exploratory linear probe of the protocol (``if time allows'') was not run.
 Of the checks of \citet{adebayo2018sanity}, only cascading model-parameter randomisation was run, not
@@ -572,7 +502,6 @@ both forms and the key. Trained weights are not included \TODO{decide where to h
 data are not redistributed, except the X-rays shown in figures and on the rating sheet (CC BY 4.0).
 
 \clearpage
-\midlacknowledgments{\TODO{AI-assistance statement and acknowledgements; wording to confirm with the author.}}
 
 \bibliography{references}
 
@@ -609,31 +538,31 @@ X-rays: PneumoniaMNIST, MedMNIST+ \citep{medmnistplus_zenodo}, from \citet{kerma
 
 \begin{figure}[htbp]
 \floatconts{fig:maps_c1}
-{\caption{Displayed Grad-CAM maps, C1 (seed 0). X-rays: PneumoniaMNIST, MedMNIST+ \citep{medmnistplus_zenodo}, from \citet{kermany2018}, CC BY 4.0; changed by overlaying the maps and the border (links: Appendix~\ref{app:maps}).}}
+{\caption{Displayed Grad-CAM maps, C1 (seed 0). X-rays: PneumoniaMNIST \citep{medmnistplus_zenodo}, CC BY 4.0, maps and border overlaid (links: Appendix~\ref{app:maps}).}}
 {\includegraphics[width=\linewidth]{gradcam_displayed_C1.png}}
 \end{figure}
 
 \begin{figure}[htbp]
 \floatconts{fig:maps_c2}
-{\caption{Displayed Grad-CAM maps, C2 (seed 0). X-rays: PneumoniaMNIST, MedMNIST+ \citep{medmnistplus_zenodo}, from \citet{kermany2018}, CC BY 4.0; changed by overlaying the maps and the border (links: Appendix~\ref{app:maps}).}}
+{\caption{Displayed Grad-CAM maps, C2 (seed 0). X-rays: PneumoniaMNIST \citep{medmnistplus_zenodo}, CC BY 4.0, maps and border overlaid (links: Appendix~\ref{app:maps}).}}
 {\includegraphics[width=\linewidth]{gradcam_displayed_C2.png}}
 \end{figure}
 
 \begin{figure}[htbp]
 \floatconts{fig:maps_r1}
-{\caption{Displayed Grad-CAM maps, R1 (seed 0). X-rays: PneumoniaMNIST, MedMNIST+ \citep{medmnistplus_zenodo}, from \citet{kermany2018}, CC BY 4.0; changed by overlaying the maps and the border (links: Appendix~\ref{app:maps}).}}
+{\caption{Displayed Grad-CAM maps, R1 (seed 0). X-rays: PneumoniaMNIST \citep{medmnistplus_zenodo}, CC BY 4.0, maps and border overlaid (links: Appendix~\ref{app:maps}).}}
 {\includegraphics[width=\linewidth]{gradcam_displayed_R1.png}}
 \end{figure}
 
 \begin{figure}[htbp]
 \floatconts{fig:maps_r2}
-{\caption{Displayed Grad-CAM maps, R2 (seed 0). X-rays: PneumoniaMNIST, MedMNIST+ \citep{medmnistplus_zenodo}, from \citet{kermany2018}, CC BY 4.0; changed by overlaying the maps and the border (links: Appendix~\ref{app:maps}).}}
+{\caption{Displayed Grad-CAM maps, R2 (seed 0). X-rays: PneumoniaMNIST \citep{medmnistplus_zenodo}, CC BY 4.0, maps and border overlaid (links: Appendix~\ref{app:maps}).}}
 {\includegraphics[width=\linewidth]{gradcam_displayed_R2.png}}
 \end{figure}
 
 \begin{figure}[htbp]
 \floatconts{fig:maps_s1}
-{\caption{Displayed Grad-CAM maps, S1 (seed 0). X-rays: PneumoniaMNIST, MedMNIST+ \citep{medmnistplus_zenodo}, from \citet{kermany2018}, CC BY 4.0; changed by overlaying the maps and the border (links: Appendix~\ref{app:maps}).}}
+{\caption{Displayed Grad-CAM maps, S1 (seed 0). X-rays: PneumoniaMNIST \citep{medmnistplus_zenodo}, CC BY 4.0, maps and border overlaid (links: Appendix~\ref{app:maps}).}}
 {\includegraphics[width=\linewidth]{gradcam_displayed_S1.png}}
 \end{figure}
 
