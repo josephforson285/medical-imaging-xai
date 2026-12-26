@@ -133,7 +133,7 @@ afterwards is a \emph{deviation} (Section~\ref{sec:repro}).
 Five configurations were compared, each trained with seeds 0, 1 and 2 (15 runs):
 C1 and C2, a custom CNN trained from random initialisation without and with augmentation;
 R1 and R2, ResNet18 \citep{he2015resnet} initialised with torchvision's ImageNet weights
-(\texttt{IMAGENET1K\_V1}) \TODO{ImageNet terms of access to read before publication} and fine-tuned end to end, without and with augmentation; and S1, ResNet18 from
+(\texttt{IMAGENET1K\_V1}) and fine-tuned end to end, without and with augmentation; and S1, ResNet18 from
 random initialisation without augmentation. S1 against R1 examines pretraining; C1 against S1
 compares two architectures trained from scratch, which differ in several features at once.
 
@@ -498,8 +498,9 @@ count parameters) ran on a laptop CPU with the versions pinned in \texttt{requir
 
 \paragraph{Availability.} The repository \TODO{URL after the first push} holds the code, tests,
 protocol, decision log, run records, logits, analysis outputs, Grad-CAM maps, the visual-check sheet,
-both forms and the key. Trained weights are not included \TODO{decide where to host the weights}. The
-data are not redistributed, except the X-rays shown in figures and on the rating sheet (CC BY 4.0).
+both forms and the key. Trained weights are not included \TODO{decide where to host the weights}. R1 and
+R2 start from torchvision's ImageNet weights, for which torchvision states no specific licence; ImageNet's terms
+of access limit the database itself to non-commercial research and educational use. The data are not redistributed, except the X-rays shown in figures and on the rating sheet (CC BY 4.0).
 
 \clearpage
 

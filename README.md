@@ -125,7 +125,7 @@ Each folder in `kaggle/` is one Kaggle job: a script plus `kernel-metadata.json`
   - Yang, J. et al. *MedMNIST v2 – A large-scale lightweight benchmark for 2D and 3D biomedical image classification.* Scientific Data 10, 41 (2023).
   - Doerrich, S., Di Salvo, F., Brockmann, J. & Ledig, C. *Rethinking model prototyping through the MedMNIST+ dataset collection.* arXiv:2404.15786.
   - Source images: Kermany, D. S. et al. *Identifying medical diagnoses and treatable diseases by image-based deep learning.* Cell 172, 1122–1131 (2018).
-- **ImageNet ResNet18 weights:** torchvision `IMAGENET1K_V1`, downloaded at run time and checked by SHA-256. They are not redistributed here.
+- **ImageNet ResNet18 weights:** torchvision `IMAGENET1K_V1`, downloaded at run time and checked by SHA-256. They are not redistributed here. torchvision states no specific licence for them; ImageNet's terms limit the database itself to non-commercial research and educational use, so check that your use is allowed.
 
 ## Licence
 
