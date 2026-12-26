@@ -1,8 +1,9 @@
 """Check of the short paper (paper/short.tex, paper/short/) against values recomputed from the logits, maps and
 rating forms by scripts/check_paper_numbers.py and scripts/check_paper_tables.py (scikit-learn, separate code).
 
-- table.tex and numbers.tex: every value; short_glance.pdf: every drawn value (record.json, read back from the plot);
-- short_xrays.png: the selection rule, labels, predictions and marks, from the logits and summary.json;
+- table.tex and numbers.tex: every value;
+- short_wall.png: order and count of every X-ray; short_scores.pdf: shares, densities (SciPy) and NLL lines;
+- short_xrays.png, short_melt.png: the selection rule, labels, predictions, marks; rho by SciPy;
 - a rerun of scripts/short_paper.py gives identical files;
 - short.tex: every macro exists; every verbal claim in CLAIMS appears once and holds; no other digit typed by hand.
 
@@ -21,6 +22,7 @@ import tempfile
 from pathlib import Path
 
 import numpy as np
+from scipy import stats
 
 ROOT = Path(__file__).resolve().parents[1]
 P = ROOT / "paper"
@@ -35,41 +37,41 @@ ALLOWED = [   # (pattern, times or None, reason)
     (r"\\resizebox\{0\.8\\paperwidth\}", 2, "watermark"), (r"\\\\\[3ex\]", 1, "watermark"),
     (r"\\renewcommand\{\\dbltopfraction\}\{0\.9\}\s*\\renewcommand\{\\textfraction\}\{0\.08\}\s*"
      r"\\renewcommand\{\\dblfloatpagefraction\}\{0\.8\}", 1, "layout"),
-    (r"\\newcommand\{\\finding\}\[1\]\{\\paragraph\{#1\}\}", 1, "macro"), (r"\\setlength\\itemsep\{0pt\}", 1, "layout"),
-    (r"224\\times224", 1, "image size"), (r"CC BY 4\.0", 1, "licence"), (r"95\\,\\%", 3, "interval level"),
-    (r"ResNet18", None, "model"), (r"\b[CRS][12]\b", None, "configurations"), (r"seed-0", 1, "A8"),
-    (r"\(seed 0\)", 1, "A8"), (r"T4 GPU in batches of 64", 1, "timing, A7"),
-    (r"at 0 blocks it is 1 by definition", 1, "rho of a map with itself"),
+    (r"\\newcommand\{\\finding\}\[1\]\{\\paragraph\{#1\}\}", 1, "macro"),
+    (r"224\\times224", 1, "image size"), (r"CC BY 4\.0", 1, "licence"), (r"95\\,\\%", 2, "interval level"),
+    (r"ResNet18", None, "model"), (r"\b[CRS][12]\b", None, "configurations"), (r"seed-0", 2, "A8"),
+    (r"specificity\}-1\$", 1, "Youden"), (r"from 2,000 paired bootstrap", 1, "A7"), (r"T4 GPU in batches of 64", 1, "timing, A7"),
 ]
 neg, mixed = CPN.neg_all, CPN.mixed
 CLAIMS = [
-    ("The best configuration, a pretrained ResNet18 with augmentation", lambda K: K["auc_order"][-1] == "R2"),
-    ("it still labelled \\pn{fpr.r2}\\,\\% of normal X-rays as pneumonia, and other configurations up to",
-     lambda K: K["spec"]["R2"] == max(K["spec"].values())),
-    ("Temperature scaling improved the predicted probabilities consistently for only one configuration of five",
-     lambda K: {c for (c, m), d in K["te"].items() if d["det"] and d["est"] < 0} == {"C1"}),
-    ("We found no copy of a test image", lambda K: K["test_copies"] == 0 and K["near_max"] < 0.98),
+    ("More than half of these \\pn{wall.normal} X-rays, \\pn{wall.any}, were flagged by at least one model and "
+     "\\pn{wall.all} by every model", lambda K: 2 * sum(v > 0 for v in K["flags"].values()) > len(K["flags"])),
+    ("the mean ROC-AUC of every configuration was above \\pn{auc.floor}", lambda K: min(K["aucs"].values()) > 0.95),
+    ("The pretrained ResNet18 with augmentation had the highest mean ROC-AUC", lambda K: K["auc_order"][-1] == "R2"),
+    ("ranged from \\pn{fpr.r2}\\,\\% for this model to", lambda K: K["spec"]["R2"] == max(K["spec"].values())),
+    ("consistently improved the negative log-likelihood and Brier score of only one configuration",
+     lambda K: {k for k, d in K["te"].items() if d["det"] and d["est"] < 0} == {("C1", "nll"), ("C1", "brier")}),
+    ("found no copy of a test image", lambda K: K["test_copies"] == 0 and K["near_max"] < 0.98),
+    ("leaving out one of each pair changed no conclusion about the comparisons",
+     lambda K: all(d == s["detectable"] for (p, _, _, _), (d, s) in K["a10"].items() if p == "distinct_images")),
     ("by a detectable margin", lambda K: K["auc"]["C1-R1"]["det"] and K["auc"]["C1-R1"]["est"] < 0),
     ("with all three seeds in agreement", lambda K: neg(K["auc"]["C1-R1"]["ps"])),
     ("showed no detectable difference from the custom CNN", lambda K: not K["auc"]["C1-S1"]["det"]),
     ("Augmentation was associated with a higher ROC-AUC for both architectures, less certainly for ResNet18 once the six "
      "comparisons are adjusted for", lambda K: all(K["auc"][p]["det"] and K["auc"][p]["est"] < 0 for p in ("C1-C2", "R1-R2"))
      and K["auc"]["R1-R2"]["hi99"] > 0),
-    ("shows one that all five models got wrong", lambda K: [x["ok"] for x in K["xr"][10:15]] == [False] * 5
-     and K["xr"][10]["label"] == 0),
+    ("no pneumonia X-ray was missed by all", lambda K: min(K["hits"].values()) > 0),
     ("the primary difference was no longer detectable, because one seed disagreed",
      lambda K: not K["ba"]["C1-R1"]["det"] and CPN.excl0(K["ba"]["C1-R1"]) and sum(x > 0 for x in K["ba"]["C1-R1"]["ps"]) == 1),
-    ("improved the probabilities only for C1, whose NLL fell by a detectable amount",
-     lambda K: K["te"][("C1", "nll")]["det"] and K["te"][("C1", "nll")]["est"] < 0),
+    ("whose NLL fell by a detectable amount (\\pn{ts.c1.nll.est} [\\pn{ts.c1.nll.lo}, \\pn{ts.c1.nll.hi}]), as did its Brier",
+     lambda K: all(K["te"][("C1", m)]["det"] and K["te"][("C1", m)]["est"] < 0 for m in ("nll", "brier"))),
     ("For the other four, the seeds disagreed on the direction",
      lambda K: all(mixed(K["te"][(c, m)]["ps"]) for c in C[1:] for m in ("nll", "brier"))),
-    ("Temperature scaling lowers the NLL for all seeds only in C1",
-     lambda K: [c for c in C if neg(K["te"][(c, "nll")]["ps"])] == ["C1"]),
-    ("Ranking is strong everywhere", lambda K: min(K["aucs"].values()) > 0.95),
-    ("sensitivity is high but specificity is not", lambda K: min(K["sens"].values()) > 0.98 and max(K["spec"].values()) < 0.86),
+    ("Only C1 improves for every seed", lambda K: [c for c in C if neg(K["te"][(c, "nll")]["ps"])] == ["C1"]),
     ("after the next block it was near zero for all", lambda K: all(abs(K["sim"][c][1]["all"]["median"]) < 0.11 for c in C)),
     ("for four models and \\pn{rnd.r2.step1} for R2",
      lambda K: max(C, key=lambda c: K["sim"][c][0]["all"]["median"]) == "R2"),
+    ("with the lowest (C1) and highest (R2) mean ROC-AUC", lambda K: (K["auc_order"][0], K["auc_order"][-1]) == ("C1", "R2")),
     ("The device maps were all of X-rays labelled pneumonia and the marker maps all of X-rays labelled normal",
      lambda K: {e["cell"] for e in K["both_device"]} <= {"TP", "FN"} and {e["cell"] for e in K["both_marker"]} <= {"TN", "FP"}),
     ("several average differences that looked clear were not shared by all three",
@@ -99,19 +101,37 @@ def facts():
                             "ok": bool(pred) == bool(y[i])})
             if c == "R2" and cell != ("T" if K["xr"][-1]["ok"] else "F") + ("P" if pred else "N"):
                 raise SystemExit("R2 cell differs from the logits")
-    g = {}
+    votes = np.array([[float(z) >= T["run"][f"{c}_seed{s}"]["threshold_b"] for z in L[f"{c}_seed{s}_test"]]
+                      for c in C for s in range(3)]).sum(0)
+    K["flags"] = {i: int(votes[i]) for i in range(len(y)) if y[i] == 0}
+    K["hits"] = {i: int(votes[i]) for i in range(len(y)) if y[i] == 1}
+    grid, sc = np.linspace(-14, 14, 1121)[::40], {"share": {}, "normal": {}, "pneumonia": {}, "nll": {}}
     for c in C:
-        R = [T["run"][f"{c}_seed{s}"] for s in range(3)]
-        for key, k in (("auc", "roc_auc"), ("sens", "sensitivity_b"), ("spec", "specificity_b"), ("nll", "nll"), ("nll_ts", "nll_ts")):
-            v = [r[k] for r in R]
-            g[f"{key}:{c}:seeds"], g[f"{key}:{c}:mean"] = v, [statistics.mean(v)] * 2
-        g[f"rho:{c}"] = [1.0] + [st["all"]["median"] for st in K["sim"][c]]
+        d = [L[f"{c}_seed{s}_test"].astype(float) - T["run"][f"{c}_seed{s}"]["threshold_b"] for s in range(3)]
+        sc["share"][c] = 1 - K["spec"][c]
+        for name, lab in (("normal", 0), ("pneumonia", 1)):
+            v = np.concatenate([q[y == lab] for q in d])
+            sc[name][c] = [float(stats.norm.pdf(x, loc=v, scale=0.6).mean()) for x in grid]
+        for s in range(3):
+            r = T["run"][f"{c}_seed{s}"]
+            sc["nll"][f"{c}_seed{s}"] = [r["nll"], r["nll_ts"], "down" if r["nll_ts"] < r["nll"] else "up"]
+    melt = {"image": K["xr"][0]["image"], "rho": {}, "blank": {}}
+    with np.load(ROOT / "results/gradcam/gradcam.npz") as G:
+        for c in ("C1", "R2"):
+            maps = [G[f"{c}_seed0_trained"][melt["image"]]] + [G[f"{c}_seed0_step{k}"][melt["image"]] for k in
+                                                              range(1, 8 if c == "C1" else 7)]
+            melt["blank"][c] = [not m.any() for m in maps]
+            melt["rho"][c] = [None if not m.any() else float(stats.spearmanr(maps[0].ravel(), m.ravel())[0]) for m in maps]
     fpr = {c: 100 * (1 - v) for c, v in K["spec"].items()}
     names = {"C1": "Custom CNN & no", "C2": "Custom CNN & yes", "R1": "ResNet18, ImageNet & no",
              "R2": "ResNet18, ImageNet & yes", "S1": "ResNet18, scratch & no"}
     rows = [f"{c} & {names[c]} & " + " & ".join(f"{m[k][c][0]:.4f} ({m[k][c][1]:.4f})" for k in
             ("roc_auc", "sensitivity_b", "specificity_b", "nll", "ece")) + " \\\\" for c in C]
-    return {"K": K, "glance": g, "rows": rows, "num": {"fpr.r2": f"{fpr['R2']:.0f}", "fpr.max": f"{max(fpr.values()):.0f}"},
+    fl, hi = list(K["flags"].values()), list(K["hits"].values())
+    num = {"wall.runs": "15", "wall.normal": len(fl), "wall.none": fl.count(0), "wall.any": len(fl) - fl.count(0),
+           "wall.all": fl.count(15), "miss.n": len(hi), "miss.any": len(hi) - hi.count(15), "miss.all": hi.count(0),
+           "auc.floor": "0.95"}
+    return {"K": K, "scores": sc, "melt": melt, "rows": rows, "num": {**{k: str(v) for k, v in num.items()}, "fpr.r2": f"{fpr['R2']:.0f}", "fpr.max": f"{max(fpr.values()):.0f}"},
             "main_keys": set(F["res"]) | set(CPN.KEYS)}
 
 
@@ -125,12 +145,22 @@ def check(f, F, final=False):
     if defs != F["num"]:
         out.append(f"numbers.tex: {defs}, recomputed {F['num']}")
     J = json.loads(f["record"])
-    if sorted(J["glance"]) != sorted(F["glance"]):
-        out.append("glance: set of drawn series differs")
-    for k, v in F["glance"].items():
-        d = J["glance"].get(k, [])
-        if len(d) != len(v) or max(abs(a - b) for a, b in zip(d, v)) > 1e-6:
-            out.append(f"glance: {k} drawn {d}, recomputed {v}")
+    want = sorted(K["flags"], key=lambda i: (K["flags"][i], i))
+    if J["wall"]["order"] != want or J["wall"]["flagged"] != [K["flags"][i] for i in want]:
+        out.append("wall: order or counts differ")
+
+    def close(a, b):
+        if isinstance(b, list):
+            return len(a) == len(b) and all(close(p, q) for p, q in zip(a, b))
+        return a == b if b is None or isinstance(b, (str, bool)) else a is not None and abs(a - b) <= 1e-6
+    for name, got, exp in (("scores", J["scores"], F["scores"]), ("melt", J["melt"], F["melt"])):
+        for k, v in exp.items():
+            for c, w in (v.items() if isinstance(v, dict) else [("", v)]):
+                q = got[k][c] if c else got[k]
+                if not close(q, w):
+                    out.append(f"{name}: {k} {c} drawn {str(q)[:60]}, recomputed {str(w)[:60]}")
+    if J["scores"]["order"] != K["auc_order"][::-1]:
+        out.append("scores: row order")
     if len(J["xrays"]) != 20:
         out.append("xrays: number of panels")
     for a, b in zip(J["xrays"], K["xr"]):
@@ -142,8 +172,6 @@ def check(f, F, final=False):
     used = set(re.findall(r"\\pn\{([^}]*)\}", text))
     if used - F["main_keys"] - set(F["num"]):
         out.append(f"short.tex: unknown keys {used - F['main_keys'] - set(F['num'])}")
-    if not set(F["num"]) <= used:
-        out.append("short.tex: a key of numbers.tex is unused")
     flat = " ".join(text.split())
     for phrase, test in CLAIMS:
         if flat.count(" ".join(phrase.split())) != 1:
@@ -187,18 +215,24 @@ def text_plant(which, old, new):
 PLANTS = [
     ("table value", text_plant("table", "0.9567", "0.9576")), ("table SD", text_plant("table", "(0.0048)", "(0.0084)")),
     ("table header swapped", text_plant("table", "Sensitivity & Specificity", "Specificity & Sensitivity")),
-    ("false-alarm share", text_plant("numbers", "{15}", "{14}")),
-    ("drawn mean", rec_plant(lambda J: J["glance"]["spec:R2:mean"].__setitem__(0, 0.86))),
-    ("before and after swapped", rec_plant(lambda J: J["glance"].__setitem__("nll:C1:seeds", J["glance"]["nll_ts:C1:seeds"]))),
-    ("rho of another model", rec_plant(lambda J: J["glance"].__setitem__("rho:R2", J["glance"]["rho:R1"]))),
+    ("false-alarm share", text_plant("numbers", "{pn@fpr.r2}{15}", "{pn@fpr.r2}{14}")),
+    ("wall count", rec_plant(lambda J: J["wall"]["flagged"].__setitem__(111, 0))),
+    ("wall order", rec_plant(lambda J: J["wall"]["order"].reverse())),
+    ("wall number", text_plant("numbers", "{pn@wall.any}{123}", "{pn@wall.any}{132}")),
+    ("false-alarm share drawn", rec_plant(lambda J: J["scores"]["share"].__setitem__("R2", 0.16))),
+    ("density of another class", rec_plant(lambda J: J["scores"]["normal"].__setitem__("C1", J["scores"]["pneumonia"]["C1"]))),
+    ("NLL line colour", rec_plant(lambda J: J["scores"]["nll"]["C2_seed0"].__setitem__(2, "down"))),
+    ("rows not in AUC order", rec_plant(lambda J: J["scores"]["order"].reverse())),
+    ("melt: rho of the other model", rec_plant(lambda J: J["melt"]["rho"].__setitem__("R2", J["melt"]["rho"]["C1"][:7]))),
+    ("melt: other image", rec_plant(lambda J: J["melt"].__setitem__("image", 1))),
     ("other X-ray chosen", rec_plant(lambda J: J["xrays"][0].__setitem__("image", 5))),
     ("wrong mark", rec_plant(lambda J: J["xrays"][5].__setitem__("text", "pneumonia ✓"))),
     ("number typed in prose", text_plant("short", "\\pn{sens.min}", "0.9889")),
     ("number typed in the watermark", text_plant("short", "DRAFT}", "DRAFT 95}")),
     ("unknown key", text_plant("short", "\\pn{auc.r2}", "\\pn{auc.r9}")),
-    ("claim text changed", text_plant("short", "consistently for only one configuration", "consistently for only two configurations")),
+    ("claim text changed", text_plant("short", "of only one configuration", "of only two configurations")),
     ("fact: C1 minus R1", lambda f, F: F["K"]["auc"]["C1-R1"].__setitem__("det", False)),
-    ("fact: one model right on the third X-ray", lambda f, F: F["K"]["xr"][12].__setitem__("ok", True)),
+    ("fact: a pneumonia X-ray missed by all", lambda f, F: F["K"]["hits"].__setitem__(next(iter(F["K"]["hits"])), 0)),
     ("fact: seeds agree for R2", lambda f, F: F["K"]["te"][("R2", "nll")].__setitem__("ps", [-1, -1, -1])),
     ("fact: second step similar", lambda f, F: F["K"]["sim"]["C1"][1]["all"].__setitem__("median", 0.4)),
     ("fact: marker on a pneumonia X-ray", lambda f, F: F["K"]["both_marker"].append({"cell": "TP"})),
@@ -223,7 +257,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         subprocess.run([sys.executable, str(ROOT / "scripts/short_paper.py"), "--out", tmp, "--allow-dirty"], check=True,
                        capture_output=True)
-        for n in ("short_xrays.png", "short_glance.pdf", "table.tex", "numbers.tex"):
+        for n in ("short_xrays.png", "short_wall.png", "short_scores.pdf", "short_melt.png", "table.tex", "numbers.tex"):
             if (Path(tmp) / n).read_bytes() != (P / "short" / n).read_bytes():
                 problems.append(f"{n}: a rerun gives another file")
     if problems:

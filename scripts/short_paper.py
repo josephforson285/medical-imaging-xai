@@ -1,13 +1,17 @@
-"""Figures, table and extra numbers of the short paper (paper/short/short.tex): plotting only, no model is run.
+"""Figures, table and extra numbers of the short paper (paper/short.tex): plotting only, no model is run.
 
-Everything comes from committed results; the short paper reports the same study as paper/main.tex and
-contains no new analysis. Outputs (checked by scripts/check_short_paper.py):
-  short_xrays.png   four test X-rays (rows) with the seed-0 Grad-CAM map of each configuration (columns).
-      Selection rule, no choice by eye: the first (lowest index) displayed image of A8 in each outcome
-      cell of R2, the configuration with the highest mean ROC-AUC. Maps as in scripts/figures_gradcam.py: predicted
-      class at the model's threshold (b), bilinear, divided by their own maximum, viridis, 50 % opacity.
-  short_glance.pdf  (a) ROC-AUC, (b) sensitivity and specificity at threshold (b), (c) NLL before and
-      after temperature scaling (seeds and means), (d) median Spearman rho by randomisation step.
+Everything comes from committed results; the short paper reports the same study as paper/main.tex. The figures
+are descriptive and were fixed in protocol A11 before they were computed. Outputs (checked by
+scripts/check_short_paper.py):
+  short_wall.png    all 234 normal test images, coloured by how many of the 15 runs call them pneumonia at their
+      own threshold (b); ordered by that number, then by test index.
+  short_scores.pdf  (a) distribution of z - t_b by true label, three seeds pooled (Gaussian kernel, one bandwidth);
+      (b) NLL before and after temperature scaling, one line per seed.
+  short_xrays.png   four test X-rays with the seed-0 Grad-CAM map of each configuration. Rule: the first (lowest
+      index) displayed image of A8 in each outcome cell of R2, the highest mean ROC-AUC. Maps as in
+      scripts/figures_gradcam.py: predicted class at threshold (b), bilinear, divided by their own maximum.
+  short_melt.png    the maps of one image (first displayed true positive of R2) for C1 and R2, trained and after
+      re-initialising 1, 2, ... blocks from the output; Spearman's rho with the trained map.
   table.tex, numbers.tex, record.json
 
 Usage: python scripts/short_paper.py [--out DIR] [--force] [--allow-dirty]
@@ -29,18 +33,21 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import torch  # noqa: E402
 
-from src.gradcam import scale_for_display, upsample  # noqa: E402
+from src.gradcam import scale_for_display, spearman, upsample  # noqa: E402
 from src.train import code_commit  # noqa: E402
 
 C = ["C1", "C2", "R1", "R2", "S1"]
 CELLS = ["TP", "TN", "FP", "FN"]
 NAMES = {"C1": ("Custom CNN", "no"), "C2": ("Custom CNN", "yes"), "R1": ("ResNet18, ImageNet", "no"),
          "R2": ("ResNet18, ImageNet", "yes"), "S1": ("ResNet18, scratch", "no")}
-BLUE, ORANGE, INK, GREY = "#257de0", "#f47230", "0.15", "0.6"
+BLUE, ORANGE, RED, INK = "#257de0", "#f47230", "#c81e1e", "0.15"
+BANDWIDTH, HEIGHT = 0.6, 3.6          # logits; rows per unit of density
+WALL = matplotlib.colors.LinearSegmentedColormap.from_list("wall", ["#ffffff", "#ffd9a0", "#ff8a4c", "#e02020"])
 FONT, DPI = 8, 330
 SOURCES = {"analysis": "results/evaluation/analysis.json", "summary": "results/gradcam/summary.json",
-           "gradcam": "results/gradcam/gradcam.npz", "data": "data/pneumoniamnist_224.npz"}
-FILES = ["short_xrays.png", "short_glance.pdf", "table.tex", "numbers.tex", "record.json"]
+           "gradcam": "results/gradcam/gradcam.npz", "data": "data/pneumoniamnist_224.npz",
+           "logits": "results/evaluation/logits.npz"}
+FILES = ["short_xrays.png", "short_wall.png", "short_scores.pdf", "short_melt.png", "table.tex", "numbers.tex", "record.json"]
 
 
 def xrays_figure(A, S, path):
@@ -48,7 +55,7 @@ def xrays_figure(A, S, path):
         images, labels = d["test_images"], d["test_labels"].ravel()
     shown = S["runs"]["R2_seed0"]["displayed"]
     rows = [(cell, shown[cell][0]) for cell in CELLS]
-    fig, axes = plt.subplots(4, 6, figsize=(6.4, 4.95), dpi=DPI)
+    fig, axes = plt.subplots(4, 6, figsize=(6.4, 5.2), dpi=DPI)
     rec = []
     with np.load(ROOT / SOURCES["gradcam"]) as g:
         for r, (cell, i) in enumerate(rows):
@@ -77,63 +84,157 @@ def xrays_figure(A, S, path):
             s.set_visible(False)
     for c, name in enumerate(["X-ray"] + C):
         axes[0, c].set_title(name, fontsize=FONT + 1, pad=4)
-    fig.subplots_adjust(left=0.075, right=0.997, top=0.95, bottom=0.035, wspace=0.04, hspace=0.17)
+    fig.subplots_adjust(left=0.075, right=0.997, top=0.953, bottom=0.085, wspace=0.04, hspace=0.17)
+    cax = fig.add_axes([0.40, 0.028, 0.32, 0.012])
+    cax.imshow(np.linspace(0, 1, 256)[None], cmap="viridis", aspect="auto")
+    cax.set_xticks([])
+    cax.set_yticks([])
+    fig.text(0.39, 0.034, "Grad-CAM, each map on its own scale:  zero", fontsize=FONT - 0.5, ha="right", va="center")
+    fig.text(0.73, 0.034, "maximum", fontsize=FONT - 0.5, ha="left", va="center")
     fig.savefig(path, dpi=DPI)
     plt.close(fig)
     return rec
 
 
-def glance_figure(A, S, path):
-    run = lambda c, k: [A["runs"][f"{c}_seed{s}"]["test"][k] for s in range(3)]             # noqa: E731
-    at_b = lambda c, k: [A["runs"][f"{c}_seed{s}"]["test"]["threshold_b"][k] for s in range(3)]   # noqa: E731
-    fig, axes = plt.subplots(1, 4, figsize=(7.0, 2.25), gridspec_kw={"width_ratios": [1, 1, 1, 1.15]})
+def wall_counts(A):
+    """Per test image, the number of the 15 runs that predict pneumonia at their own threshold (b)."""
+    with np.load(ROOT / SOURCES["logits"]) as L:
+        y = L["test_labels"].astype(int)
+        n = sum((L[f"{r}_test"].astype(np.float64) >= A["runs"][r]["fitted_on_validation"]["threshold_b"]).astype(int)
+                for r in A["runs"])
+    return y, n
 
-    def dots(ax, vals, x, colour, marker, gid):
-        ax.plot([x - 0.09, x, x + 0.09], vals, linestyle="none", marker=marker, markersize=3.2, color=colour,
-                markeredgewidth=0, alpha=0.75, gid=gid + ":seeds")
-        ax.plot([x - 0.24, x + 0.24], [float(np.mean(vals))] * 2, color=colour, linewidth=1.8, gid=gid + ":mean")
 
+def wall_figure(A, path):
+    from PIL import Image
+    y, n = wall_counts(A)
+    with np.load(ROOT / SOURCES["data"]) as d:
+        images, labels = d["test_images"], d["test_labels"].ravel()
+    if not np.array_equal(labels, y):
+        raise SystemExit("test labels differ between the data file and logits.npz")
+    idx = sorted(np.flatnonzero(y == 0).tolist(), key=lambda i: (n[i], i))
+    rows, cols, px, gap = 9, 26, 84, 5
+    if len(idx) != rows * cols:
+        raise SystemExit("the wall does not fit its grid")
+    canvas = np.ones((rows * (px + gap) - gap, cols * (px + gap) - gap, 3))
+    for k, i in enumerate(idx):
+        r, c = divmod(k, cols)
+        tile = np.asarray(Image.fromarray(images[i]).resize((px, px), Image.Resampling.BOX), dtype=float)[..., None] / 255
+        canvas[r * (px + gap):r * (px + gap) + px, c * (px + gap):c * (px + gap) + px] = tile * np.array(WALL(n[i] / 15)[:3])
+    fig = plt.figure(figsize=(7.0, 2.82), dpi=DPI)
+    ax = fig.add_axes([0, 0.135, 1, 0.862])
+    ax.imshow(canvas, interpolation="nearest", aspect="auto")
+    ax.axis("off")
+    cax = fig.add_axes([0.40, 0.062, 0.30, 0.04])
+    cax.imshow(np.array([[WALL(k / 15)[:3] for k in range(16)]]), aspect="auto", interpolation="nearest")
+    cax.set_xticks([0, 5, 10, 15])
+    cax.set_yticks([])
+    cax.tick_params(labelsize=FONT - 0.5, length=0, pad=2)
+    for s in cax.spines.values():
+        s.set_linewidth(0.4)
+    fig.text(0.39, 0.082, "models that call it pneumonia, of 15:", fontsize=FONT, ha="right", va="center")
+    fig.savefig(path, dpi=DPI)
+    plt.close(fig)
+    return {"order": idx, "flagged": [int(n[i]) for i in idx]}
+
+
+def kde(v, x):
+    return np.exp(-0.5 * ((x[:, None] - v[None]) / BANDWIDTH) ** 2).mean(1) / (BANDWIDTH * np.sqrt(2 * np.pi))
+
+
+def scores_figure(A, path):
+    order = sorted(C, key=lambda c: -A["summaries"][c]["roc_auc"]["mean"])
+    x = np.linspace(-14, 14, 1121)                     # contains 0 (index 560)
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=(7.0, 3.35), gridspec_kw={"width_ratios": [1.95, 1]})
+    rec = {"order": order, "share": {}, "range": {}, "normal": {}, "pneumonia": {}, "nll": {}}
+    with np.load(ROOT / SOURCES["logits"]) as L:
+        y = L["test_labels"].astype(int)
+        for row, c in enumerate(order):
+            m = np.concatenate([L[f"{c}_seed{s}_test"].astype(np.float64) -
+                                A["runs"][f"{c}_seed{s}"]["fitted_on_validation"]["threshold_b"] for s in range(3)])
+            yy, base = np.tile(y, 3), -row
+            dn, dp = kde(m[yy == 0], x), kde(m[yy == 1], x)
+            up = lambda d: base + d * HEIGHT                     # noqa: E731
+            z = 2 * row
+            ax.fill_between(x, base, up(dp), color=ORANGE, alpha=0.30, linewidth=0, zorder=z)
+            ax.plot(x, up(dp), color=ORANGE, linewidth=1.1, zorder=z)
+            ax.fill_between(x, base, up(dn), color=BLUE, alpha=0.30, linewidth=0, zorder=z + 1)
+            ax.fill_between(x[x >= 0], base, up(dn)[x >= 0], color=RED, alpha=0.95, linewidth=0, zorder=z + 1)
+            ax.plot(x, up(dn), color=BLUE, linewidth=1.1, zorder=z + 1)
+            share = float((m[yy == 0] >= 0).mean())
+            ax.text(-14.3, base + 0.06, f"{c}", fontsize=FONT + 1, fontweight="bold", ha="right", va="bottom")
+            ax.text(14.2, base + 0.30, f"{100 * share:.0f} %", fontsize=FONT + 2, fontweight="bold", color=RED, ha="left", va="bottom")
+            ax.text(14.2, base + 0.27, f"AUC {A['summaries'][c]['roc_auc']['mean']:.4f}", fontsize=FONT - 1, color="0.35", ha="left", va="top")
+            rec["share"][c], rec["range"][c] = share, [float(m.min()), float(m.max())]
+            rec["normal"][c], rec["pneumonia"][c] = [float(v) for v in dn[::40]], [float(v) for v in dp[::40]]
+    ax.axvline(0, color=INK, linewidth=0.9, zorder=50)
+    ax.text(-0.3, 0.98, "called normal ←", fontsize=FONT - 0.5, ha="right", va="center")
+    ax.text(0.3, 0.98, "→ called pneumonia", fontsize=FONT - 0.5, ha="left", va="center")
+    ax.text(-11.6, 0.42, "normal X-rays", fontsize=FONT, color=BLUE, ha="left")
+    ax.text(13.9, 0.74, "pneumonia X-rays", fontsize=FONT, color="#c2521a", ha="right")
+    ax.text(14.2, 0.98, "false alarms", fontsize=FONT, color=RED, ha="left", va="center")
+    ax.set_xlim(-14, 14)
+    ax.set_ylim(-4.05, 1.08)
+    ax.set_yticks([])
+    ax.set_xlabel("model score relative to its decision threshold (logit)", fontsize=FONT)
+    ax.set_title("(a) Where the false alarms come from", fontsize=FONT + 0.5, loc="left", pad=5)
     for i, c in enumerate(C):
-        dots(axes[0], run(c, "roc_auc"), i, INK, "o", f"auc:{c}")
-        dots(axes[1], at_b(c, "sensitivity"), i, BLUE, "o", f"sens:{c}")
-        dots(axes[1], at_b(c, "specificity"), i, ORANGE, "s", f"spec:{c}")
-        dots(axes[2], run(c, "nll"), i - 0.2, INK, "o", f"nll:{c}")
-        dots(axes[2], run(c, "nll_ts"), i + 0.27, BLUE, "s", f"nll_ts:{c}")
-        med = [st["all"]["median"] for st in S["runs"][f"{c}_seed0"]["similarity"]]
-        axes[3].plot(range(len(med) + 1), [1.0] + med, color=ORANGE if c == "R2" else GREY,
-                     linewidth=1.8 if c == "R2" else 1.1, marker="o", markersize=2.6, zorder=3 if c == "R2" else 2,
-                     gid=f"rho:{c}")
-    axes[1].text(4.45, 0.955, "sensitivity", color=BLUE, fontsize=FONT - 0.5, ha="right", va="top")
-    axes[1].text(-0.4, 0.64, "specificity", color=ORANGE, fontsize=FONT - 0.5, ha="left", va="bottom")
-    axes[2].text(4.45, 0.70, "before", color=INK, fontsize=FONT - 0.5, ha="right", va="top")
-    axes[2].text(4.45, 0.655, "after scaling", color=BLUE, fontsize=FONT - 0.5, ha="right", va="top")
-    axes[3].text(1.2, 0.55, "R2", color=ORANGE, fontsize=FONT, fontweight="bold")
-    axes[3].text(2.6, 0.2, "C1, C2, R1, S1", color="0.4", fontsize=FONT - 0.5)
-    axes[3].axhline(0, color="0.8", linewidth=0.6, zorder=0)
-    for ax, t in zip(axes, ["(a) ROC-AUC", "(b) After thresholding", "(c) NLL (lower is better)",
-                            "(d) Median map similarity ρ"]):
-        ax.set_title(t, fontsize=FONT, loc="left", pad=4)
-        ax.tick_params(labelsize=FONT - 0.5, length=2, pad=2)
-        ax.spines[["top", "right"]].set_visible(False)
-    for ax in axes[:3]:
-        ax.set_xticks(range(5), C)
-        ax.set_xlim(-0.55, 4.6)
-        ax.grid(axis="y", color="0.92", linewidth=0.6)
-        ax.set_axisbelow(True)
-    axes[0].set_ylim(0.94, 1.0)
-    axes[1].set_ylim(0.62, 1.01)
-    axes[2].set_ylim(0.15, 0.71)
-    axes[3].set_xticks(range(8))
-    axes[3].set_xlabel("blocks re-initialised", fontsize=FONT - 0.5, labelpad=2)
-    axes[3].set_ylim(-0.3, 1.05)
-    fig.tight_layout(pad=0.3, w_pad=0.9)
-    rec = {ln.get_gid(): [float(y) for y in ln.get_ydata()] for ax in axes for ln in ax.lines if ":" in (ln.get_gid() or "")}
-    for ax in axes:                      # nothing may be cut off by the axis limits
-        lo, hi = ax.get_ylim()
-        for ln in ax.lines:
-            if ":" in (ln.get_gid() or "") and not all(lo <= y <= hi for y in ln.get_ydata()):
-                raise SystemExit(f"{ln.get_gid()}: value outside the axis")
+        for s in range(3):
+            v = [A["runs"][f"{c}_seed{s}"]["test"][k] for k in ("nll", "nll_ts")]
+            col = BLUE if v[1] < v[0] else RED
+            bx.plot([i - 0.24, i + 0.24], v, color=col, linewidth=1.4, marker="o", markersize=3.2, markeredgewidth=0)
+            rec["nll"][f"{c}_seed{s}"] = [float(q) for q in bx.lines[-1].get_ydata()] + ["down" if col == BLUE else "up"]
+    bx.set_xticks(range(5), C)
+    bx.set_ylim(0.15, 0.71)
+    bx.text(2.75, 0.70, "better", color=BLUE, fontsize=FONT, ha="right", va="top")
+    bx.text(2.75, 0.67, "worse", color=RED, fontsize=FONT, ha="right", va="top")
+    bx.set_title("(b) NLL before → after scaling", fontsize=FONT + 0.5, loc="left", pad=5)
+    bx.grid(axis="y", color="0.92", linewidth=0.6)
+    for a in (ax, bx):
+        a.tick_params(labelsize=FONT - 0.5, length=2, pad=2)
+        a.spines[["top", "right"]].set_visible(False)
+    ax.spines["left"].set_visible(False)
+    fig.subplots_adjust(left=0.035, right=0.995, top=0.925, bottom=0.115, wspace=0.38)
     fig.savefig(path, metadata={"CreationDate": None})
+    plt.close(fig)
+    return rec
+
+
+def melt_figure(S, path):
+    i = S["runs"]["R2_seed0"]["displayed"]["TP"][0]
+    with np.load(ROOT / SOURCES["data"]) as d:
+        image = d["test_images"][i]
+    fig, axes = plt.subplots(2, 8, figsize=(7.0, 2.2), dpi=DPI)
+    rec = {"image": int(i), "rho": {}, "blank": {}}
+    with np.load(ROOT / SOURCES["gradcam"]) as g:
+        for r, c in enumerate(("C1", "R2")):
+            run = f"{c}_seed0"
+            steps = len(S["runs"][run]["similarity"])
+            maps = [g[f"{run}_trained"][i]] + [g[f"{run}_step{k}"][i] for k in range(1, steps + 1)]
+            rho = [float(spearman(maps[0][None], m[None])[0]) for m in maps]
+            rec["rho"][c], rec["blank"][c] = [None if np.isnan(q) else q for q in rho], []
+            for k in range(8):
+                ax = axes[r, k]
+                ax.set_xticks([])
+                ax.set_yticks([])
+                for s in ax.spines.values():
+                    s.set_visible(False)
+                if k > steps:
+                    ax.set_facecolor("none")
+                    continue
+                scaled, blank = scale_for_display(upsample(torch.from_numpy(maps[k][None].astype(np.float64))))
+                rec["blank"][c].append(bool(blank[0]))
+                ax.imshow(image, cmap="gray", vmin=0, vmax=255, interpolation="nearest")
+                if blank[0]:
+                    ax.text(112, 112, "empty map", ha="center", va="center", fontsize=FONT - 1, color="white")
+                else:
+                    ax.imshow(scaled[0].numpy(), cmap="viridis", alpha=0.6, vmin=0, vmax=1, interpolation="nearest")
+                ax.set_xlabel("undefined" if np.isnan(rho[k]) else f"ρ = {rho[k]:.2f}".replace("-", "−"), fontsize=FONT - 0.5, labelpad=2)
+                if r == 0:
+                    ax.set_title("trained" if k == 0 else f"{k} erased", fontsize=FONT, pad=3)
+            axes[r, 0].set_ylabel(c, fontsize=FONT + 1, fontweight="bold")
+    fig.subplots_adjust(left=0.03, right=0.998, top=0.925, bottom=0.065, wspace=0.05, hspace=0.2)
+    fig.savefig(path, dpi=DPI)
     plt.close(fig)
     return rec
 
@@ -151,7 +252,13 @@ def table(A):
 
 def numbers(A):
     fpr = {c: 100 * (1 - A["summaries"][c]["specificity_b"]["mean"]) for c in C}
-    V = {"fpr.r2": f"{fpr['R2']:.0f}", "fpr.max": f"{max(fpr.values()):.0f}"}
+    y, n = wall_counts(A)
+    nrm, pne = n[y == 0], n[y == 1]
+    W = {"wall.normal": len(nrm), "wall.none": (nrm == 0).sum(), "wall.any": (nrm > 0).sum(), "wall.all": (nrm == 15).sum(),
+         "miss.n": len(pne), "miss.any": (pne < 15).sum(), "miss.all": (pne == 0).sum()}
+    low = min(A["summaries"][c]["roc_auc"]["mean"] for c in C)
+    V = {**{k: str(int(v)) for k, v in W.items()}, "wall.runs": str(len(A["runs"])), "auc.floor": f"{np.floor(low * 100) / 100:.2f}",
+         "fpr.r2": f"{fpr['R2']:.0f}", "fpr.max": f"{max(fpr.values()):.0f}"}
     return "% generated by scripts/short_paper.py; do not edit by hand\n\\makeatletter\n" + "".join(
         f"\\@namedef{{pn@{k}}}{{{v}}}\n" for k, v in V.items()) + "\\makeatother\n"
 
@@ -174,7 +281,9 @@ def main(argv=None):
     rec = {"code_commit": commit, "sources": {k: {"path": p, "sha256": hashlib.sha256((ROOT / p).read_bytes()).hexdigest()}
                                               for k, p in SOURCES.items()}}
     rec["xrays"] = xrays_figure(A, S, out / FILES[0])
-    rec["glance"] = glance_figure(A, S, out / FILES[1])
+    rec["wall"] = wall_figure(A, out / FILES[1])
+    rec["scores"] = scores_figure(A, out / FILES[2])
+    rec["melt"] = melt_figure(S, out / FILES[3])
     (out / "table.tex").write_text(table(A))
     (out / "numbers.tex").write_text(numbers(A))
     rec["outputs"] = {f: hashlib.sha256((out / f).read_bytes()).hexdigest() for f in FILES[:-1]}

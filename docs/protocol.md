@@ -536,6 +536,7 @@ After the Phase 1 review, short markers in the form *[…]* were added to Sectio
   2. *Scores:* per configuration, the distribution of z − t_b over the test images, by true label, the three seeds pooled with equal weight (kernel density, one bandwidth for all curves). The part of the normal distribution at or above 0 is the mean false-positive share of the three seeds; the curve is smoothed, the share stated is the exact one.
   3. *Randomisation strip:* the trained and the re-initialised Grad-CAM maps of one image, for C1 and R2 (the lowest and the highest mean ROC-AUC). The image is the first displayed true positive of R2, whatever its maps look like.
 - **Not claimed:** runs that agree are not independent evidence, since they share training data and, in part, initial weights; agreement on a wrong answer does not show that the label is wrong.
+- **Result (2026-12-26):** `scripts/short_paper.py`; output `paper/short/`. Normal images: 111 flagged by no run, 123 by at least one, 13 by all 15. Pneumonia images: 13 of 390 missed by at least one run, none by all 15. Kernel: Gaussian, bandwidth 0.6 logits; axis −14 to 14, scores beyond it not drawn. Image of the strip: test index 113. After the first drawing only labels and layout changed, not the data, order, bandwidth or image. Recomputed by `scripts/check_short_paper.py`.
 
 ---
 
