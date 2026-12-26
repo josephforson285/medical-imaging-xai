@@ -132,4 +132,4 @@ Each folder in `kaggle/` is one Kaggle job: a script plus `kernel-metadata.json`
 
 ## Licence
 
-Code, documentation and the released weights of C1, C2 and S1: [MIT](LICENSE). Not covered by it: the X-ray images listed above (CC BY 4.0), `paper/midl.cls` (LPPL 1.3), and the dataset and the ImageNet-pretrained weights, which keep their own terms.
+Code, documentation and the released weights of C1, C2 and S1: [MIT](LICENSE). The text and figures of both papers (`paper/`): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Not covered by the MIT licence: the X-ray images listed above (CC BY 4.0), `paper/midl.cls` (LPPL 1.3), and the dataset and the ImageNet-pretrained weights, which keep their own terms.
