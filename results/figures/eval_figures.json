@@ -1,5 +1,5 @@
 {
- "code_commit": "bc716304c1fc9a2614694345aea344d3f32b2ae4",
+ "code_commit": "17c128aa070a6e846a7486bd864fbda19e2e385c",
  "dry_run": false,
  "matplotlib": "3.11.2",
  "inputs": {
@@ -30,16 +30,16 @@
   ],
   "width_in": 6.0,
   "dpi_png": 300,
-  "font_pt": 7,
+  "font_pt": 9,
   "n_bins": 15
  },
  "figures": {
-  "eval_roc.pdf": "ea0d0864e1c20171f75ccd661feac815c67372f64f04d55cff6f2e1f8a635268",
-  "eval_roc.png": "4773e58fd8a96d3e2056373edd5dffe72d0a8c5b41ebd47029925e17113d1f80",
-  "eval_reliability.pdf": "b99fb841736c49f02f400f31509c07c9c6f17857d668fb73cea21267c20bcc36",
-  "eval_reliability.png": "0f1f1c9f0cf43c8f7de69e708e9915242f3bdf2222b8970ae861d71df799a302",
-  "eval_reliability_ts.pdf": "72f2018aab9b68794a2c0052a84e566dedcd480a7de6785775a563e73519b0af",
-  "eval_reliability_ts.png": "563db0b1948c3001d09edaa516b8ef935144f10f90ade277a6a0f580e5751fc6"
+  "eval_roc.pdf": "74268f307cad9118f227a9f42886e315e71be25962f8079eda3599218bb7966c",
+  "eval_roc.png": "a5403858d770cd1ead15b554f0617b1aa9ccb097b0b3f3d671d4b578efe4ef7b",
+  "eval_reliability.pdf": "9f47cad1af1a6553828c6d67b4a9aa096888fdcc8fa6916a80c4bfda3c99d618",
+  "eval_reliability.png": "57bba5d8d9eb36f08eac87bf58b7758502652b65b5bd9adbd4b9dcd40e3679d8",
+  "eval_reliability_ts.pdf": "c7e9dac39546e44cd761c6fc78a35b503703ad100a6be967ea1ee1a050c58c10",
+  "eval_reliability_ts.png": "c0842d77b68aac1c79dd7f3f03681f4988cb9bbbce5cc791ad5940c5dc86d9a0"
  },
  "runs": {
   "C1_seed0": {
@@ -40004,7 +40004,7 @@
      "linestyle": "None"
     },
     {
-     "label": "threshold (b): Youden, validation",
+     "label": "threshold (b): Youden",
      "colour": "#4c4c4c",
      "marker": "o",
      "linestyle": "None"

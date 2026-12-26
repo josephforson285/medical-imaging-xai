@@ -1,5 +1,5 @@
 {
-  "code_commit": "9ba8d930dc3f276b667134ec8e8f4347912e148e",
+  "code_commit": "17c128aa070a6e846a7486bd864fbda19e2e385c",
   "matplotlib": "3.11.2",
   "dry_run": false,
   "data": {
@@ -29,7 +29,7 @@
     "cmap": "viridis",
     "alpha": 0.5,
     "border_px": 22,
-    "dpi": 150,
+    "dpi": 330,
     "xray_range": [
       0,
       255
@@ -1385,12 +1385,12 @@
   },
   "mean_maps_vmax": 3.5444692334534564,
   "outputs": {
-    "gradcam_displayed_C1.png": "45aadc154e6221506dc0fc78957f9dc780c3828eab151d71956ff05c979b9a5b",
-    "gradcam_displayed_C2.png": "5b9c3d3dd4d56e0fa26372ca94c959ec20b6aabc5893524a7f34e73735390f20",
-    "gradcam_displayed_R1.png": "288403e6d744397f50ba2386e605580b43a4ab995796a44bd297d5b94d80123e",
-    "gradcam_displayed_R2.png": "df1acfb828b2b0ec02fb4a97f6818fa8e34d1a8bf88ac8695cd149011927fa41",
-    "gradcam_displayed_S1.png": "83d9146a8ce75090548d055564e149baa0abbeb28a0dc197a5fc062e50616fa7",
-    "gradcam_mean_maps.png": "d13ab568346245b4d18ddea0ec4ec423e01c9c77c37795fab2c0db5bd75bda4b",
-    "gradcam_randomisation.png": "9ad2856fbb91de215daea6859863426618a5d2f6ba55bda233421e31953d7b11"
+    "gradcam_displayed_C1.png": "dc4851c70701cb1fb488603cc3e2b1b10c1c3f405f9ffb14a6786884b7f6f9db",
+    "gradcam_displayed_C2.png": "81f9dc3ab57343198ebedd0a26dd8586a5fe4502155ddab202c5c07c454ab577",
+    "gradcam_displayed_R1.png": "6efbe6934282a271828f0239f221858c3fbf12797f0fbe5137d5d07052a478cc",
+    "gradcam_displayed_R2.png": "ae5102735309736e36d2ffbc12b49c6b4bf2e58d29de50cb91612db9153695e2",
+    "gradcam_displayed_S1.png": "e98792298aa517b22b6358c9ea9f2ea9bb5c456f20f73e45b35a150205652947",
+    "gradcam_mean_maps.png": "82d75afd4ecf87bdbb3d3ace468a5351a719ea3ccae76a7e238dc49933ccfbf3",
+    "gradcam_randomisation.png": "6ae636c9c12961cdd8c5fd7e99c3f83f16dc906162acc015870c54ac58ed1a3e"
   }
 }
