@@ -313,7 +313,7 @@ def check(sec, F):
           *fig["presentation"]["xray_range"], fig["presentation"]["cmap"], round(fig["presentation"]["alpha"] * 100),
           fig["presentation"]["border_px"])
     claim(r"one colour scale \(0 to ([\d.]+)\)", lambda g: abs(float(g) - fig["mean_maps_vmax"]) <= 0.005)
-    claim(r"Made once by `scripts/figures_gradcam.py` \(commit (\w+)\)", prefix_of(F["fig_commit"]))
+    claim(r"Made by `scripts/figures_gradcam.py` \(commit (\w+)\)", prefix_of(F["fig_commit"]))
     if not (fig["code_commit"] == F["fig_commit"] and not fig["dry_run"] and fig["data"]["published_md5"]):
         bad("figure run provenance")
     claim(r"(\d+) planted mistakes detected\.", F["fig_planted"])

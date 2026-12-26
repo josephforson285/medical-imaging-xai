@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RUNS = ["C1_seed0", "C2_seed0", "R1_seed0", "R2_seed0", "S1_seed0"]
 CELLS = ["TP", "TN", "FP", "FN"]
 PNGS = [f"gradcam_displayed_{r[:2]}.png" for r in RUNS] + ["gradcam_mean_maps.png", "gradcam_randomisation.png"]
-PRESENTATION = {"cmap": "viridis", "alpha": 0.5, "border_px": 22, "dpi": 150, "xray_range": [0, 255],
+PRESENTATION = {"cmap": "viridis", "alpha": 0.5, "border_px": 22, "dpi": 330, "xray_range": [0, 255],
                 "logit_decimals": 3}
 
 

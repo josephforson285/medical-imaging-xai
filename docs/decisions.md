@@ -162,7 +162,7 @@ Each entry has an ID, a date, a status (**proposed**, **accepted**, **superseded
 - **Why [reasoned]:** the protocol requires every configuration, metric, check and deviation to be reported (Section 9); four pages cannot hold them without dropping results. Both full-paper deadlines have passed, so no length limit of a submission applies now.
 - **Template:** `midl.cls` from https://github.com/MIDL-Conference/MIDLLatexTemplate (commit f783cac, 2026-09-25), LaTeX Project Public License 1.3, kept unmodified; compiles locally with `latexmk`.
 - **AI assistance** is disclosed in the paper: Claude helped with code and writing and was rater 2 in the visual check (A9).
-  - Update (2026-12-26, Joseph): the preprint draft carries no separate AI-assistance statement. Claude's part as rater 2 stays in Methods, since it is part of the method. To revisit before any submission: a venue may require a statement (ISBI does, see above).
+  - Update (2026-12-26, Joseph): the preprint draft carries no separate AI-assistance statement. Claude's part as rater 2 stays in Methods, since it is part of the method. Settled by Joseph the same day: none will be added.
 - **Unchanged from D1:** the planned sections, local build, README link; D2 (every number and figure from code).
 
 ---

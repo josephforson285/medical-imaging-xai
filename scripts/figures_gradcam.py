@@ -1,6 +1,7 @@
 """Grad-CAM figures (protocol Section 8, A8): plotting only, no model is run.
 
-Figures (presentation fixed before the first real run; Joseph, 2026-12-20):
+Figures (presentation fixed before the first real run; Joseph, 2026-12-20; redrawn at the paper's text
+width with larger text and shorter titles, 2026-12-26: same images, maps, colours and scales):
   gradcam_displayed_<C>.png (one per model): the displayed test images of A8 (summary.json), rows
       TP, TN, FP, FN, ascending index order. Each image is a pair: the X-ray as stored (grey, fixed
       0..255, no contrast stretch) and the same X-ray with the trained map for the predicted class
@@ -54,7 +55,9 @@ CMAP = "viridis"          # lightness rises monotonically (checked 2026-12-20; j
 ALPHA = 0.5
 BORDER_PX = 22
 PIXELS = 224 * 224
-DPI = 150
+WIDTH_IN = 6.0            # the paper's text width, so that text is printed at its nominal size
+FONT = 8
+DPI = 330                 # an X-ray of the displayed figures keeps about its 224 pixels
 OUTPUTS = [f"gradcam_displayed_{r[:2]}.png" for r in GRADCAM_RUNS] + [
     "gradcam_mean_maps.png", "gradcam_randomisation.png", "gradcam_figures.json"]
 
@@ -88,11 +91,14 @@ def plain(ax):
 
 def displayed_figure(name, t_b, panels, images, scaled, path):
     n_cols = 8
-    fig, axes = plt.subplots(8, n_cols, figsize=(n_cols * 1.6 + 1.0, 8 * 1.75), dpi=DPI)
+    fig = plt.figure(figsize=(WIDTH_IN, 7.5), dpi=DPI)
+    outer = fig.add_gridspec(4, 1, left=0.055, right=0.995, top=0.925, bottom=0.07, hspace=0.3)
     for row, cell in enumerate(CELLS):
+        inner = outer[row].subgridspec(2, n_cols, hspace=0.04, wspace=0.05)
+        axes = np.array([[fig.add_subplot(inner[a, b]) for b in range(n_cols)] for a in range(2)])
         mine = [p for p in panels if p["cell"] == cell]
         for col in range(n_cols):
-            a_raw, a_map = axes[2 * row, col], axes[2 * row + 1, col]
+            a_raw, a_map = axes[0, col], axes[1, col]
             if col >= len(mine):
                 a_raw.axis("off")
                 a_map.axis("off")
@@ -100,30 +106,30 @@ def displayed_figure(name, t_b, panels, images, scaled, path):
             p = mine[col]
             i = p["index"]
             a_raw.imshow(images[i], cmap="gray", vmin=0, vmax=255, interpolation="nearest")
-            a_raw.set_title(f"test[{i}] y={p['label']}\nz={p['z']:.3f}", fontsize=6.5)
+            a_raw.set_title(f"{i}, y={p['label']}\nz={p['z']:.3f}", fontsize=FONT - 1, pad=2)
             a_map.imshow(images[i], cmap="gray", vmin=0, vmax=255, interpolation="nearest")
-            im = a_map.imshow(scaled[i], cmap=CMAP, alpha=ALPHA, vmin=0, vmax=1, interpolation="nearest")
+            a_map.imshow(scaled[i], cmap=CMAP, alpha=ALPHA, vmin=0, vmax=1, interpolation="nearest")
             if p["blank"]:
-                a_map.text(112, 112, "all-zero map", color="red", ha="center", va="center", fontsize=6)
+                a_map.text(112, 112, "all-zero\nmap", color="red", ha="center", va="center", fontsize=FONT - 1)
             border_square(a_map)
             plain(a_raw)
             plain(a_map)
-        axes[2 * row, 0].set_ylabel(f"{cell}\nX-ray", fontsize=8)
-        axes[2 * row + 1, 0].set_ylabel(f"{cell}\nwith map", fontsize=8)
-    fig.suptitle(f"{name} (seed 0), test images displayed per A8: Grad-CAM map for the predicted class at "
-                 f"threshold (b), t_b = {t_b:.3f}\nMap divided by its own maximum, {int(ALPHA * 100)} % opacity; "
-                 f"dashed: border of the border share ({BORDER_PX} px). Maps do not show where lesions are.",
-                 fontsize=8.5)
-    fig.subplots_adjust(left=0.05, right=0.9, top=0.93, bottom=0.01, wspace=0.08, hspace=0.35)
-    cax = fig.add_axes([0.92, 0.3, 0.012, 0.4])
-    cb = fig.colorbar(plt.cm.ScalarMappable(norm=matplotlib.colors.Normalize(0, 1), cmap=CMAP), cax=cax)
-    cb.set_label("map ÷ its maximum (colour before blending)", fontsize=7)
+        if not mine:
+            raise SystemExit(f"{name}: no image in cell {cell}")
+        axes[0, 0].set_ylabel(cell, fontsize=FONT, fontweight="bold")
+        axes[1, 0].set_ylabel("map", fontsize=FONT)
+    fig.suptitle(f"{name} (seed 0), threshold (b): z ≥ {t_b:.3f}", fontsize=FONT + 1, y=0.99)
+    cax = fig.add_axes([0.3, 0.045, 0.4, 0.009])
+    cb = fig.colorbar(plt.cm.ScalarMappable(norm=matplotlib.colors.Normalize(0, 1), cmap=CMAP), cax=cax,
+                      orientation="horizontal")
+    cb.ax.tick_params(labelsize=FONT - 1, length=2, pad=1)
+    cb.set_label("map ÷ its maximum (colour before blending)", fontsize=FONT - 0.5, labelpad=1)
     fig.savefig(path, dpi=DPI)
     plt.close(fig)
 
 
 def mean_maps_figure(means, vmax, path):
-    fig, axes = plt.subplots(2, 5, figsize=(5 * 2.3 + 1.0, 2 * 2.6), dpi=DPI)
+    fig, axes = plt.subplots(2, 5, figsize=(WIDTH_IN, 3.0), dpi=DPI)
     for col, r in enumerate(GRADCAM_RUNS):
         for row, cls in enumerate(CLASSES):
             ax = axes[row, col]
@@ -131,37 +137,37 @@ def mean_maps_figure(means, vmax, path):
             ax.imshow(m["ratio"], cmap=CMAP, vmin=0, vmax=vmax, interpolation="nearest")
             border_square(ax)
             plain(ax)
-            ax.set_title(f"{r[:2]}, predicted {cls}\nn = {m['n_used']}, border share {m['border_share']:.4f}",
-                         fontsize=7)
-    fig.suptitle("Mean Grad-CAM map per model (seed 0) and predicted class, all test images; each map "
-                 "normalised to sum 1, mean × 224² (1 = uniform)\ndashed: border of the border share "
-                 f"({BORDER_PX} px). Maps do not show where lesions are.", fontsize=8.5)
-    fig.subplots_adjust(left=0.01, right=0.9, top=0.82, bottom=0.02, wspace=0.05, hspace=0.3)
-    cax = fig.add_axes([0.92, 0.15, 0.012, 0.6])
+            ax.set_title((f"{r[:2]}\n" if row == 0 else "") + f"n = {m['n_used']}\nshare {m['border_share']:.4f}",
+                         fontsize=FONT, pad=3)
+    for row, cls in enumerate(CLASSES):
+        axes[row, 0].set_ylabel(f"predicted\n{cls}", fontsize=FONT)
+    fig.subplots_adjust(left=0.075, right=0.89, top=0.84, bottom=0.02, wspace=0.08, hspace=0.42)
+    cax = fig.add_axes([0.91, 0.12, 0.016, 0.62])
     cb = fig.colorbar(plt.cm.ScalarMappable(norm=matplotlib.colors.Normalize(0, vmax), cmap=CMAP), cax=cax)
-    cb.set_label("mean map ÷ uniform", fontsize=7)
+    cb.ax.tick_params(labelsize=FONT, length=2)
+    cb.set_label("mean map ÷ uniform", fontsize=FONT)
     fig.savefig(path, dpi=DPI)
     plt.close(fig)
 
 
 def randomisation_figure(series, path):
-    fig, axes = plt.subplots(1, 5, figsize=(5 * 2.6, 3.2), dpi=DPI, sharey=True)
-    for ax, r in zip(axes, GRADCAM_RUNS):
+    fig, axes = plt.subplots(2, 3, figsize=(WIDTH_IN, 4.6), dpi=DPI, sharey=True)
+    for ax, r in zip(axes.flat, GRADCAM_RUNS):
         s = series[r]
         x = np.arange(1, len(s["blocks"]) + 1)
-        ax.fill_between(x, s["min"], s["max"], color="0.85", label="min-max")
-        ax.plot(x, s["median"], "o-", color="C0", markersize=3, label="median")
+        ax.fill_between(x, s["min"], s["max"], color="0.85", label="range over images")
+        ax.plot(x, s["median"], "o-", color="C0", markersize=3.5, label="median")
         ax.axhline(0, color="0.4", linewidth=0.6)
-        ax.set_xticks(x, s["blocks"], rotation=60, fontsize=6.5)
+        ax.set_xticks(x, s["blocks"], rotation=60, fontsize=FONT)
+        ax.tick_params(axis="y", labelsize=FONT, labelleft=True)
         ax.set_ylim(-1, 1)
-        ax.set_title(f"{r[:2]} (seed 0)", fontsize=8)
-        ax.set_xlabel("re-initialised down to", fontsize=7)
-    axes[0].set_ylabel("Spearman ρ, trained vs randomised map", fontsize=7)
-    handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, fontsize=7, loc="upper right", ncol=2)
-    fig.suptitle("Cascading weight randomisation (A8): similarity to the trained map, all 624 test images "
-                 "(undefined values left out; counts in the protocol record)", fontsize=8.5)
-    fig.subplots_adjust(left=0.06, right=0.99, top=0.8, bottom=0.3, wspace=0.08)
+        ax.set_title(r[:2], fontsize=FONT + 1)
+    for ax in axes[:, 0]:
+        ax.set_ylabel("Spearman's ρ", fontsize=FONT + 1)
+    handles, labels = axes.flat[0].get_legend_handles_labels()
+    axes.flat[5].axis("off")
+    axes.flat[5].legend(handles, labels, fontsize=FONT + 1, loc="center", frameon=False)
+    fig.tight_layout(pad=0.4, h_pad=1.0, w_pad=0.8)
     fig.savefig(path, dpi=DPI)
     plt.close(fig)
 

@@ -20,7 +20,7 @@
 \title[Custom CNN versus ResNet18 on PneumoniaMNIST]{Custom CNN versus ResNet18 for paediatric pneumonia
 classification on PneumoniaMNIST: discrimination, calibration and Grad-CAM checks}
 
-\midlauthor{\Name{Joseph Forson}\\
+\midlauthor{\Name{Joseph Forson} \Email{joseph.forson@aims.ac.rw}\\
 \addr Independent researcher}
 
 \begin{document}
@@ -388,8 +388,8 @@ ResNet18 models. Over the displayed images only, the first-step median was again
 \begin{figure}[htbp]
 \floatconts{fig:meanmaps}
 {\caption{Mean Grad-CAM map per seed-0 model and predicted class over all test images (each map
-normalised to sum 1; the mean multiplied by $224^2$, so 1 is uniform; one colour scale). Dashed: the
-border used for the border share. The maps were not compared with any lesion annotation.}}
+normalised to sum 1; the mean multiplied by $224^2$, so 1 is uniform; one colour scale). Above each map: the number
+of maps $n$ and the border share of the mean map. Dashed: the border used for the border share. The maps were not compared with any lesion annotation.}}
 {\includegraphics[width=\linewidth]{gradcam_mean_maps.png}}
 \end{figure}
 
@@ -398,7 +398,8 @@ border used for the border share. The maps were not compared with any lesion ann
 \begin{figure}[htbp]
 \floatconts{fig:rand}
 {\caption{Cascading randomisation: median (line) and range (shaded) over all test images of Spearman's
-$\rho$ between the trained map and the map after re-initialising the blocks down to the one named.}}
+$\rho$ between the trained map and the map after re-initialising the blocks down to the one named; undefined values
+left out.}}
 {\includegraphics[width=\linewidth]{gradcam_randomisation.png}}
 \end{figure}
 
@@ -587,7 +588,8 @@ competing interests.
 \section{Displayed Grad-CAM maps}\label{app:maps}
 
 Each figure shows, for one seed-0 model, the images drawn per cell (TP, TN, FP, FN at threshold (b)),
-each as the plain X-ray and with its map (scaled by its own maximum, 50\,\% opacity; dashed: the border).
+each as the plain X-ray and with its map (scaled by its own maximum, 50\,\% opacity; dashed: the border). Above each
+X-ray: its index in the test set, its label $y$ (pneumonia is the positive class) and the logit $z$.
 X-rays: PneumoniaMNIST, MedMNIST+ \citep{medmnistplus_zenodo}, from \citet{kermany2018},
 \url{https://doi.org/10.5281/zenodo.10519652}, licensed CC BY 4.0
 (\url{https://creativecommons.org/licenses/by/4.0/}); changed by overlaying the maps and the border.

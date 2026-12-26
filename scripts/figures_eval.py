@@ -57,7 +57,7 @@ STYLES = ["-", "--", ":"]
 MARKERS = ["o", "s", "^"]
 WIDTH_IN = 6.0
 DPI = 300
-FONT = 7
+FONT = 9
 DRAWN = {}
 OUTPUTS = [f"{n}.{e}" for n in ("eval_roc", "eval_reliability", "eval_reliability_ts") for e in ("pdf", "png")] + [
     "eval_figures.json"]
@@ -90,11 +90,12 @@ def legend_panel(ax, extra):
     ax.axis("off")
     h = [Line2D([], [], color=COLOURS[s], linestyle=STYLES[s], marker=MARKERS[s], markersize=3.5, linewidth=1.1,
                 label=f"seed {s}") for s in SEEDS]
-    ax.legend(handles=h + extra, loc="center", fontsize=FONT, frameon=False)
+    ax.legend(handles=h + extra, loc="center", fontsize=FONT - 1, frameon=False, handlelength=1.6)
 
 
 def roc_figure(rec, path_stem):
-    fig, axes = plt.subplots(2, 3, figsize=(WIDTH_IN, 4.6))
+    fig, axes = plt.subplots(2, 3, figsize=(WIDTH_IN, 4.9), gridspec_kw={
+        "left": 0.085, "right": 0.985, "top": 0.925, "bottom": 0.085, "wspace": 0.3, "hspace": 0.5})
     for ax, c in zip(axes.flat, CONFIGS):
         ax.plot([0, 1], [0, 1], color="0.7", linewidth=0.6, zorder=0)
         for s in SEEDS:
@@ -106,29 +107,30 @@ def roc_figure(rec, path_stem):
                 ax.plot(op["fpr"], op["tpr"], marker=MARKERS[s], markersize=4, markerfacecolor=face,
                         markeredgecolor=COLOURS[s], markeredgewidth=0.9, linestyle="none", zorder=3,
                         gid=f"{c}_seed{s}:op_{key}")
-        aucs = " / ".join(f"{rec[f'{c}_seed{s}']['roc_auc']:.4f}" for s in SEEDS)
-        ax.text(0.97, 0.04, f"ROC-AUC (seeds 0/1/2)\n{aucs}", transform=ax.transAxes, ha="right", va="bottom",
-                fontsize=FONT - 1.5)
+        aucs = "\n".join(f"{rec[f'{c}_seed{s}']['roc_auc']:.4f}" for s in SEEDS)
+        ax.text(0.97, 0.04, f"ROC-AUC, seeds 0, 1, 2:\n{aucs}", transform=ax.transAxes, ha="right", va="bottom",
+                fontsize=FONT - 1.5, linespacing=1.15)
         ax.set_xlim(-0.01, 1.01)
         ax.set_ylim(-0.01, 1.01)
         ax.set_aspect("equal")
-        ax.set_title(TITLES[c], fontsize=FONT)
-        ax.set_xlabel("false-positive rate (1 − specificity)", fontsize=FONT - 1)
-        ax.set_ylabel("sensitivity", fontsize=FONT - 1)
+        ax.set_title(TITLES[c], fontsize=FONT - 1)
+        ax.set_xlabel("1 − specificity", fontsize=FONT - 1)
+        if ax.get_subplotspec().is_first_col():
+            ax.set_ylabel("sensitivity", fontsize=FONT - 1)
+        ax.set_yticks([0, 0.5, 1])
         style(ax)
     extra = [Line2D([], [], color="0.3", marker="o", markerfacecolor="white", linestyle="none", markersize=4,
                     label="threshold (a): logit 0"),
              Line2D([], [], color="0.3", marker="o", linestyle="none", markersize=4,
-                    label="threshold (b): Youden, validation"),
+                    label="threshold (b): Youden"),
              Line2D([], [], color="0.7", linewidth=0.6, label="chance")]
     legend_panel(axes.flat[5], extra)
-    fig.tight_layout(pad=0.4, h_pad=0.8, w_pad=0.6)
     save(fig, path_stem)
 
 
 def reliability_figure(rec, key, path_stem):
-    fig = plt.figure(figsize=(WIDTH_IN, 5.4))
-    outer = fig.add_gridspec(2, 3, hspace=0.5, wspace=0.42, left=0.08, right=0.99, top=0.93, bottom=0.07)
+    fig = plt.figure(figsize=(WIDTH_IN, 6.6))
+    outer = fig.add_gridspec(2, 3, hspace=0.42, wspace=0.3, left=0.095, right=0.98, top=0.935, bottom=0.07)
     centres = (np.arange(N_BINS) + 0.5) / N_BINS
     bar_w = 1 / N_BINS / 3.4
     for k, c in enumerate(CONFIGS):
@@ -146,21 +148,23 @@ def reliability_figure(rec, key, path_stem):
                 patch.set_gid(f"{c}_seed{s}:count")
         ax.set_xlim(0, 1)
         ax.set_ylim(-0.02, 1.02)
-        ax.set_xticklabels([])
-        ax.set_title(TITLES[c], fontsize=FONT)
-        ax.set_ylabel("observed share pneumonia", fontsize=FONT - 1)
+        ax.set_title(TITLES[c], fontsize=FONT - 1)
+        if k % 3 == 0:
+            ax.set_ylabel("observed share pneumonia", fontsize=FONT - 1)
+            axn.set_ylabel("images", fontsize=FONT - 1)
+        ax.set_xticks([0, 0.5, 1], ["", "", ""])
+        axn.set_xticks([0, 0.5, 1])
         axn.set_xlim(0, 1)
         axn.set_yscale("log")
         axn.set_ylim(0.7, 1000)
-        axn.set_ylabel("images", fontsize=FONT - 1)
         axn.set_xlabel("mean predicted P(pneumonia)", fontsize=FONT - 1)
         style(ax)
         style(axn)
     extra = [Line2D([], [], color="0.7", linewidth=0.6, label="perfect calibration")]
     ax = fig.add_subplot(outer[1, 2])
     legend_panel(ax, extra)
-    when = "after temperature scaling" if key == "reliability_ts" else "before temperature scaling"
-    ax.text(0.5, 0.1, f"test set, {N_BINS} equal-width bins,\n{when};\nempty bins left out",
+    when = "after temperature\nscaling" if key == "reliability_ts" else "before temperature\nscaling"
+    ax.text(0.5, 0.06, f"test set, {N_BINS} bins\nof equal width,\n{when};\nempty bins left out",
             transform=ax.transAxes, ha="center", va="center", fontsize=FONT - 1)
     save(fig, path_stem)
 

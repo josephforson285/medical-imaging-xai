@@ -274,8 +274,10 @@ def main(argv=None):
       f"÷ its maximum, {pres['cmap']} at {int(pres['alpha'] * 100)} % opacity, dashed {pres['border_px']}-pixel "
       f"border); `gradcam_mean_maps.png`, the mean map per model and predicted class × 224² (1 = uniform), one colour "
       f"scale (0 to {FIG['mean_maps_vmax']:.2f}); `gradcam_randomisation.png`, the medians and ranges of the table "
-      f"above. Made once by `scripts/figures_gradcam.py` (commit {fig_commit}) from the published data file (MD5 as "
-      f"published); the presentation was fixed before that run (Joseph, 2026-12-20). `scripts/check_figures_gradcam.py` "
+      f"above. Made by `scripts/figures_gradcam.py` (commit {fig_commit}) from the published data file (MD5 as "
+      f"published). The presentation was fixed before the first run (Joseph, 2026-12-20; commit 9ba8d93); the figures were "
+      f"redrawn on 2026-12-26 at the paper's text width, with larger text and shorter titles: same images, maps, colours "
+      f"and scales. `scripts/check_figures_gradcam.py` "
       f"checks every panel and value in `gradcam_figures.json`, and the PNG hashes, against the source files; "
       f"{n_fig_planted} planted mistakes detected.")
     w("- **Deviations:** A8 itself is a deviation (written after the test metrics). The job and the summary followed A8 "
