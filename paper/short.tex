@@ -49,7 +49,7 @@ X-rays: PneumoniaMNIST \citep{medmnistplus_zenodo}, from \citet{kermany2018}, CC
 before training, we compared a small custom CNN with ResNet18 on PneumoniaMNIST: five configurations, three seeds
 each, one final evaluation on \pn{data.test.n} test images. The pretrained ResNet18 with augmentation had the highest mean
 ROC-AUC, \pn{auc.r2}. Yet at thresholds chosen on validation data, the mean false-positive rate ranged from
-\pn{fpr.r2}\,\% for this model to \pn{fpr.max}\,\%. Temperature scaling consistently improved the negative log-likelihood and
+\pn{fpr.r2}\,\% for this model to \pn{fpr.max}\,\%, and \pn{wall.all} normal X-rays fooled all \pn{wall.runs} models. Temperature scaling consistently improved the negative log-likelihood and
 Brier score of only one configuration. Grad-CAM maps changed when the trained weights were randomised, which shows that
 they depend on the weights, not that they are faithful. Clinical validity was not assessed.
 \end{abstract}
@@ -96,9 +96,18 @@ threshold chosen on validation. Lower is better for NLL and the expected calibra
 without (R1) and with (R2) augmentation, and from random weights without it (S1). Each was trained with three seeds,
 with a recipe based on MedMNIST+ \citep{doerrich2024medmnistplus} and learning rates chosen on validation.
 
+\begin{figure}[!b]
+\centering
+\includegraphics[width=\columnwidth]{short/short_roc.pdf}
+\caption{\textbf{High curves, many false alarms.} Test ROC curves of all \pn{wall.runs} models; darker blue and red: with
+augmentation. Inset: top left corner. All dots sit near the top: the thresholds chosen on validation
+favour sensitivity over specificity on the test set.}
+\label{fig:roc}
+\end{figure}
+
 \paragraph{Decisions and probabilities.} Each model's threshold maximises Youden's $J=\text{sensitivity}+\text{specificity}-1$
 on validation. Temperature scaling divides a model's logits by one positive number fitted on validation
-\citep{guo2017calibration}. Everything was fixed before the single computation of the test metrics.
+\citep{guo2017calibration}. Models, thresholds and temperatures were fixed before the single computation of the test metrics.
 
 \paragraph{Comparisons.} Differences come with 95\,\% intervals from 2,000 paired bootstrap resamples of the test images,
 drawn within each class, with the trained models held fixed. We call a difference \emph{detectable} only if the interval
@@ -108,12 +117,12 @@ excludes zero \emph{and} all three seeds agree in sign.
 every test image. We then replaced its trained weights by random ones, block by block from the output
 \citep{adebayo2018sanity}, and measured how similar the maps stayed (Spearman's $\rho$). In an exploratory check, two
 raters judged on a blinded sheet whether the high-activation region of \pn{a9.n_maps} maps, sampled by prediction outcome,
-overlapped a medical device or a text marker. The raters were the author and a language model (Claude); neither is a
+overlapped a device or a text marker. The raters were the author and a language model (Claude); neither is a
 radiologist.
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.84\textwidth]{short/short_xrays.png}
+\includegraphics[width=0.76\textwidth]{short/short_xrays.png}
 \caption{\textbf{Same X-ray, different maps.} Grad-CAM maps of the five seed-0 models. Each map explains the class
 written below it, so maps under different answers explain different things. The X-rays were picked by rule, not by eye: the first displayed
 image in each outcome group of R2 (true and false positives and negatives). The maps are not evidence of where disease is; no
@@ -127,7 +136,7 @@ lesion annotations exist for these images. X-rays as in Figure~\ref{fig:wall}, w
 \caption{\textbf{Erasing what the model learned.} Grad-CAM maps of one pneumonia X-ray (the first in
 Figure~\ref{fig:xrays}) as blocks of trained weights are replaced by random ones, from the output backwards, for the
 configurations with the lowest (C1) and highest (R2) mean ROC-AUC. $\rho$: rank correlation with the trained map,
-undefined when a map is all zero.}
+undefined when a map is all zero. X-ray as in Figure~\ref{fig:wall}, with the maps overlaid.}
 \label{fig:melt}
 \end{figure*}
 
@@ -135,7 +144,8 @@ undefined when a map is all zero.}
 
 \finding{The pretrained model ranked X-rays better.} Without augmentation, the custom CNN scored lower than the pretrained
 ResNet18 in ROC-AUC by a detectable margin: \pn{cmp.auc.c1_r1.est} (95\,\% interval [\pn{cmp.auc.c1_r1.lo},
-\pn{cmp.auc.c1_r1.hi}]), with all three seeds in agreement. Trained from scratch, ResNet18
+\pn{cmp.auc.c1_r1.hi}]), with all three seeds in agreement (Figure~\ref{fig:roc} shows the curves). Trained from
+scratch, ResNet18 scored detectably lower than its pretrained version and
 showed no detectable difference from the custom CNN (\pn{cmp.auc.c1_s1.est} [\pn{cmp.auc.c1_s1.lo},
 \pn{cmp.auc.c1_s1.hi}]), which does not mean that the two are equal. This suggests that pretraining contributed to the
 advantage, although the models also differ in learning rate and input normalisation. Augmentation was associated with a
@@ -164,7 +174,7 @@ single linear output, its first step already replaces the weighting of the featu
 models that gave the same answer (Figure~\ref{fig:xrays}).
 
 \finding{Some maps fell on devices and text markers.} Both raters marked overlap with a
-device in \pn{a9.both.device} maps and with a text marker in \pn{a9.both.marker} (Cohen's $\kappa$
+device in \pn{a9.both.device} maps and with a text marker in \pn{a9.both.marker} (Cohen's $\kappa$ with 95\,\% intervals:
 \pn{a9.p2.device.kappa} [\pn{a9.p2.device.kappa_lo}, \pn{a9.p2.device.kappa_hi}] and \pn{a9.p2.marker.kappa}
 [\pn{a9.p2.marker.kappa_lo}, \pn{a9.p2.marker.kappa_hi}]). The device maps were all of X-rays labelled pneumonia and the marker
 maps all of X-rays labelled normal. Such objects are potential shortcuts; in a study of adult X-rays, laterality
@@ -178,13 +188,14 @@ inference time per image was only \pn{save.gpu}\,\% lower on a T4 GPU in batches
 
 \textbf{Report an operating point}: false alarms were invisible in the ranking metric. \textbf{Show the seeds}: several
 average differences that looked clear were not shared by all three. \textbf{Check the probabilities}: a standard
-correction helped one configuration consistently, not five. \textbf{Test heat maps before interpreting them}, and treat
+correction helped only one of five configurations consistently. \textbf{Test heat maps before interpreting them}, and treat
 dependence on the weights as the beginning of the argument, not the end.
 
 \paragraph{Limitations.} All images come from one hospital and one age group, with no external test set, and patient
 overlap between splits cannot be excluded. Three seeds say little about retraining, and
 \pn{dup.val_in_train} validation images are copies of training images. The \pn{wall.runs} models share their training data, so
-their agreement is not independent evidence. The thresholds are a statistical reference,
+their agreement is not independent evidence, and the number of X-rays flagged by at least one model grows with
+the number of models. The thresholds are a statistical reference,
 not a clinical choice. The maps in the visual check were not a random sample, the check was defined after they existed, and both
 raters had seen labelled figures of them before. Nothing here supports clinical use.
 
@@ -198,5 +209,6 @@ The study used only published, public X-rays; the source reports ethics approval
 work received no funding; the author declares no competing interests.
 
 \bibliographystyle{unsrtnat}
-{\small\bibliography{references}}
+\setlength{\bibsep}{2pt}
+{\footnotesize\bibliography{references}}
 \end{document}

@@ -3,6 +3,7 @@ rating forms by scripts/check_paper_numbers.py and scripts/check_paper_tables.py
 
 - table.tex and numbers.tex: every value;
 - short_wall.png: order and count of every X-ray; short_scores.pdf: shares, densities (SciPy) and NLL lines;
+- short_roc.pdf: curves, areas and operating points (scikit-learn);
 - short_xrays.png, short_melt.png: the selection rule, labels, predictions, marks; rho by SciPy;
 - a rerun of scripts/short_paper.py gives identical files;
 - short.tex: every macro exists; every verbal claim in CLAIMS appears once and holds; no other digit typed by hand.
@@ -23,6 +24,7 @@ from pathlib import Path
 
 import numpy as np
 from scipy import stats
+from sklearn.metrics import roc_auc_score, roc_curve
 
 ROOT = Path(__file__).resolve().parents[1]
 P = ROOT / "paper"
@@ -32,13 +34,13 @@ spec.loader.exec_module(CPN)
 C = ["C1", "C2", "R1", "R2", "S1"]
 ALLOWED = [   # (pattern, times or None, reason)
     (r"\\documentclass\[10pt,twocolumn\]", 1, "layout"), (r"\\usepackage\[T1\]", 1, "layout"),
-    (r"a4paper,margin=0\.75in,columnsep=0\.28in", 1, "layout"), (r"blue!55!black", 1, "layout"),
+    (r"a4paper,margin=0\.75in,columnsep=0\.28in", 1, "layout"), (r"blue!55!black", 1, "layout"), (r"\\setlength\{\\bibsep\}\{2pt\}", 1, "layout"),
     (r"\\makebox\(0,0\)\{\\rotatebox\{52\}\{\\textcolor\[gray\]\{0\.93\}", 1, "watermark"),
     (r"\\resizebox\{0\.8\\paperwidth\}", 2, "watermark"), (r"\\\\\[3ex\]", 1, "watermark"),
     (r"\\renewcommand\{\\dbltopfraction\}\{0\.9\}\s*\\renewcommand\{\\textfraction\}\{0\.08\}\s*"
      r"\\renewcommand\{\\dblfloatpagefraction\}\{0\.8\}", 1, "layout"),
     (r"\\newcommand\{\\finding\}\[1\]\{\\paragraph\{#1\}\}", 1, "macro"),
-    (r"224\\times224", 1, "image size"), (r"CC BY 4\.0", 1, "licence"), (r"95\\,\\%", 2, "interval level"),
+    (r"224\\times224", 1, "image size"), (r"CC BY 4\.0", 1, "licence"), (r"95\\,\\%", 3, "interval level"),
     (r"ResNet18", None, "model"), (r"\b[CRS][12]\b", None, "configurations"), (r"seed-0", 2, "A8"),
     (r"specificity\}-1\$", 1, "Youden"), (r"from 2,000 paired bootstrap", 1, "A7"), (r"T4 GPU in batches of 64", 1, "timing, A7"),
 ]
@@ -47,6 +49,8 @@ CLAIMS = [
     ("More than half of these \\pn{wall.normal} X-rays, \\pn{wall.any}, were flagged by at least one model and "
      "\\pn{wall.all} by every model", lambda K: 2 * sum(v > 0 for v in K["flags"].values()) > len(K["flags"])),
     ("the mean ROC-AUC of every configuration was above \\pn{auc.floor}", lambda K: min(K["aucs"].values()) > 0.95),
+    ("normal X-rays fooled all \\pn{wall.runs} models", lambda K: max(K["flags"].values()) == 15),
+    ("helped only one of five configurations consistently", lambda K: {k[0] for k, d in K["te"].items() if neg(d["ps"])} == {"C1"}),
     ("The pretrained ResNet18 with augmentation had the highest mean ROC-AUC", lambda K: K["auc_order"][-1] == "R2"),
     ("ranged from \\pn{fpr.r2}\\,\\% for this model to", lambda K: K["spec"]["R2"] == max(K["spec"].values())),
     ("consistently improved the negative log-likelihood and Brier score of only one configuration",
@@ -56,10 +60,14 @@ CLAIMS = [
      lambda K: all(d == s["detectable"] for (p, _, _, _), (d, s) in K["a10"].items() if p == "distinct_images")),
     ("by a detectable margin", lambda K: K["auc"]["C1-R1"]["det"] and K["auc"]["C1-R1"]["est"] < 0),
     ("with all three seeds in agreement", lambda K: neg(K["auc"]["C1-R1"]["ps"])),
+    ("scored detectably lower than its pretrained version", lambda K: K["auc"]["S1-R1"]["det"] and K["auc"]["S1-R1"]["est"] < 0),
     ("showed no detectable difference from the custom CNN", lambda K: not K["auc"]["C1-S1"]["det"]),
     ("Augmentation was associated with a higher ROC-AUC for both architectures, less certainly for ResNet18 once the six "
      "comparisons are adjusted for", lambda K: all(K["auc"][p]["det"] and K["auc"][p]["est"] < 0 for p in ("C1-C2", "R1-R2"))
      and K["auc"]["R1-R2"]["hi99"] > 0),
+    ("the thresholds chosen on validation favour sensitivity over specificity on the test set",
+     lambda K: all(r["sensitivity_b"] > r["specificity_b"] for r in K["runs"].values())),
+    ("All dots sit near the top", lambda K: min(r["sensitivity_b"] for r in K["runs"].values()) > 0.98),
     ("no pneumonia X-ray was missed by all", lambda K: min(K["hits"].values()) > 0),
     ("the primary difference was no longer detectable, because one seed disagreed",
      lambda K: not K["ba"]["C1-R1"]["det"] and CPN.excl0(K["ba"]["C1-R1"]) and sum(x > 0 for x in K["ba"]["C1-R1"]["ps"]) == 1),
@@ -101,6 +109,13 @@ def facts():
                             "ok": bool(pred) == bool(y[i])})
             if c == "R2" and cell != ("T" if K["xr"][-1]["ok"] else "F") + ("P" if pred else "N"):
                 raise SystemExit("R2 cell differs from the logits")
+    K["runs"], roc = T["run"], {}
+    for c in C:
+        for s in range(3):
+            z, r = L[f"{c}_seed{s}_test"].astype(float), T["run"][f"{c}_seed{s}"]
+            a, b, _ = roc_curve(y, z, drop_intermediate=False)
+            roc[f"{c}_seed{s}"] = {"vertices": len(a), "area": float(roc_auc_score(y, z)), "fpr_every_20": a[::20].tolist(),
+                                   "tpr_every_20": b[::20].tolist(), "point": [1 - r["specificity_b"], r["sensitivity_b"]]}
     votes = np.array([[float(z) >= T["run"][f"{c}_seed{s}"]["threshold_b"] for z in L[f"{c}_seed{s}_test"]]
                       for c in C for s in range(3)]).sum(0)
     K["flags"] = {i: int(votes[i]) for i in range(len(y)) if y[i] == 0}
@@ -131,7 +146,7 @@ def facts():
     num = {"wall.runs": "15", "wall.normal": len(fl), "wall.none": fl.count(0), "wall.any": len(fl) - fl.count(0),
            "wall.all": fl.count(15), "miss.n": len(hi), "miss.any": len(hi) - hi.count(15), "miss.all": hi.count(0),
            "auc.floor": "0.95"}
-    return {"K": K, "scores": sc, "melt": melt, "rows": rows, "num": {**{k: str(v) for k, v in num.items()}, "fpr.r2": f"{fpr['R2']:.0f}", "fpr.max": f"{max(fpr.values()):.0f}"},
+    return {"K": K, "scores": sc, "melt": melt, "roc": roc, "rows": rows, "num": {**{k: str(v) for k, v in num.items()}, "fpr.r2": f"{fpr['R2']:.0f}", "fpr.max": f"{max(fpr.values()):.0f}"},
             "main_keys": set(F["res"]) | set(CPN.KEYS)}
 
 
@@ -153,7 +168,8 @@ def check(f, F, final=False):
         if isinstance(b, list):
             return len(a) == len(b) and all(close(p, q) for p, q in zip(a, b))
         return a == b if b is None or isinstance(b, (str, bool)) else a is not None and abs(a - b) <= 1e-6
-    for name, got, exp in (("scores", J["scores"], F["scores"]), ("melt", J["melt"], F["melt"])):
+    for name, got, exp in (("scores", J["scores"], F["scores"]), ("melt", J["melt"], F["melt"]),
+                           ("roc", J["roc"], F["roc"])):
         for k, v in exp.items():
             for c, w in (v.items() if isinstance(v, dict) else [("", v)]):
                 q = got[k][c] if c else got[k]
@@ -223,6 +239,9 @@ PLANTS = [
     ("density of another class", rec_plant(lambda J: J["scores"]["normal"].__setitem__("C1", J["scores"]["pneumonia"]["C1"]))),
     ("NLL line colour", rec_plant(lambda J: J["scores"]["nll"]["C2_seed0"].__setitem__(2, "down"))),
     ("rows not in AUC order", rec_plant(lambda J: J["scores"]["order"].reverse())),
+    ("ROC curve of another run", rec_plant(lambda J: J["roc"]["C1_seed0"].__setitem__("tpr_every_20", J["roc"]["C1_seed1"]["tpr_every_20"]))),
+    ("ROC point at specificity", rec_plant(lambda J: J["roc"]["R2_seed0"]["point"].__setitem__(0, 0.852))),
+    ("fact: one run favours specificity", lambda f, F: F["K"]["runs"]["R2_seed1"].__setitem__("specificity_b", 0.999)),
     ("melt: rho of the other model", rec_plant(lambda J: J["melt"]["rho"].__setitem__("R2", J["melt"]["rho"]["C1"][:7]))),
     ("melt: other image", rec_plant(lambda J: J["melt"].__setitem__("image", 1))),
     ("other X-ray chosen", rec_plant(lambda J: J["xrays"][0].__setitem__("image", 5))),
@@ -257,7 +276,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         subprocess.run([sys.executable, str(ROOT / "scripts/short_paper.py"), "--out", tmp, "--allow-dirty"], check=True,
                        capture_output=True)
-        for n in ("short_xrays.png", "short_wall.png", "short_scores.pdf", "short_melt.png", "table.tex", "numbers.tex"):
+        for n in ("short_xrays.png", "short_wall.png", "short_scores.pdf", "short_melt.png", "short_roc.pdf", "table.tex", "numbers.tex"):
             if (Path(tmp) / n).read_bytes() != (P / "short" / n).read_bytes():
                 problems.append(f"{n}: a rerun gives another file")
     if problems:

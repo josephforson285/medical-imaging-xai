@@ -12,6 +12,7 @@ scripts/check_short_paper.py):
       scripts/figures_gradcam.py: predicted class at threshold (b), bilinear, divided by their own maximum.
   short_melt.png    the maps of one image (first displayed true positive of R2) for C1 and R2, trained and after
       re-initialising 1, 2, ... blocks from the output; Spearman's rho with the trained map.
+  short_roc.pdf     the 15 test ROC curves in one plot; inset: enlarged, with each run's point at threshold (b).
   table.tex, numbers.tex, record.json
 
 Usage: python scripts/short_paper.py [--out DIR] [--force] [--allow-dirty]
@@ -42,12 +43,13 @@ NAMES = {"C1": ("Custom CNN", "no"), "C2": ("Custom CNN", "yes"), "R1": ("ResNet
          "R2": ("ResNet18, ImageNet", "yes"), "S1": ("ResNet18, scratch", "no")}
 BLUE, ORANGE, RED, INK = "#257de0", "#f47230", "#c81e1e", "0.15"
 BANDWIDTH, HEIGHT = 0.6, 3.6          # logits; rows per unit of density
+ROC = {"C1": "#7db4f0", "C2": "#1f5fb5", "R1": "#f7a072", "R2": "#c81e1e", "S1": "#2ca58d"}   # hue: model; darker: augmented
 WALL = matplotlib.colors.LinearSegmentedColormap.from_list("wall", ["#ffffff", "#ffd9a0", "#ff8a4c", "#e02020"])
 FONT, DPI = 8, 330
 SOURCES = {"analysis": "results/evaluation/analysis.json", "summary": "results/gradcam/summary.json",
            "gradcam": "results/gradcam/gradcam.npz", "data": "data/pneumoniamnist_224.npz",
            "logits": "results/evaluation/logits.npz"}
-FILES = ["short_xrays.png", "short_wall.png", "short_scores.pdf", "short_melt.png", "table.tex", "numbers.tex", "record.json"]
+FILES = ["short_xrays.png", "short_wall.png", "short_scores.pdf", "short_melt.png", "short_roc.pdf", "table.tex", "numbers.tex", "record.json"]
 
 
 def xrays_figure(A, S, path):
@@ -239,6 +241,63 @@ def melt_figure(S, path):
     return rec
 
 
+def roc_curve(y, z):
+    """Vertices (fpr, tpr) of the empirical ROC curve, one per distinct score, from (0, 0) to (1, 1)."""
+    cuts = np.unique(z)[::-1]
+    return [np.concatenate([[0.0], [(z[y == k] >= t).mean() for t in cuts]]) for k in (0, 1)]
+
+
+def roc_figure(A, path):
+    fig = plt.figure(figsize=(3.4, 3.05))
+    ax = fig.add_axes([0.15, 0.205, 0.835, 0.785])
+    ix = ax.inset_axes([0.33, 0.10, 0.655, 0.60])
+    rec = {}
+    ax.plot([0, 1], [0, 1], color="0.75", linewidth=0.8, linestyle=(0, (4, 3)), zorder=0)
+    with np.load(ROOT / SOURCES["logits"]) as L:
+        y = L["test_labels"].astype(int)
+        for c in C:
+            for s in range(3):
+                run = f"{c}_seed{s}"
+                fpr, tpr = roc_curve(y, L[f"{run}_test"].astype(np.float64))
+                for a, w in ((ax, 1.0), (ix, 1.2)):
+                    a.plot(fpr, tpr, color=ROC[c], linewidth=w, alpha=0.9, solid_joinstyle="round")
+                b = A["runs"][run]["test"]["threshold_b"]
+                ix.plot([1 - b["specificity"]], [b["sensitivity"]], marker="o", markersize=5, color=ROC[c],
+                        markeredgecolor="white", markeredgewidth=0.7, linestyle="none", zorder=5, clip_on=False)
+                q = ix.lines[-1]
+                rec[run] = {"vertices": len(fpr), "area": float(np.sum(np.diff(fpr) * (tpr[1:] + tpr[:-1]) / 2)),
+                            "fpr_every_20": [float(v) for v in ax.lines[-1].get_xdata()[::20]],
+                            "tpr_every_20": [float(v) for v in ax.lines[-1].get_ydata()[::20]],
+                            "point": [float(q.get_xdata()[0]), float(q.get_ydata()[0])]}
+    pts = np.array([r["point"] for r in rec.values()])
+    ix.set_xlim(0, 0.36)
+    ix.set_ylim(0.80, 1.004)
+    if pts[:, 0].max() > 0.36 or pts[:, 1].min() < 0.80:
+        raise SystemExit("an operating point lies outside the inset")
+    ix.set_xticks([0, 0.1, 0.2, 0.3], ["0", "0.1", "0.2", "0.3"])
+    ix.set_yticks([0.8, 0.9, 1.0])
+    ix.tick_params(labelsize=FONT - 1.5, length=2, pad=1.5)
+    ix.grid(color="0.92", linewidth=0.5)
+    ix.set_axisbelow(True)
+    ix.text(0.35, 0.812, "dots: the chosen thresholds", fontsize=FONT - 1, color="0.3", ha="right", va="bottom")
+    ax.indicate_inset_zoom(ix, edgecolor="0.55", linewidth=0.7)
+    ax.set_xlim(-0.012, 1.0)
+    ax.set_ylim(0, 1.012)
+    ax.set_xticks([0, 0.25, 0.5, 0.75, 1], ["0", "0.25", "0.5", "0.75", "1"])
+    ax.set_yticks([0, 0.25, 0.5, 0.75, 1], ["0", "0.25", "0.5", "0.75", "1"])
+    ax.tick_params(labelsize=FONT - 0.5, length=2, pad=2)
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.set_xlabel("false alarms (1 − specificity)", fontsize=FONT, labelpad=2)
+    ax.set_ylabel("pneumonia caught (sensitivity)", fontsize=FONT, labelpad=2)
+    h = [plt.Line2D([], [], color=ROC[c], linewidth=2.2, label=t) for c, t in
+         (("C1", "C1"), ("C2", "C2"), ("R1", "R1"), ("R2", "R2"), ("S1", "S1"))]
+    fig.legend(handles=h, loc="lower center", ncol=5, fontsize=FONT, frameon=False, handlelength=1.3, columnspacing=1.5,
+               bbox_to_anchor=(0.55, -0.005))
+    fig.savefig(path, metadata={"CreationDate": None})
+    plt.close(fig)
+    return rec
+
+
 def table(A):
     cols = [("roc_auc", "ROC-AUC"), ("sensitivity_b", "Sensitivity"), ("specificity_b", "Specificity"), ("nll", "NLL"),
             ("ece", "ECE")]
@@ -284,6 +343,7 @@ def main(argv=None):
     rec["wall"] = wall_figure(A, out / FILES[1])
     rec["scores"] = scores_figure(A, out / FILES[2])
     rec["melt"] = melt_figure(S, out / FILES[3])
+    rec["roc"] = roc_figure(A, out / FILES[4])
     (out / "table.tex").write_text(table(A))
     (out / "numbers.tex").write_text(numbers(A))
     rec["outputs"] = {f: hashlib.sha256((out / f).read_bytes()).hexdigest() for f in FILES[:-1]}
