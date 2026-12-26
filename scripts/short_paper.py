@@ -141,6 +141,26 @@ def wall_figure(A, path):
     return {"order": idx, "flagged": [int(n[i]) for i in idx]}
 
 
+def validation_view(A):
+    """Per configuration, means over the seeds at each run's threshold (b): share of normal and of pneumonia images
+    called pneumonia on validation and test; and ROC-AUC on validation (protocol A11, item 5)."""
+    out = {}
+    with np.load(ROOT / SOURCES["logits"]) as L:
+        yv, yt = L["val_labels"], L["test_labels"]
+        for c in C:
+            rows = []
+            for s in range(3):
+                b = A["runs"][f"{c}_seed{s}"]["fitted_on_validation"]["threshold_b"]
+                v, z = (L[f"{c}_seed{s}_{k}"].astype(np.float64) for k in ("val", "test"))
+                pos, neg = v[yv == 1][:, None], v[yv == 0][None]
+                rows.append([(v[yv == 0] >= b).mean(), (z[yt == 0] >= b).mean(), (v[yv == 1] >= b).mean(),
+                             (z[yt == 1] >= b).mean(), (pos > neg).mean() + 0.5 * (pos == neg).mean()])
+            out[c] = dict(zip(("fpr_val", "fpr_test", "sens_val", "sens_test", "auc_val"), map(float, np.mean(rows, 0))))
+            out[c]["flagged"] = [[int(round(r[0] * (yv == 0).sum())), int(round(r[1] * (yt == 0).sum()))] for r in rows]
+        out["C1"]["n0_val"] = int((yv == 0).sum())
+    return out
+
+
 def kde(v, x):
     return np.exp(-0.5 * ((x[:, None] - v[None]) / BANDWIDTH) ** 2).mean(1) / (BANDWIDTH * np.sqrt(2 * np.pi))
 
@@ -148,8 +168,9 @@ def kde(v, x):
 def scores_figure(A, path):
     order = sorted(C, key=lambda c: -A["summaries"][c]["roc_auc"]["mean"])
     x = np.linspace(-14, 14, 1121)                     # contains 0 (index 560)
-    fig, (ax, bx) = plt.subplots(1, 2, figsize=(7.0, 3.3), gridspec_kw={"width_ratios": [1.62, 1]})
-    rec = {"order": order, "share": {}, "range": {}, "normal": {}, "pneumonia": {}, "nll": {}}
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=(7.0, 3.3), gridspec_kw={"width_ratios": [1.42, 1]})
+    view = validation_view(A)
+    rec = {"view": view, "order": order, "share": {}, "range": {}, "normal": {}, "pneumonia": {}, "nll": {}}
     with np.load(ROOT / SOURCES["logits"]) as L:
         y = L["test_labels"].astype(int)
         for row, c in enumerate(order):
@@ -165,9 +186,12 @@ def scores_figure(A, path):
             ax.fill_between(x[x >= 0], base, up(dn)[x >= 0], color=RED, alpha=0.95, linewidth=0, zorder=z + 1)
             ax.plot(x, up(dn), color=BLUE, linewidth=1.1, zorder=z + 1)
             share = float((m[yy == 0] >= 0).mean())
-            ax.text(-14.3, base + 0.06, f"{c}", fontsize=FONT + 1, fontweight="bold", ha="right", va="bottom")
-            ax.text(14.2, base + 0.30, f"{100 * share:.0f} %", fontsize=FONT + 2, fontweight="bold", color=RED, ha="left", va="bottom")
-            ax.text(14.2, base + 0.27, f"AUC {A['summaries'][c]['roc_auc']['mean']:.4f}", fontsize=FONT - 1, color="0.35", ha="left", va="top")
+            ax.text(-14.4, base + 0.27, c, fontsize=FONT + 1, fontweight="bold", ha="right", va="bottom")
+            ax.text(-14.4, base + 0.24, f"{A['summaries'][c]['roc_auc']['mean']:.4f}", fontsize=FONT - 1, color="0.35",
+                    ha="right", va="top", linespacing=1.05)
+            ax.text(14.4, base + 0.12, f"{100 * view[c]['fpr_val']:.1f} %", fontsize=FONT + 0.5, color="0.35", ha="left", va="bottom")
+            ax.text(19.3, base + 0.14, "→", fontsize=FONT + 0.5, color="0.35", ha="left", va="bottom")
+            ax.text(21.6, base + 0.08, f"{100 * share:.0f} %", fontsize=FONT + 3, fontweight="bold", color=RED, ha="left", va="bottom")
             rec["share"][c], rec["range"][c] = share, [float(m.min()), float(m.max())]
             rec["normal"][c], rec["pneumonia"][c] = [float(v) for v in dn[::40]], [float(v) for v in dp[::40]]
     ax.axvline(0, color=INK, linewidth=0.9, zorder=50)
@@ -175,12 +199,15 @@ def scores_figure(A, path):
     ax.text(0.3, 1.10, "→ called pneumonia", fontsize=FONT - 0.5, ha="left", va="center")
     ax.text(-11.6, 0.42, "normal X-rays", fontsize=FONT, color=BLUE, ha="left")
     ax.text(13.9, 0.74, "pneumonia X-rays", fontsize=FONT, color="#c2521a", ha="right")
-    ax.text(14.2, 1.10, "false alarms", fontsize=FONT, color=RED, ha="left", va="center")
+    ax.text(14.4, 1.10, "false alarms", fontsize=FONT, color=RED, ha="left", va="center")
+    ax.text(-14.4, 0.80, "AUC", fontsize=FONT - 1, color="0.35", ha="right", va="center")
+    ax.text(14.4, 0.80, "validation", fontsize=FONT - 1, color="0.35", ha="left", va="center")
+    ax.text(22.2, 0.80, "test", fontsize=FONT - 1, color=RED, ha="left", va="center")
     ax.set_xlim(-14, 14)
     ax.set_ylim(-4.05, 1.20)
     ax.set_yticks([])
     ax.set_xlabel("model score relative to its decision threshold (logit)", fontsize=FONT)
-    ax.set_title("(a) Where the false alarms come from\n      (taller = larger share of its group)", fontsize=FONT + 0.5, loc="left", pad=5)
+    ax.set_title("(a) False alarms on new images\n      (taller = larger share of its group)", fontsize=FONT + 0.5, loc="left", pad=5)
     rec["runs_better"] = {}
     for i, c in enumerate(C):
         for s in range(3):
@@ -210,7 +237,7 @@ def scores_figure(A, path):
         a.tick_params(labelsize=FONT - 0.5, length=2, pad=2)
         a.spines[["top", "right"]].set_visible(False)
     ax.spines["left"].set_visible(False)
-    fig.subplots_adjust(left=0.035, right=0.995, top=0.885, bottom=0.11, wspace=0.46)
+    fig.subplots_adjust(left=0.062, right=0.995, top=0.885, bottom=0.11, wspace=0.71)
     fig.savefig(path, metadata={"CreationDate": None})
     plt.close(fig)
     return rec
@@ -329,8 +356,15 @@ def numbers(A):
     nrm, pne = n[y == 0], n[y == 1]
     W = {"wall.normal": len(nrm), "wall.none": (nrm == 0).sum(), "wall.any": (nrm > 0).sum(), "wall.all": (nrm == 15).sum(),
          "miss.n": len(pne), "miss.any": (pne < 15).sum(), "miss.all": (pne == 0).sum()}
+    view = validation_view(A)
     low = min(A["summaries"][c]["roc_auc"]["mean"] for c in C)
-    V = {**{k: str(int(v)) for k, v in W.items()}, "wall.runs": str(len(A["runs"])), "auc.floor": f"{np.floor(low * 100) / 100:.2f}",
+    V = {**{k: str(int(v)) for k, v in W.items()}, "wall.runs": str(len(A["runs"])),
+         "val.fpr.min": f"{100 * min(q['fpr_val'] for q in view.values()):.1f}",
+         "val.fpr.max": f"{100 * max(q['fpr_val'] for q in view.values()):.1f}",
+         "val.auc.min": f"{min(q['auc_val'] for q in view.values()):.4f}", "auc.floor": f"{np.floor(low * 100) / 100:.2f}",
+         "val.n0": str(view["C1"]["n0_val"]),
+         **{f"{k}.fp.{g.__name__}": str(g(p[j] for q in view.values() for p in q["flagged"]))
+            for j, k in enumerate(("val", "test")) for g in (min, max)},
          "fpr.r2": f"{fpr['R2']:.0f}", "fpr.max": f"{max(fpr.values()):.0f}"}
     return "% generated by scripts/short_paper.py; do not edit by hand\n\\makeatletter\n" + "".join(
         f"\\@namedef{{pn@{k}}}{{{v}}}\n" for k, v in V.items()) + "\\makeatother\n"

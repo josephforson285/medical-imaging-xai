@@ -24,7 +24,7 @@ from pathlib import Path
 
 import numpy as np
 from scipy import stats
-from sklearn.metrics import roc_auc_score, roc_curve
+from sklearn.metrics import confusion_matrix, roc_auc_score, roc_curve
 
 ROOT = Path(__file__).resolve().parents[1]
 P = ROOT / "paper"
@@ -40,19 +40,20 @@ ALLOWED = [   # (pattern, times or None, reason)
     (r"\\renewcommand\{\\dbltopfraction\}\{0\.9\}\s*\\renewcommand\{\\textfraction\}\{0\.08\}\s*"
      r"\\renewcommand\{\\dblfloatpagefraction\}\{0\.8\}", 1, "layout"),
     (r"\\newcommand\{\\finding\}\[1\]\{\\paragraph\{#1\}\}", 1, "macro"),
+    (r"\\@startsection\{paragraph\}\{4\}\{\\z@\}\{1\.8ex plus 0\.4ex\}\{-0\.8em\}", 1, "layout"),
     (r"224\\times224", 1, "image size"), (r"CC BY 4\.0", 1, "licence"), (r"95\\,\\%", 3, "interval level"),
     (r"ResNet18", None, "model"), (r"\b[CRS][12]\b", None, "configurations"), (r"seed-0", 2, "A8"),
-    (r"specificity\}-1\$", 1, "Youden"), (r"from 2,000 paired bootstrap", 1, "A7"), (r"T4 GPU in batches of 64", 1, "timing, A7"),
+    (r"specificity\}-1\$", 1, "Youden"), (r"from 2,000 paired bootstrap", 1, "A7"),
 ]
 neg, mixed = CPN.neg_all, CPN.mixed
 CLAIMS = [
     ("More than half of these \\pn{wall.normal} X-rays, \\pn{wall.any}, were flagged by at least one model and "
      "\\pn{wall.all} by every model", lambda K: 2 * sum(v > 0 for v in K["flags"].values()) > len(K["flags"])),
     ("the mean ROC-AUC of every configuration was above \\pn{auc.floor}", lambda K: min(K["aucs"].values()) > 0.95),
-    ("normal X-rays fooled all \\pn{wall.runs} models", lambda K: max(K["flags"].values()) == 15),
+    ("of these X-rays were flagged by all \\pn{wall.runs} models", lambda K: max(K["flags"].values()) == 15),
     ("helped only one of five configurations consistently", lambda K: {k[0] for k, d in K["te"].items() if neg(d["ps"])} == {"C1"}),
     ("The pretrained ResNet18 with augmentation had the highest mean ROC-AUC", lambda K: K["auc_order"][-1] == "R2"),
-    ("ranged from \\pn{fpr.r2}\\,\\% for this model to", lambda K: K["spec"]["R2"] == max(K["spec"].values())),
+    ("they flagged between \\pn{fpr.r2}\\,\\% and \\pn{fpr.max}\\,\\% of normal test X-rays", lambda K: K["spec"]["R2"] == max(K["spec"].values())),
     ("consistently improved the negative log-likelihood and Brier score of only one configuration",
      lambda K: {k for k, d in K["te"].items() if d["det"] and d["est"] < 0} == {("C1", "nll"), ("C1", "brier")}),
     ("found no copy of a test image", lambda K: K["test_copies"] == 0 and K["near_max"] < 0.98),
@@ -60,25 +61,30 @@ CLAIMS = [
      lambda K: all(d == s["detectable"] for (p, _, _, _), (d, s) in K["a10"].items() if p == "distinct_images")),
     ("by a detectable margin", lambda K: K["auc"]["C1-R1"]["det"] and K["auc"]["C1-R1"]["est"] < 0),
     ("with all three seeds in agreement", lambda K: neg(K["auc"]["C1-R1"]["ps"])),
-    ("scored detectably lower than its pretrained version", lambda K: K["auc"]["S1-R1"]["det"] and K["auc"]["S1-R1"]["est"] < 0),
+    ("(S1) scored detectably lower than R1", lambda K: K["auc"]["S1-R1"]["det"] and K["auc"]["S1-R1"]["est"] < 0),
+    ("although S1 and R1 also differ in learning rate", lambda K: K["lr"]["scratch"] != K["lr"]["pretrained"]),
     ("showed no detectable difference from the custom CNN", lambda K: not K["auc"]["C1-S1"]["det"]),
     ("Augmentation was associated with a higher ROC-AUC for both architectures, less certainly for ResNet18 once the six "
      "comparisons are adjusted for", lambda K: all(K["auc"][p]["det"] and K["auc"][p]["est"] < 0 for p in ("C1-C2", "R1-R2"))
      and K["auc"]["R1-R2"]["hi99"] > 0),
-    ("the thresholds chosen on validation favour sensitivity over specificity on the test set",
-     lambda K: all(r["sensitivity_b"] > r["specificity_b"] for r in K["runs"].values())),
-    ("All dots sit near the top", lambda K: min(r["sensitivity_b"] for r in K["runs"].values()) > 0.98),
+    ("Thresholds that balanced sensitivity and specificity on validation give high sensitivity but lower specificity on test",
+     lambda K: all(r["sensitivity_b"] > r["specificity_b"] for r in K["runs"].values())
+     and all(abs(v["sens_val"] - 1 + v["fpr_val"]) < 0.025 for v in K["view"].values())),
+    ("while sensitivity was no better there than on test", lambda K: all(v["sens_val"] <= v["sens_test"] for v in K["view"].values())),
+    ("thresholds that looked almost perfect on validation did not hold on the test set",
+     lambda K: all(10 * v["fpr_val"] < v["fpr_test"] for v in K["view"].values()) and min(K["aucs"].values()) > 0.95),
     ("no pneumonia X-ray was missed by all", lambda K: min(K["hits"].values()) > 0),
-    ("the primary difference was no longer detectable, because one seed disagreed",
+    ("the C1$-$R1 difference was no longer detectable, because one seed disagreed",
      lambda K: not K["ba"]["C1-R1"]["det"] and CPN.excl0(K["ba"]["C1-R1"]) and sum(x > 0 for x in K["ba"]["C1-R1"]["ps"]) == 1),
-    ("whose NLL fell by a detectable amount (\\pn{ts.c1.nll.est} [\\pn{ts.c1.nll.lo}, \\pn{ts.c1.nll.hi}]), as did its Brier",
-     lambda K: all(K["te"][("C1", m)]["det"] and K["te"][("C1", m)]["est"] < 0 for m in ("nll", "brier"))),
+    ("in every seed only for C1, whose NLL fell by a detectable amount",
+     lambda K: [c for c in C if all(neg(K["te"][(c, m)]["ps"]) for m in ("nll", "brier"))] == ["C1"] and all(K["te"][("C1", m)]["det"] and K["te"][("C1", m)]["est"] < 0 for m in ("nll", "brier"))),
     ("For the other four, the seeds disagreed on the direction",
      lambda K: all(mixed(K["te"][(c, m)]["ps"]) for c in C[1:] for m in ("nll", "brier"))),
     ("Only C1 improves in every run", lambda K: [c for c in C if neg(K["te"][(c, "nll")]["ps"])] == ["C1"]),
     ("after the next block it was near zero for all", lambda K: all(abs(K["sim"][c][1]["all"]["median"]) < 0.11 for c in C)),
-    ("for four models and \\pn{rnd.r2.step1} for R2",
+    ("or less for four models and to \\pn{rnd.r2.step1} for R2",
      lambda K: max(C, key=lambda c: K["sim"][c][0]["all"]["median"]) == "R2"),
+    ("C1 has seven, R2 six", lambda K: [len(K["sim"][c]) for c in ("C1", "R2")] == [7, 6]),
     ("with the lowest (C1) and highest (R2) mean ROC-AUC", lambda K: (K["auc_order"][0], K["auc_order"][-1]) == ("C1", "R2")),
     ("The device maps were all of X-rays labelled pneumonia and the marker maps all of X-rays labelled normal",
      lambda K: {e["cell"] for e in K["both_device"]} <= {"TP", "FN"} and {e["cell"] for e in K["both_marker"]} <= {"TN", "FP"}),
@@ -120,10 +126,25 @@ def facts():
                       for c in C for s in range(3)]).sum(0)
     K["flags"] = {i: int(votes[i]) for i in range(len(y)) if y[i] == 0}
     K["hits"] = {i: int(votes[i]) for i in range(len(y)) if y[i] == 1}
+    yv, K["view"] = L["val_labels"], {}
+    for c in C:
+        K.setdefault("fp", []), K.setdefault("n0", set())
+        q = {k: [] for k in ("fpr_val", "fpr_test", "sens_val", "sens_test", "auc_val")}
+        for s in range(3):
+            r, v = T["run"][f"{c}_seed{s}"], L[f"{c}_seed{s}_val"].astype(float)
+            tn, fp, fn, tp = confusion_matrix(yv, v >= r["threshold_b"]).ravel()
+            K["fp"].append([int(fp), int(sum(v2 >= r["threshold_b"] for v2 in L[f"{c}_seed{s}_test"].astype(float)[y == 0]))])
+            K["n0"].add(int(fp + tn))
+            for k, x in zip(q, (fp / (fp + tn), 1 - r["specificity_b"], tp / (tp + fn), r["sensitivity_b"], roc_auc_score(yv, v))):
+                q[k].append(x)
+        K["view"][c] = {k: statistics.mean(x) for k, x in q.items()}
+        K["view"][c]["flagged"] = K["fp"][-3:]
+    K["view"]["C1"]["n0_val"] = min(K["n0"])
     grid, sc = np.linspace(-14, 14, 1121)[::40], {"share": {}, "normal": {}, "pneumonia": {}, "nll": {}}
     for c in C:
         d = [L[f"{c}_seed{s}_test"].astype(float) - T["run"][f"{c}_seed{s}"]["threshold_b"] for s in range(3)]
         sc["share"][c] = 1 - K["spec"][c]
+        sc.setdefault("view", {})[c] = K["view"][c]
         for name, lab in (("normal", 0), ("pneumonia", 1)):
             v = np.concatenate([q[y == lab] for q in d])
             sc[name][c] = [float(stats.norm.pdf(x, loc=v, scale=0.6).mean()) for x in grid]
@@ -147,7 +168,11 @@ def facts():
     fl, hi = list(K["flags"].values()), list(K["hits"].values())
     num = {"wall.runs": "15", "wall.normal": len(fl), "wall.none": fl.count(0), "wall.any": len(fl) - fl.count(0),
            "wall.all": fl.count(15), "miss.n": len(hi), "miss.any": len(hi) - hi.count(15), "miss.all": hi.count(0),
-           "auc.floor": "0.95"}
+           "auc.floor": "0.95", "val.fpr.min": f"{100 * min(v['fpr_val'] for v in K['view'].values()):.1f}",
+           "val.fpr.max": f"{100 * max(v['fpr_val'] for v in K['view'].values()):.1f}",
+           "val.n0": "/".join(map(str, K["n0"])), "val.fp.min": min(a for a, _ in K["fp"]), "val.fp.max": max(a for a, _ in K["fp"]),
+           "test.fp.min": min(b for _, b in K["fp"]), "test.fp.max": max(b for _, b in K["fp"]),
+           "val.auc.min": f"{min(v['auc_val'] for v in K['view'].values()):.4f}"}
     return {"K": K, "scores": sc, "melt": melt, "roc": roc, "rows": rows, "num": {**{k: str(v) for k, v in num.items()}, "fpr.r2": f"{fpr['R2']:.0f}", "fpr.max": f"{max(fpr.values()):.0f}"},
             "main_keys": set(F["res"]) | set(CPN.KEYS)}
 
@@ -167,6 +192,8 @@ def check(f, F, final=False):
         out.append("wall: order or counts differ")
 
     def close(a, b):
+        if isinstance(b, dict):
+            return sorted(a) == sorted(b) and all(close(a[k], b[k]) for k in b)
         if isinstance(b, list):
             return len(a) == len(b) and all(close(p, q) for p, q in zip(a, b))
         return a == b if b is None or isinstance(b, (str, bool)) else a is not None and abs(a - b) <= 1e-6
@@ -240,6 +267,10 @@ PLANTS = [
     ("false-alarm share drawn", rec_plant(lambda J: J["scores"]["share"].__setitem__("R2", 0.16))),
     ("density of another class", rec_plant(lambda J: J["scores"]["normal"].__setitem__("C1", J["scores"]["pneumonia"]["C1"]))),
     ("NLL line colour", rec_plant(lambda J: J["scores"]["nll"]["C2_seed0"].__setitem__(2, "down"))),
+    ("validation share", rec_plant(lambda J: J["scores"]["view"]["C1"].__setitem__("fpr_val", 0.049))),
+    ("validation number", text_plant("numbers", "{pn@val.fpr.max}{1.7}", "{pn@val.fpr.max}{1.0}")),
+    ("single-model count", text_plant("numbers", "{pn@test.fp.max}{76}", "{pn@test.fp.max}{67}")),
+    ("fact: validation as bad as test", lambda f, F: F["K"]["view"]["R2"].__setitem__("fpr_val", 0.15)),
     ("runs improved miscounted", rec_plant(lambda J: J["scores"]["runs_better"].__setitem__("S1", 2))),
     ("rows not in AUC order", rec_plant(lambda J: J["scores"]["order"].reverse())),
     ("ROC curve of another run", rec_plant(lambda J: J["roc"]["C1_seed0"].__setitem__("tpr_every_20", J["roc"]["C1_seed1"]["tpr_every_20"]))),
