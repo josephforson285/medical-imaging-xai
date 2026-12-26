@@ -1,16 +1,44 @@
-# Explainable and calibrated pneumonia classification on PneumoniaMNIST
+# A near-perfect score can hide a lot of false alarms
 
-A methods study with a prespecified protocol on paediatric chest X-rays (PneumoniaMNIST, MedMNIST+, 224 × 224). It compares a small custom CNN with ResNet18 (ImageNet-pretrained and from scratch), with and without augmentation, and examines calibration and Grad-CAM explanations.
+We trained 15 neural networks to spot pneumonia in children's chest X-rays. Every setup scored above 0.95 out of 1, on average, on a standard measure, ROC-AUC. Then we looked at what they actually did.
 
-**This is a methods study on a public research dataset, not a clinical study. Nothing here supports clinical use.**
+**Read it:** [short paper, 4 pages](https://github.com/josephforson285/medical-imaging-xai/releases/download/papers-v1/forson_2026_short_paper.pdf) · [full manuscript, 40 pages](https://github.com/josephforson285/medical-imaging-xai/releases/download/papers-v1/forson_2026_full_manuscript.pdf) · [trained models](https://github.com/josephforson285/medical-imaging-xai/releases/tag/weights-v1)
 
-**Read the papers (PDF):** [short paper, 4 pages](https://github.com/josephforson285/medical-imaging-xai/releases/download/papers-v1/forson_2026_short_paper.pdf) · [full manuscript, 40 pages](https://github.com/josephforson285/medical-imaging-xai/releases/download/papers-v1/forson_2026_full_manuscript.pdf)
+![Every normal test X-ray, coloured by how many of the 15 models called it pneumonia](paper/short/short_wall.png)
 
-## Status
+*Every X-ray here is labelled **normal**. The redder it is, the more models called it pneumonia. At least one model raised a false alarm on 123 of the 234, and all 15 did on 13.*
 
-All planned runs and analyses are finished. There are two preprints, neither peer reviewed: a four-page paper for a general reader and the full manuscript. Their sources are in [`paper/`](paper/).
+## What we found
 
-## Results
+**1. The alarm setting did not carry over.** On the images used to choose the decision thresholds, the models wrongly flagged 0.2 to 1.7 % of normal X-rays. On new images, they flagged 15 to 29 %. We added this comparison after seeing the results, and we do not know the cause.
+
+**2. The pretrained model ranked X-rays better.** A ResNet18 that had already learned from everyday photos (ImageNet) beat our small network trained from scratch.
+
+**3. A common fix for overconfidence was unreliable.** Temperature scaling helped one of the five setups consistently.
+
+## What were the models looking at?
+
+Grad-CAM is a popular way to estimate which areas counted most towards a model's answer. Same X-ray, five models, very different maps:
+
+![Grad-CAM maps of five models on four X-rays](paper/short/short_xrays.png)
+
+*Yellow is strongest. ✗ marks a wrong answer. C1, C2: small network. R1, R2: pretrained ResNet18. S1: ResNet18 from scratch.*
+
+Sometimes the bright area was not only on the child's body. Outlined in orange, it also covered the letter **R** printed on the X-ray, or a device:
+
+| The letter R | A device |
+|---|---|
+| ![X-ray with an R marker inside the outlined area](results/a9/sheet/pages/part2_item055.png) | ![X-ray with a small round object inside the outlined area](results/a9/sheet/pages/part2_item054.png) |
+| ![X-ray with an R marker inside the outlined area](results/a9/sheet/pages/part2_item057.png) | ![X-ray with a tube inside the outlined area](results/a9/sheet/pages/part2_item096.png) |
+
+*Two raters checked 131 maps without being told the model or the label. Both saw a text marker in the bright area in 4 maps and a device in 12. Shown: the two smallest areas of each kind. The raters were the author and a language model, not radiologists, and both had seen labelled maps before.*
+
+A model could use such objects as a shortcut instead of looking at the lungs. These maps raise that question; they do not prove it, and they do not show where disease is.
+
+## The numbers
+
+<details>
+<summary><b>Open the full results: tables and ROC curves</b></summary>
 
 Test set, 624 images (234 normal, 390 pneumonia). Mean ± SD over three training seeds. The decision threshold was chosen on validation. ECE: expected calibration error before temperature scaling, lower is better.
 
@@ -37,101 +65,22 @@ Test set, 624 images (234 normal, 390 pneumonia). Mean ± SD over three training
 
 *Detectable* is the rule fixed in the protocol: the 95 % interval excludes zero and all three seeds agree in sign. The intervals shown are not adjusted for the number of comparisons; with the Bonferroni adjustment, the interval for augmentation with ResNet18 reaches zero.
 
-![ROC curves of all 15 runs](results/figures/eval_roc.png)
+![ROC curves of all 15 models](results/figures/eval_roc.png)
 
-- **Model.** The small custom CNN had a lower ROC-AUC than the pretrained ResNet18. The two models trained from scratch did not differ detectably.
-- **Augmentation** raised ROC-AUC detectably for both architectures.
-- **Errors are lopsided.** Every configuration finds nearly all pneumonia images but calls many normal images pneumonia.
-- **Thresholds did not carry over.** At the same thresholds, false alarms were rare on validation and common on test. This comparison was added after the results were known, and its cause is not established.
-- **Calibration.** Temperature scaling detectably improved NLL and Brier score only for the custom CNN without augmentation.
-- **Grad-CAM.** The maps depend on the trained weights (randomisation check). That does not show that they are faithful, and they do not locate lesions. In a blinded check by two raters, neither a radiologist and one a language model, some bright regions overlapped text markers or devices. That is consistent with a shortcut but does not establish one.
+</details>
 
-**Limits.** One public dataset, from children aged one to five at one hospital, with no external test set. The results say nothing about other hospitals, ages or equipment. All results, including changes made after the test metrics existed, are in [`docs/protocol.md`](docs/protocol.md), Section 10.
+## Can you trust it?
 
-## Questions
+- **The plan came first.** The [protocol](docs/protocol.md) was written before training, and every later change is listed in it.
+- **The final exam was taken once.** The test metrics were computed after all choices were fixed.
+- **The numbers were recomputed** by separate code.
+- **The limits are real.** One hospital, children aged one to five, no outside test set, not peer reviewed. **Nothing here is for clinical use.**
 
-1. **Model.** How does a small custom CNN trained from scratch compare with an ImageNet-pretrained ResNet18, in discrimination and cost? A ResNet18 trained from scratch separates the effect of pretraining from that of the architecture.
-2. **Augmentation.** Does training-time augmentation change test performance, for each architecture?
-3. **Calibration.** How well calibrated is each model, and does temperature scaling fitted on validation improve test calibration, given the class-mix shift between validation and test?
-4. **Explanations.** What do Grad-CAM maps highlight for correct and incorrect predictions, and do they suggest shortcut features? Maps can suggest a shortcut. They do not locate lesions.
+## Try it or rebuild it
 
-The full plan (configurations, metrics, statistics, and every later change with its date and reason) is in [`docs/protocol.md`](docs/protocol.md).
+- [Run the demo](demo/README.md) on your own machine with any chest X-ray (needs all 15 models).
+- [Reproduce the study](docs/reproduce.md): setup, data, tests, GPU jobs and repository layout.
 
-## How the work is done
+## Credits and licence
 
-- **Prespecified protocol.** It was committed to this repository before any training run, but not lodged with a public registry. Later changes are dated and listed in its Section 10, as amendments, or as deviations when made after test results existed.
-- **Test metrics were computed once,** after every choice had been fixed. Every selection used the validation set: learning rate, checkpoint, threshold and temperature. The Grad-CAM analysis read the test images afterwards and changed no model or metric.
-- **Reproducibility.** Training is seeded and runs in PyTorch's deterministic mode, with a self-check in every run. A run interrupted and resumed on the GPU was bit-identical to an uninterrupted run ([`results/env_checks/`](results/env_checks/)).
-- **Tests against independent references,** with deliberate mistakes to show that each test can fail.
-- **Claims are cited or labelled.** Design decisions are in [`docs/decisions.md`](docs/decisions.md) and paper notes in [`papers/reading-notes.md`](papers/reading-notes.md).
-
-## Repository layout
-
-```
-docs/        protocol, decision log, rater instructions
-paper/       paper source, generated tables and numbers
-papers/      reading notes (the PDFs are not included)
-src/         data, models, training, metrics, statistics, Grad-CAM, rater agreement
-tests/       pytest suite
-scripts/     data checks, analyses, figures, tables, and independent checkers for them
-kaggle/      GPU jobs run on Kaggle (one folder per job)
-results/     run records, evaluation, Grad-CAM, visual check, figures
-demo/        try the trained models on your own image (not part of the study)
-notebooks/   Colab environment check
-```
-
-## Setup
-
-Python 3.13, CPU only (GPU work runs on Kaggle):
-
-```bash
-uv venv --python 3.13
-uv pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
-```
-
-The versions are pinned. torch and torchvision are pinned to their CPU builds.
-
-## Data
-
-Download `pneumoniamnist.npz` and `pneumoniamnist_224.npz` from the MedMNIST+ Zenodo record (https://doi.org/10.5281/zenodo.10519652) into `data/`, then check them against the published MD5s:
-
-```bash
-python scripts/check_md5.py
-python scripts/check_splits.py       # split sizes and class counts
-```
-
-The data files are not part of this repository. The trained weights of C1, C2 and S1 are in the release [`weights-v1`](https://github.com/josephforson285/medical-imaging-xai/releases/tag/weights-v1); those of R1 and R2 are available on request for non-commercial research.
-
-## Tests
-
-```bash
-python -m pytest
-```
-
-Tests that need the data files, the cached ImageNet weights or the trained weights are skipped if those are absent.
-
-## Demo
-
-`demo/app.py` runs a page on your own machine where you give the 15 trained models a chest X-ray and see what each one says. See [`demo/README.md`](demo/README.md). It is a demonstration, not evidence of performance, and not for medical use.
-
-## GPU jobs
-
-Each folder in `kaggle/` is one Kaggle job: a script plus `kernel-metadata.json`. The jobs read the code and the data from private Kaggle datasets (the code is uploaded with `kaggle/push_code.sh`, and a `COMMIT` file records the commit). To rerun a job, upload your own copies of both and change the dataset and kernel ids in `kernel-metadata.json`. Each job writes its versions, GPU and commit into its results.
-
-## Data and credits
-
-- **PneumoniaMNIST (MedMNIST+)**, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The data files are not redistributed here, but some X-rays from them are shown in this repository, under the same licence:
-  - `results/figures/duplicates_closest_pairs.png`: arranged in pairs, with text added;
-  - `results/figures/gradcam_displayed_*.png`: shown plain and with a Grad-CAM map and a border line overlaid;
-  - `paper/short/short_wall.png`: reduced and coloured;
-  - `paper/short/short_xrays.png` and `paper/short/short_melt.png`: Grad-CAM maps overlaid (the first also shows the plain X-rays);
-  - `results/a9/sheet/`: enlarged three times; on some pages an outline and a tint are added.
-  - Dataset: Yang, J., Shi, R., Wei, D., Liu, Z., Zhao, L., Ke, B., Pfister, H. & Ni, B. *[MedMNIST+] 18x Standardized Datasets for 2D and 3D Biomedical Image Classification with Multiple Size Options.* Zenodo, version 3.0. https://doi.org/10.5281/zenodo.10519652
-  - Yang, J. et al. *MedMNIST v2 – A large-scale lightweight benchmark for 2D and 3D biomedical image classification.* Scientific Data 10, 41 (2023).
-  - Doerrich, S., Di Salvo, F., Brockmann, J. & Ledig, C. *Rethinking model prototyping through the MedMNIST+ dataset collection.* arXiv:2404.15786.
-  - Source images: Kermany, D. S. et al. *Identifying medical diagnoses and treatable diseases by image-based deep learning.* Cell 172, 1122–1131 (2018).
-- **ImageNet ResNet18 weights:** torchvision `IMAGENET1K_V1`, downloaded at run time and checked by SHA-256. They are not redistributed here. torchvision states no specific licence for them; ImageNet's terms limit the database itself to non-commercial research and educational use, so check that your use is allowed.
-
-## Licence
-
-Code, documentation and the released weights of C1, C2 and S1: [MIT](LICENSE). The text and figures of both papers (`paper/`): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Not covered by the MIT licence: the X-ray images listed above (CC BY 4.0), `paper/midl.cls` (LPPL 1.3), and the dataset and the ImageNet-pretrained weights, which keep their own terms.
+X-rays: [PneumoniaMNIST (MedMNIST+)](https://doi.org/10.5281/zenodo.10519652), from Kermany et al., *Cell* 2018, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), shown here resized, coloured, outlined or with maps overlaid. Code and released models: [MIT](LICENSE). Papers: CC BY 4.0. [Full credits](docs/reproduce.md#data-and-credits).

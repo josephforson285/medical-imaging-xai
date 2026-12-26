@@ -1,6 +1,7 @@
 """README results block: up to date, and equal to values recomputed from the logits
 with scikit-learn (not with src/). Skipped where the README is absent (Kaggle bundle)."""
 
+import csv
 import json
 import re
 import subprocess
@@ -64,3 +65,43 @@ def test_table_matches_the_logits():
         lo, hi = map(float, re.findall(r"[+-]\d\.\d+", r[2]))
         same_sign = (d_seed > 0).all() or (d_seed < 0).all()
         assert r[3] == ("yes" if same_sign and lo * hi > 0 else "no")
+
+
+def test_numbers_in_the_prose():
+    text = " ".join(README.read_text(encoding="utf-8").split())
+    d = np.load(ROOT / "results/evaluation/logits.npz")
+    runs = json.loads((ROOT / "results/evaluation/analysis.json").read_text())["runs"]
+    normal = {k: d[f"{k}_labels"] == 0 for k in ("val", "test")}
+    flags = {k: {r: d[f"{r}_{k}"][normal[k]].astype(float) >= runs[r]["fitted_on_validation"]["threshold_b"]
+                 for r in runs} for k in normal}
+    votes = sum(f.astype(int) for f in flags["test"].values())
+    assert len(runs) == 15
+    assert (f"At least one model raised a false alarm on {(votes > 0).sum()} of the {len(votes)}, "
+            f"and all 15 did on {(votes == 15).sum()}.") in text
+    share = {k: [100 * np.mean([flags[k][f"{c}_seed{s}"].mean() for s in range(3)])
+                 for c in ("C1", "C2", "R1", "R2", "S1")] for k in flags}
+    assert f"wrongly flagged {min(share['val']):.1f} to {max(share['val']):.1f} % of normal X-rays" in text
+    assert f"they flagged {min(share['test']):.0f} to {max(share['test']):.0f} %" in text
+    aucs = [np.mean([roc_auc_score(d["test_labels"], d[f"{c}_seed{s}_test"]) for s in range(3)])
+            for c in ("C1", "C2", "R1", "R2", "S1")]
+    assert min(aucs) > 0.95 and "Every setup scored above 0.95 out of 1, on average" in text
+
+
+def test_overlap_examples():
+    """Counts, and the rule for the pages shown: the two smallest regions that both raters marked."""
+    text = README.read_text(encoding="utf-8")
+    with open(ROOT / "results/a9/per_map.csv", newline="") as f:
+        maps = list(csv.DictReader(f))
+    both = {k: sorted((m for m in maps if m[f"joseph_{k}"] == m[f"claude_{k}"] == "yes"),
+                      key=lambda m: float(m["r_area"])) for k in ("marker", "device")}
+    assert (f"checked {len(maps)} maps" in text and f"in the bright area in {len(both['marker'])} maps "
+            f"and a device in {len(both['device'])}." in text)
+    shown = [int(i) for i in re.findall(r"part2_item(\d+)\.png", text)]
+    assert shown[0::2] == [int(m["item"]) for m in both["marker"][:2]]
+    assert shown[1::2] == [int(m["item"]) for m in both["device"][:2]]
+
+
+def test_local_links_exist():
+    for page in (README, ROOT / "docs/reproduce.md"):
+        for link in re.findall(r"\]\(([^)#]+)[^)]*\)", page.read_text(encoding="utf-8")):
+            assert link.startswith("http") or (page.parent / link).exists(), f"{page.name}: {link}"
