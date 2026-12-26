@@ -171,13 +171,13 @@ def scores_figure(A, path):
             rec["share"][c], rec["range"][c] = share, [float(m.min()), float(m.max())]
             rec["normal"][c], rec["pneumonia"][c] = [float(v) for v in dn[::40]], [float(v) for v in dp[::40]]
     ax.axvline(0, color=INK, linewidth=0.9, zorder=50)
-    ax.text(-0.3, 0.98, "called normal ←", fontsize=FONT - 0.5, ha="right", va="center")
-    ax.text(0.3, 0.98, "→ called pneumonia", fontsize=FONT - 0.5, ha="left", va="center")
+    ax.text(-0.3, 1.10, "called normal ←", fontsize=FONT - 0.5, ha="right", va="center")
+    ax.text(0.3, 1.10, "→ called pneumonia", fontsize=FONT - 0.5, ha="left", va="center")
     ax.text(-11.6, 0.42, "normal X-rays", fontsize=FONT, color=BLUE, ha="left")
     ax.text(13.9, 0.74, "pneumonia X-rays", fontsize=FONT, color="#c2521a", ha="right")
-    ax.text(14.2, 0.98, "false alarms", fontsize=FONT, color=RED, ha="left", va="center")
+    ax.text(14.2, 1.10, "false alarms", fontsize=FONT, color=RED, ha="left", va="center")
     ax.set_xlim(-14, 14)
-    ax.set_ylim(-4.05, 1.08)
+    ax.set_ylim(-4.05, 1.20)
     ax.set_yticks([])
     ax.set_xlabel("model score relative to its decision threshold (logit)", fontsize=FONT)
     ax.set_title("(a) Where the false alarms come from\n      (taller = larger share of its group)", fontsize=FONT + 0.5, loc="left", pad=5)
