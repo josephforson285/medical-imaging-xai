@@ -1,12 +1,14 @@
 {
- "code_commit": "8989589993c2e20559a251d34c45e6699b8626e8",
- "dirty": false,
+ "code_commit": "584402172a1ec481c2d0f140f793b20af67120ff",
+ "dirty": true,
  "tables": [
   "data",
   "test",
   "comp_auc",
   "comp_ba",
   "temperature",
+  "sens_comp",
+  "sens_temp",
   "cost",
   "lr",
   "per_run",
@@ -40,6 +42,10 @@
   "agreement": {
    "path": "results/a9/agreement.json",
    "sha256": "1ca0cd23357b829539e14aa7db9ef624ecee3e29ad5f735c176c3f92d2465212"
+  },
+  "sensitivity": {
+   "path": "results/evaluation/sensitivity.json",
+   "sha256": "bc9eab480c460fe59344641fa5a660ba7152fde6fbebb2c895b8eb3de8a1dba2"
   }
  }
 }

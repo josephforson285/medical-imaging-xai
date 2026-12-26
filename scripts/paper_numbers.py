@@ -81,6 +81,8 @@ def numbers():
     N["params.resnet"] = thin(an["cost"]["parameters"]["resnet18"])
     N["macs.custom"] = f"{count_macs(cnn, (1, 224, 224)) / 1e9:.3f}"
     N["macs.resnet"] = f"{count_macs(res, (3, 224, 224)) / 1e9:.3f}"
+    N["save.params"] = f"{100 * (1 - count_params(cnn) / count_params(res)):.0f}"
+    N["save.macs"] = f"{100 * (1 - count_macs(cnn, (1, 224, 224)) / count_macs(res, (3, 224, 224))):.0f}"
     N["gc.uniform"] = f"{gs['settings']['uniform_border_share']:.4f}"
     N["a9.n_xrays"] = str(ag["n_xrays"])
     N["a9.n_maps"] = str(len(key["part2"]))
@@ -177,6 +179,7 @@ def results_numbers(an, gs, ag, per_map):
         t = cost[f"inference_seconds_per_image_{dev}"]
         d = 3 if dev == "gpu" else 1
         N[f"{dev}.custom"], N[f"{dev}.resnet"] = num(1000 * t["custom"], d), num(1000 * t["resnet18"], d)
+        N[f"save.{dev}"] = num(100 * (1 - t["custom"] / t["resnet18"]), 0)
     tr = {c: cost["training_seconds_per_epoch"][c]["mean"] for c in C}
     assert max(tr["C1"], tr["C2"]) < min(tr["R1"], tr["R2"], tr["S1"]), "text: custom CNN trains faster"
     N["train.min"], N["train.max"] = num(min(tr.values()), 2), num(max(tr.values()), 2)
@@ -199,12 +202,11 @@ def results_numbers(an, gs, ag, per_map):
         assert max(s1, key=s1.get) == "R2", "text: R2 named apart at step 1"
         others = [v for m, v in s1.items() if m != "R2"]
         later = [st[sub]["median"] for v in sim.values() for st in v[1:]]
-        N[f"{pre}.r2.step1"] = num(s1["R2"], 3)
-        N[f"{pre}.step1.min_other"], N[f"{pre}.step1.max_other"] = num(min(others), 3), num(max(others), 3)
-        N[f"{pre}.later.min"], N[f"{pre}.later.max"] = num(min(later), 3), num(max(later), 3)
+        if sub == "all":
+            N[f"{pre}.r2.step1"] = num(s1["R2"], 3)
+            N[f"{pre}.step1.min_other"], N[f"{pre}.step1.max_other"] = num(min(others), 3), num(max(others), 3)
+            N[f"{pre}.later.min"], N[f"{pre}.later.max"] = num(min(later), 3), num(max(later), 3)
         assert max(others) < s1["R2"], "text: R2's step-1 median outside the others' range"
-    N["rnd.lowest.max"] = num(max(st["all"]["min"] for v in sim.values() for st in v), 3)
-    N["rnd.highest.min"] = num(min(st["all"]["max"] for v in sim.values() for st in v), 3)
     N["rnd.c1.undef1"] = str(sim["C1"][0]["all"]["n_undefined"])
     other = {(m, st["step"]): st["all"]["n_undefined"] for m, v in sim.items() for st in v if st["all"]["n_undefined"]}
     other.pop(("C1", 1))

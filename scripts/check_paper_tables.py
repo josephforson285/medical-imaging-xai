@@ -43,12 +43,12 @@ R = ROOT / "results"
 CONFIGS = ["C1", "C2", "R1", "R2", "S1"]
 SEEDS = [0, 1, 2]
 COMPS = ["C1-R1", "C2-R2", "C1-C2", "R1-R2", "S1-R1", "C1-S1"]
-NAMES = ["data", "test", "comp_auc", "comp_ba", "temperature", "cost", "lr", "per_run", "secondary", "confusion",
+NAMES = ["data", "test", "comp_auc", "comp_ba", "temperature", "sens_comp", "sens_temp", "cost", "lr", "per_run", "secondary", "confusion",
          "border", "randomisation",
          "randomisation_displayed", "a9", "a9_full", "a9_cells", "arch"]
 SOURCES = {"split_counts": "data_checks/split_counts.json", "lr_choice": "lr_runs/lr_choice.json",
            "analysis": "evaluation/analysis.json", "gradcam_summary": "gradcam/summary.json",
-           "agreement": "a9/agreement.json"}
+           "agreement": "a9/agreement.json", "sensitivity": "evaluation/sensitivity.json"}
 CATS = ["yes", "no", "unclear"]
 P95, P99 = "95\\,\\%", "99.17\\,\\%"
 HEADERS = {   # written out here, not taken from the generator
@@ -57,6 +57,10 @@ HEADERS = {   # written out here, not taken from the generator
     "comp_auc": ["Comparison", "Estimate", P95, P99, "Detectable"],
     "comp_ba": ["Comparison", "Estimate", P95, P99, "Detectable"],
     "temperature": ["Config.", "Metric", "Estimate", P95, P99, "Detectable"],
+    "sens_comp": ["", "Comparison", "621 images, " + P95, "621 images, " + P99, "10,000 res., " + P95,
+                  "10,000 res., " + P99],
+    "sens_temp": ["Config.", "Metric", "621 images, " + P95, "621 images, 99.5\\,\\%", "10,000 res., " + P95,
+                  "10,000 res., 99.5\\,\\%"],
     "cost": ["Config.", "Parameters", "Training s/epoch", "GPU ms/image", "CPU ms/image"],
     "lr": ["Model", "$10^{-4}$", "$3\\times10^{-4}$", "$10^{-3}$", "Chosen"],
     "per_run": ["Run", "ROC-AUC [" + P95 + "]", "AP", "Bal. acc. (b)", "Sens. (b)", "Spec. (b)", "NLL", "$T$", "$t_b$"],
@@ -202,11 +206,46 @@ def facts():
                              "pe": sum(a.count(k) * b.count(k) for k in CATS) / N ** 2}
     per_map = list(csv.DictReader((R / "a9/per_map.csv").read_text().splitlines()))
 
-    return {"AN": AN, "run": run, "summ": summ, "lr": lr, "data": data, "params": params, "train_s": train_s,
+    return {"own_boot": own_bootstrap(run), "AN": AN, "run": run, "summ": summ, "lr": lr, "data": data, "params": params, "train_s": train_s,
             "train_gpus": train_gpus, "cells0": cells0, "inf": inf, "key": key, "forms": forms, "a9": a9, "per_map": per_map,
             "AG": json.loads((R / "a9/agreement.json").read_text()),
             "GS": json.loads((R / "gradcam/summary.json").read_text()),
+            "SN": json.loads((R / "evaluation/sensitivity.json").read_text()),
             "sha": {k: hashlib.sha256((R / v).read_bytes()).hexdigest() for k, v in SOURCES.items()}}
+
+
+def own_bootstrap(run, n_boot=4000, seed=11):
+    """A10's intervals by separate code: class-stratified resampling as per-image counts (multinomial), and every
+    metric as a weighted mean or a weighted pair count; another seed, so equal to Monte Carlo error only."""
+    with np.load(R / "evaluation/logits.npz") as D:
+        y = D["test_labels"].astype(int).ravel()
+        Z = {n: D[f"{n}_test"].astype(float).ravel() for n in run}
+    out = {}
+    for part, drop in (("distinct_images", [311, 401, 538]), ("more_resamples", [])):
+        keep = np.setdiff1d(np.arange(len(y)), drop)
+        neg, pos = keep[y[keep] == 0], keep[y[keep] == 1]
+        rng = np.random.default_rng(seed)
+        W = np.zeros((n_boot, len(y)))
+        W[:, neg] = rng.multinomial(len(neg), np.full(len(neg), 1 / len(neg)), n_boot)
+        W[:, pos] = rng.multinomial(len(pos), np.full(len(pos), 1 / len(pos)), n_boot)
+        B = {}
+        for n, z in Z.items():
+            tb, T = run[n]["threshold_b"], run[n]["temperature"]
+            win = (z[pos][:, None] > z[neg]) + 0.5 * (z[pos][:, None] == z[neg])
+            B[n, "roc_auc"] = ((W[:, pos] @ win) * W[:, neg]).sum(1) / (len(pos) * len(neg))
+            B[n, "balanced_accuracy_b"] = (W[:, pos] @ (z[pos] >= tb) / len(pos) + W[:, neg] @ (z[neg] < tb) / len(neg)) / 2
+            for t, suf in ((1.0, ""), (T, "_ts")):
+                s = np.where(y == 1, 1, -1) * z / t
+                B[n, "nll" + suf] = W @ np.logaddexp(0, -s) / len(keep)
+                B[n, "brier" + suf] = W @ (1 / (1 + np.exp(s))) ** 2 / len(keep)
+        mean = lambda c, k: sum(B[f"{c}_seed{s}", k] for s in SEEDS) / 3
+        diffs = {(k, c): mean(c[:2], k) - mean(c[3:], k) for k in ("roc_auc", "balanced_accuracy_b") for c in COMPS}
+        diffs |= {(c, m): mean(c, m + "_ts") - mean(c, m) for c in CONFIGS for m in ("nll", "brier")}
+        diffs |= {(n, "roc_auc"): B[n, "roc_auc"] for n in run}
+        for k, x in diffs.items():
+            out[(part,) + k] = {str(v): np.percentile(x, [50 * (1 - v), 50 * (1 + v)]).tolist()
+                                for v in (0.95, 1 - 0.05 / 6, 0.995)}
+    return out
 
 
 def custom_stages():
@@ -328,7 +367,7 @@ def check(texts, F, manifest, allow_dirty=False):
             bad(f"{n}: header {header_of(t)}")
         if re.search(r"\\(tiny|scriptsize|footnotesize|small|large|Large|resizebox|scalebox)\b", t):
             bad(f"{n}: changes the font size (MIDL: not allowed in tables)")
-        env = "sidewaystable" if n in ("per_run", "a9_cells") else "table"
+        env = "sidewaystable" if n in ("per_run", "a9_cells", "sens_comp", "sens_temp") else "table"
         if f"\\begin{{{env}}}[htbp]" not in t or f"\\end{{{env}}}" not in t:
             bad(f"{n}: environment is not {env}")
         if not t.startswith("% generated by scripts/paper_tables.py") or f"\\label{{tab:{n}}}" not in t:
@@ -415,6 +454,44 @@ def check(texts, F, manifest, allow_dirty=False):
             det = (iv[lv[0]][0] > 0 or iv[lv[0]][1] < 0) and (all(x > 0 for x in per) or all(x < 0 for x in per))
             if row[5] != ("yes" if det else "no"):
                 bad(f"temperature {c} {lab}: detectable {row[5]!r}")
+
+    # exploratory checks (A10): the intervals are bootstrapped here again with another seed and other code
+    # (own_bootstrap), so each printed bound must be both the stored value and close to an independent one
+    SN = F["SN"]
+    if [SN[p]["n_test"] for p in ("distinct_images", "more_resamples")] != [621, 624] or \
+            [SN[p]["n_boot"] for p in ("distinct_images", "more_resamples")] != [2000, 10000]:
+        bad("sensitivity.json: sizes differ from the headers")
+    for name, want, group, levels in (
+            ("sens_comp", [(lab, c.replace("-", " $-$ ")) for lab in ("AUC", "BA") for c in COMPS], "comparisons",
+             ("0.95", str(1 - 0.05 / 6))),
+            ("sens_temp", [(c, lab) for c in CONFIGS for lab in ("NLL", "Brier")], "temperature_effect",
+             ("0.95", "0.995"))):
+        rows = rows_of(texts[name])
+        if not first(rows, want, name):
+            continue
+        for row, (a, b) in zip(rows, want):
+            k = (({"AUC": "roc_auc", "BA": "balanced_accuracy_b"}[a], b.replace(" $-$ ", "-"))
+                 if group == "comparisons" else (a, b.lower()))
+            for cell, (part, lv_) in zip(row[2:], [(p, v) for p in ("distinct_images", "more_resamples")
+                                                   for v in levels]):
+                iv_ = SN[part][group][k[0]][k[1]]["intervals"][lv_]
+                interval(cell, iv_, 4, f"{name} {a} {b} {part} {lv_}", sign=True)
+                own, width = F["own_boot"][(part,) + k][lv_], iv_[1] - iv_[0]
+                if max(abs(x - y) for x, y in zip(own, iv_)) > 0.15 * width:
+                    bad(f"{name} {a} {b} {part} {lv_}: own bootstrap {own} vs {iv_}")
+        cap = caption_of(texts[name])
+        if "621 distinct test images (2,000 resamples) and on all 624 images with 10,000 resamples" not in cap:
+            bad(f"{name} caption: sizes")
+
+    # the main intervals (A7: 2,000 resamples) against the same separate bootstrap
+    stored = [((k, c), AN["comparisons"][k][c]["intervals"]) for k in ("roc_auc", "balanced_accuracy_b") for c in COMPS]
+    stored += [((c, m), AN["temperature_effect"][c][m]["intervals"]) for c in CONFIGS for m in ("nll", "brier")]
+    stored += [((n, "roc_auc"), {"0.95": AN["runs"][n]["interval95"]["roc_auc"]}) for n in F["run"]]
+    for k, ivs in stored:
+        for lv_, iv_ in ivs.items():
+            own = F["own_boot"][("more_resamples",) + k][lv_]
+            if max(abs(x - y) for x, y in zip(own, iv_)) > 0.15 * (iv_[1] - iv_[0]):
+                bad(f"{k} {lv_}: own bootstrap {own} vs analysis.json {iv_}")
 
     # cost
     arch = {"C1": "custom", "C2": "custom", "R1": "resnet18", "R2": "resnet18", "S1": "resnet18"}
@@ -644,6 +721,10 @@ PLANTS = [
     ("temperature per seed sign", "temperature", "$+0.1129$, $+0.0037$, $-0.0158$", "$+0.1129$, $-0.0037$, $-0.0158$"),
     ("temperature per seed value", "temperature", "$+0.1129$, $+0.0037$, $-0.0158$", "$+0.1129$, $+0.0073$, $-0.0158$"),
     ("signed zero", "temperature", "R2 & Brier & 0.0000 &", "R2 & Brier & $-0.0000$ &"),
+    ("A10 bound", "sens_comp", "$+0.0001$]", "$+0.0010$]"),
+    ("A10 bound sign", "sens_comp", "$+0.0001$]", "$-0.0001$]"),
+    ("A10 level", "sens_temp", "10,000 res., 99.5", "10,000 res., 99.17"),
+    ("A10 caption size", "sens_temp", "621 distinct", "624 distinct"),
     ("cost parameters", "cost", "C1 & 2\\,360\\,401", "C1 & 2\\,360\\,410"),
     ("cost gpu", "cost", "C2 & 2\\,360\\,401 & 15.42 $\\pm$ 0.02 & 0.876", "C2 & 2\\,360\\,401 & 15.42 $\\pm$ 0.02 & 0.867"),
     ("header columns swapped", "per_run", "Sens. (b) & Spec. (b)", "Spec. (b) & Sens. (b)"),

@@ -1,7 +1,7 @@
 """Write the paper's LaTeX tables from the committed result files (D2: no number typed by hand).
 
 Sources: results/data_checks/split_counts.json; results/lr_runs/lr_choice.json;
-results/evaluation/analysis.json; results/gradcam/summary.json; results/a9/agreement.json; the
+results/evaluation/analysis.json and sensitivity.json; results/gradcam/summary.json; results/a9/agreement.json; the
 architecture table from src/models.py (the models are built and run once on a zero input; no data).
 Output: paper/tables/<name>.tex (booktabs; a table environment with caption and label) and
 paper/tables/manifest.json (SHA-256 of every source, code commit). Checked independently by
@@ -28,7 +28,7 @@ CONFIGS = ["C1", "C2", "R1", "R2", "S1"]
 SEEDS = [0, 1, 2]
 SOURCES = {"split_counts": "data_checks/split_counts.json", "lr_choice": "lr_runs/lr_choice.json",
            "analysis": "evaluation/analysis.json", "gradcam_summary": "gradcam/summary.json",
-           "agreement": "a9/agreement.json"}
+           "agreement": "a9/agreement.json", "sensitivity": "evaluation/sensitivity.json"}
 LR_MODELS = [("custom", "Custom CNN"), ("resnet_pretrained", "ResNet18, pretrained"),
              ("resnet_scratch", "ResNet18, scratch")]
 LR_VALUES = ["0.0001", "0.0003", "0.001"]
@@ -145,7 +145,7 @@ def main(argv=None):
     out = Path(args.out)
 
     J = {k: json.loads((R / v).read_text()) for k, v in SOURCES.items()}
-    SC, LR, AN, GS, AG = (J[k] for k in SOURCES)
+    SC, LR, AN, GS, AG, SN = (J[k] for k in SOURCES)
     S, runs = AN["summaries"], AN["runs"]
     assert AN["settings"]["seeds"] == SEEDS and list(S) == CONFIGS
     tables = []
@@ -205,6 +205,32 @@ def main(argv=None):
     tables.append(table("temperature", "Effect of temperature scaling on test NLL and Brier score (after $-$ "
                         "before, mean over seeds); same bootstrap and reading rule as the comparisons.", "llcccc",
                         ["Config.", "Metric", "Estimate", "95\\,\\%", "99.17\\,\\%", "Detectable"], rows))
+
+    # 5b, 5c. exploratory checks of the intervals (A10)
+    D, M = SN["distinct_images"], SN["more_resamples"]
+    l95, l99, l995 = (str(x) for x in M["levels"])
+    assert D["levels"] == M["levels"] and (l95, l99) == tuple(lv) and l995 == "0.995"
+    note = (f"on the {D['n_test']} distinct test images ({D['n_boot']:,} resamples) and on all {M['n_test']} images "
+            f"with {M['n_boot']:,} resamples")
+    top = (f"{D['n_test']} images, ", f"{M['n_boot']:,} res., ")
+    rows = []
+    for key, lab in (("roc_auc", "AUC"), ("balanced_accuracy_b", "BA")):
+        for comp in AN["settings"]["comparisons"]:
+            d, m = D["comparisons"][key][comp]["intervals"], M["comparisons"][key][comp]["intervals"]
+            rows.append([lab, comp.replace("-", " $-$ ")] + [ival(x[v], 4, True) for x in (d, m) for v in (l95, l99)])
+    tables.append(table("sens_comp", f"Exploratory checks (A10) of the comparisons: bootstrap intervals {note}. AUC: "
+                        "ROC-AUC; BA: balanced accuracy at threshold (b).", "llcccc",
+                        ["", "Comparison"] + [t + p for t in top for p in ("95\\,\\%", "99.17\\,\\%")], rows,
+                        env="sidewaystable"))
+    rows = []
+    for c in CONFIGS:
+        for m, lab in (("nll", "NLL"), ("brier", "Brier")):
+            d, w = D["temperature_effect"][c][m]["intervals"], M["temperature_effect"][c][m]["intervals"]
+            rows.append([c, lab] + [ival(x[v], 4, True) for x in (d, w) for v in (l95, l995)])
+    tables.append(table("sens_temp", f"Exploratory checks (A10) of the effect of temperature scaling: bootstrap "
+                        f"intervals {note}. 99.5\\,\\% is Bonferroni for the ten effects.", "llcccc",
+                        ["Config.", "Metric"] + [t + p for t in top for p in ("95\\,\\%", "99.5\\,\\%")], rows,
+                        env="sidewaystable"))
 
     # 6. cost
     co = AN["cost"]

@@ -70,6 +70,7 @@ ALLOWED = [
     (r"MedMNIST v2", None, "name of the benchmark"),
     (r"\[0,1\]", 1, "pixel scaling"),
     (r"batch size 64, a\s+limit of 100 epochs", 1, "training settings (Doerrich et al.)"),
+    (r"batch size of 64, inference", 1, "timing batch size (A7)"),
     (r"weight decay 0\.01", 1, "training setting (A6)"),
     (r"over 100\s+epochs", 1, "cosine T_max (A6)"),
     (r"for 10 epochs", 1, "patience (A6)"),
@@ -87,7 +88,7 @@ ALLOWED = [
     (r"2,000 resamples", 1, "bootstrap size (A7)"),
     (r"2,000 bootstrap", 1, "bootstrap size (A9)"),
     (r"95\\,\\%", None, "interval level"),
-    (r"99\.17\\,\\%", 1, "100(1 - 0.05/6), checked below"),
+    (r"99\.17\\,\\%", 2, "100(1 - 0.05/6), checked below"),
     (r"99\.5\\,\\%", 2, "100(1 - 0.05/10), A10"),
     (r"621\s+distinct", 1, "A10; checked against sensitivity.json"),
     (r"10,000 resamples", 1, "A10; checked against sensitivity.json"),
@@ -232,6 +233,9 @@ def facts(check_pillow=True):
     F["macs.custom"] = f"{(sum(s[3] for s in stages) + 256) / 1e9:.3f}"
     F["macs.resnet"] = f"{CPT.resnet18_macs() / 1e9:.3f}"
 
+    F["save.params"] = f"{100 - 100 * (sum(s[2] for s in stages) + 257) / sum(p.numel() for p in res.parameters()):.0f}"
+    F["save.macs"] = f"{100 - 100 * (sum(s[3] for s in stages) + 256) / CPT.resnet18_macs():.0f}"
+
     F["gc.uniform"] = f"{1 - (180 / 224) ** 2:.4f}"
 
     key = json.loads((R / "a9/key.json").read_text())
@@ -309,6 +313,8 @@ def results_facts():
     inf = T["inf"]
     V["gpu.custom"], V["gpu.resnet"] = fmt(inf["gpu"]["custom"], 3), fmt(inf["gpu"]["resnet18"], 3)
     V["cpu.custom"], V["cpu.resnet"] = fmt(inf["cpu"]["custom"], 1), fmt(inf["cpu"]["resnet18"], 1)
+    for d in ("gpu", "cpu"):
+        V[f"save.{d}"] = f"{100 - 100 * inf[d]['custom'] / inf[d]['resnet18']:.0f}"
     K["inf_ratio"] = {d: inf[d]["custom"] / inf[d]["resnet18"] for d in ("gpu", "cpu")}
     K["T"] = dict(m["temperature"])
     K["sens_min"], K["spec_max"] = min(m["sensitivity_b"].values()), max(m["specificity_b"].values())
@@ -325,15 +331,13 @@ def results_facts():
     V["gc.border.min"], V["gc.border.max_other"] = fmt(min(rest), 4), fmt(max(rest), 4)
     sim = {c: GS["runs"][f"{c}_seed0"]["similarity"] for c in C}
     K["sim"] = sim
-    for sub, pre in (("all", "rnd"), ("displayed", "rnd.disp")):
+    for sub, pre in (("all", "rnd"),):
         first = {c: sim[c][0][sub]["median"] for c in C}
         oth = [first[c] for c in C if c != "R2"]
         later = [st[sub]["median"] for c in C for st in sim[c][1:]]
         V[f"{pre}.r2.step1"] = fmt(first["R2"], 3)
         V[f"{pre}.step1.min_other"], V[f"{pre}.step1.max_other"] = fmt(min(oth), 3), fmt(max(oth), 3)
         V[f"{pre}.later.min"], V[f"{pre}.later.max"] = fmt(min(later), 3), fmt(max(later), 3)
-    V["rnd.lowest.max"] = fmt(max(st["all"]["min"] for c in C for st in sim[c]), 3)
-    V["rnd.highest.min"] = fmt(min(st["all"]["max"] for c in C for st in sim[c]), 3)
     V["rnd.c1.undef1"] = str(sim["C1"][0]["all"]["n_undefined"])
     V["rnd.undef.other"] = str(sum(st["all"]["n_undefined"] for c in C for st in sim[c]) - sim["C1"][0]["all"]["n_undefined"])
 
@@ -488,33 +492,43 @@ CLAIMS = [
     # Abstract
     ("ranged from \\pn{auc.c1} (custom CNN without augmentation) to \\pn{auc.r2} (pretrained ResNet18 with augmentation)",
      lambda K: K["auc_order"][0] == "C1" and K["auc_order"][-1] == "R2"),
-    ("every comparison and every temperature-scaling effect kept its reading",
+    ("the classification of every comparison and temperature-scaling effect as detectable or not was unchanged",
      lambda K: len(K["a10"]) == 44 and all(d == s["detectable"] for d, s in K["a10"].values())
      and K["a10_n"] == (621, 10000)),
     ("the two detectable temperature-scaling effects also had 99.5\\,\\% intervals below zero",
      lambda K: [s["intervals"]["0.995"][1] < 0 for (p, g, _, _), (d, s) in K["a10"].items()
                 if p == "more_resamples" and g == "temperature_effect" and d] == [True, True]),
-    ("temperature scaling detectably improved the probabilities of one configuration only",
+    ("temperature scaling improved the probabilities consistently for one configuration only. Grad-CAM",
      lambda K: {k[0] for k, d in K["te"].items() if d["det"] and d["est"] < 0} == {"C1"}),
-    ("Differences in balanced accuracy were less consistent across seeds",
+    ("differences in balanced accuracy were less consistent across seeds than those in ROC-AUC",
      lambda K: sum(mixed(d["ps"]) for d in K["ba"].values()) > sum(mixed(d["ps"]) for d in K["auc"].values())),
-    ("Temperature scaling detectably improved test NLL and Brier score only for the custom CNN without augmentation",
+    ("Temperature scaling improved the probabilities consistently for one configuration only, and the Grad-CAM",
+     lambda K: {k[0] for k, d in K["te"].items() if neg_all(d["ps"])} == {"C1"}),
+    ("Over the displayed images only, the first-step median was again highest for R2",
+     lambda K: max(K["sim"], key=lambda c: K["sim"][c][0]["displayed"]["median"]) == "R2"),
+    ("with a wide range over the images",
+     lambda K: all(st["all"]["max"] - st["all"]["min"] > 0.8 for v in K["sim"].values() for st in v)),
+    ("negative for all three seeds", lambda K: neg_all(K["auc"]["C1-R1"]["ps"])),
+    ("Differences in balanced accuracy were less consistent across seeds, and temperature",
+     lambda K: sum(mixed(d["ps"]) for d in K["ba"].values()) > sum(mixed(d["ps"]) for d in K["auc"].values())),
+    ("Temperature scaling improved test negative log-likelihood and Brier score consistently only for the custom CNN "
+     "without augmentation",
      lambda K: {k for k, d in K["te"].items() if d["det"]} == {("C1", "nll"), ("C1", "brier")}
      and all(K["te"][("C1", m)]["est"] < 0 for m in ("nll", "brier"))),
     # Discussion
     ("reached a higher test ROC-AUC than the custom CNN (C1), the primary comparison, and than ResNet18 trained "
-     "from scratch (S1), while C1 and S1 did not differ detectably",
+     "from scratch (S1), while the difference between C1 and S1 was not detectable",
      lambda K: all(K["auc"][p]["det"] and K["auc"][p]["est"] < 0 for p in ("C1-R1", "S1-R1"))
      and not K["auc"]["C1-S1"]["det"]),
     ("On balanced accuracy at threshold (b), the primary difference was not detectable, because one seed's "
      "difference had the other sign",
      lambda K: not K["ba"]["C1-R1"]["det"] and excl0(K["ba"]["C1-R1"])
      and sum((x > 0) != (K["ba"]["C1-R1"]["est"] > 0) for x in K["ba"]["C1-R1"]["ps"]) == 1),
-    ("the custom CNN took more than four fifths of ResNet18's inference time per image on both the GPU and the CPU",
+    ("but its inference time per image was only \\pn{save.gpu}\\,\\% lower on the GPU and about \\pn{save.cpu}\\,\\%",
      lambda K: all(0.8 < r < 1 for r in K["inf_ratio"].values())),
     ("Augmentation was associated with a higher ROC-AUC for both architectures",
      lambda K: all(K["auc"][p]["det"] and K["auc"][p]["est"] < 0 for p in ("C1-C2", "R1-R2"))),
-    ("so that difference is not clear of zero once all six comparisons are taken into account",
+    ("so it includes zero once all six comparisons are taken into account",
      lambda K: K["auc"]["R1-R2"]["hi99"] > 0),
     ("sensitivity was high in every configuration (mean at least \\pn{sens.min}) and specificity lower",
      lambda K: K["spec_max"] < K["sens_min"]),
@@ -541,7 +555,8 @@ CLAIMS = [
 
 KEYS = ["a9.n_maps", "a9.n_xrays", "data.test.n", "data.test.share", "data.val.share", "dup.test_train_max",
         "dup.test_val_max", "dup.val_in_train", "dup.within_test", "gc.uniform", "lr.custom", "lr.pretrained",
-        "lr.scratch", "macs.custom", "macs.resnet", "params.custom", "params.resnet"]
+        "lr.scratch", "macs.custom", "macs.resnet", "params.custom", "params.resnet",
+        "save.macs", "save.params"]
 
 
 def strip_comments(t):
