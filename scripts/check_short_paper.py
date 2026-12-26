@@ -2,7 +2,7 @@
 rating forms by scripts/check_paper_numbers.py and scripts/check_paper_tables.py (scikit-learn, separate code).
 
 - table.tex and numbers.tex: every value;
-- short_wall.png: order and count of every X-ray; short_scores.pdf: shares, densities (SciPy) and NLL lines;
+- short_wall.png: order and count of every X-ray; short_scores.pdf: shares (also as printed), densities (SciPy) and NLL lines;
 - short_roc.pdf: curves, areas and operating points (scikit-learn);
 - short_xrays.png, short_melt.png: the selection rule, labels, predictions, marks; rho by SciPy;
 - a rerun of scripts/short_paper.py gives identical files;
@@ -144,6 +144,7 @@ def facts():
     for c in C:
         d = [L[f"{c}_seed{s}_test"].astype(float) - T["run"][f"{c}_seed{s}"]["threshold_b"] for s in range(3)]
         sc["share"][c] = 1 - K["spec"][c]
+        sc.setdefault("printed", {})[c] = [f"{100 * v:.1f} %" for v in (K["view"][c]["fpr_val"], 1 - K["spec"][c])]
         sc.setdefault("view", {})[c] = K["view"][c]
         for name, lab in (("normal", 0), ("pneumonia", 1)):
             v = np.concatenate([q[y == lab] for q in d])
@@ -265,6 +266,8 @@ PLANTS = [
     ("wall order", rec_plant(lambda J: J["wall"]["order"].reverse())),
     ("wall number", text_plant("numbers", "{pn@wall.any}{123}", "{pn@wall.any}{132}")),
     ("false-alarm share drawn", rec_plant(lambda J: J["scores"]["share"].__setitem__("R2", 0.16))),
+    ("test share printed without a decimal", rec_plant(lambda J: J["scores"]["printed"]["R2"].__setitem__(1, "15 %"))),
+    ("validation and test shares printed swapped", rec_plant(lambda J: J["scores"]["printed"]["C1"].reverse())),
     ("density of another class", rec_plant(lambda J: J["scores"]["normal"].__setitem__("C1", J["scores"]["pneumonia"]["C1"]))),
     ("NLL line colour", rec_plant(lambda J: J["scores"]["nll"]["C2_seed0"].__setitem__(2, "down"))),
     ("validation share", rec_plant(lambda J: J["scores"]["view"]["C1"].__setitem__("fpr_val", 0.049))),

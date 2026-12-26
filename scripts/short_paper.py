@@ -168,9 +168,9 @@ def kde(v, x):
 def scores_figure(A, path):
     order = sorted(C, key=lambda c: -A["summaries"][c]["roc_auc"]["mean"])
     x = np.linspace(-14, 14, 1121)                     # contains 0 (index 560)
-    fig, (ax, bx) = plt.subplots(1, 2, figsize=(7.0, 3.3), gridspec_kw={"width_ratios": [1.42, 1]})
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=(7.0, 3.3), gridspec_kw={"width_ratios": [0.370, 0.273]})
     view = validation_view(A)
-    rec = {"view": view, "order": order, "share": {}, "range": {}, "normal": {}, "pneumonia": {}, "nll": {}}
+    rec = {"view": view, "order": order, "share": {}, "range": {}, "normal": {}, "pneumonia": {}, "nll": {}, "printed": {}}
     with np.load(ROOT / SOURCES["logits"]) as L:
         y = L["test_labels"].astype(int)
         for row, c in enumerate(order):
@@ -189,9 +189,10 @@ def scores_figure(A, path):
             ax.text(-14.4, base + 0.27, c, fontsize=FONT + 1, fontweight="bold", ha="right", va="bottom")
             ax.text(-14.4, base + 0.24, f"{A['summaries'][c]['roc_auc']['mean']:.4f}", fontsize=FONT - 1, color="0.35",
                     ha="right", va="top", linespacing=1.05)
-            ax.text(14.4, base + 0.12, f"{100 * view[c]['fpr_val']:.1f} %", fontsize=FONT + 0.5, color="0.35", ha="left", va="bottom")
-            ax.text(19.3, base + 0.14, "→", fontsize=FONT + 0.5, color="0.35", ha="left", va="bottom")
-            ax.text(21.6, base + 0.08, f"{100 * share:.0f} %", fontsize=FONT + 3, fontweight="bold", color=RED, ha="left", va="bottom")
+            ax.text(15.6, base + 0.12, f"{100 * view[c]['fpr_val']:.1f} %", fontsize=FONT + 0.5, color="0.35", ha="left", va="bottom")
+            ax.text(21.0, base + 0.14, "→", fontsize=FONT + 0.5, color="0.35", ha="left", va="bottom")
+            ax.text(23.3, base + 0.08, f"{100 * share:.1f} %", fontsize=FONT + 3, fontweight="bold", color=RED, ha="left", va="bottom")
+            rec["printed"][c] = [ax.texts[-3].get_text(), ax.texts[-1].get_text()]     # read back from the figure
             rec["share"][c], rec["range"][c] = share, [float(m.min()), float(m.max())]
             rec["normal"][c], rec["pneumonia"][c] = [float(v) for v in dn[::40]], [float(v) for v in dp[::40]]
     ax.axvline(0, color=INK, linewidth=0.9, zorder=50)
@@ -199,10 +200,10 @@ def scores_figure(A, path):
     ax.text(0.3, 1.10, "→ called pneumonia", fontsize=FONT - 0.5, ha="left", va="center")
     ax.text(-11.6, 0.42, "normal X-rays", fontsize=FONT, color=BLUE, ha="left")
     ax.text(13.9, 0.74, "pneumonia X-rays", fontsize=FONT, color="#c2521a", ha="right")
-    ax.text(14.4, 1.10, "false alarms", fontsize=FONT, color=RED, ha="left", va="center")
+    ax.text(15.6, 1.10, "false alarms", fontsize=FONT, color=RED, ha="left", va="center")
     ax.text(-14.4, 0.80, "AUC", fontsize=FONT - 1, color="0.35", ha="right", va="center")
-    ax.text(14.4, 0.80, "validation", fontsize=FONT - 1, color="0.35", ha="left", va="center")
-    ax.text(22.2, 0.80, "test", fontsize=FONT - 1, color=RED, ha="left", va="center")
+    ax.text(15.6, 0.80, "validation", fontsize=FONT - 1, color="0.35", ha="left", va="center")
+    ax.text(23.3, 0.80, "test", fontsize=FONT - 1, color=RED, ha="left", va="center")
     ax.set_xlim(-14, 14)
     ax.set_ylim(-4.05, 1.20)
     ax.set_yticks([])
@@ -237,7 +238,7 @@ def scores_figure(A, path):
         a.tick_params(labelsize=FONT - 0.5, length=2, pad=2)
         a.spines[["top", "right"]].set_visible(False)
     ax.spines["left"].set_visible(False)
-    fig.subplots_adjust(left=0.062, right=0.995, top=0.885, bottom=0.11, wspace=0.71)
+    fig.subplots_adjust(left=0.062, right=0.995, top=0.885, bottom=0.11, wspace=0.902)
     fig.savefig(path, metadata={"CreationDate": None})
     plt.close(fig)
     return rec
