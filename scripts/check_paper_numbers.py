@@ -52,7 +52,7 @@ PN_DEF = ("\\newcommand{\\pn}[1]{\\@ifundefined{pn@#1}{\\PackageError{numbers}{u
 # Numbers typed by hand in main.tex: (pattern, times or None for any, reason). Patterns are regexes.
 ALLOWED = [
     (r"\\jmlryear\{2026\}", 1, "template field: year"),
-    (r"224\\times224", 4, "image size of the data set"),
+    (r"224\\times224", 3, "image size of the data set"),
     (r"CC BY 4\.0", None, "licence name"),
     (r"9:1", 1, "MedMNIST's split ratio, cited"),
     (r"64\\times64", 1, "duplicate-check resolution (A1)"),
@@ -61,7 +61,7 @@ ALLOWED = [
     (r"IMAGENET1K\\_V1", None, "weights name"),
     (r"ResNet18", None, "model name"),
     (r"\b[CRS][12]\b", None, "configuration names"),
-    (r"A1--A9", 1, "amendment range"),
+    (r"A1--A10", 1, "amendment range"),
     (r"3\\times3", 1, "kernel size (A3)"),
     (r"2\\times2", 1, "pool size (A3)"),
     (r"stages 2--6", 1, "architecture (A3)"),
@@ -88,7 +88,10 @@ ALLOWED = [
     (r"2,000 bootstrap", 1, "bootstrap size (A9)"),
     (r"95\\,\\%", None, "interval level"),
     (r"99\.17\\,\\%", 1, "100(1 - 0.05/6), checked below"),
-    (r"2\\times0\.5\^3=0\.25", 1, "arithmetic, checked below"),
+    (r"99\.5\\,\\%", 2, "100(1 - 0.05/10), A10"),
+    (r"621\s+distinct", 1, "A10; checked against sensitivity.json"),
+    (r"10,000 resamples", 1, "A10; checked against sensitivity.json"),
+    (r"ResNet-50", 1, "model of Ridwan 2025"),
     (r"15 equal-width", 2, "ECE bins (A7)"),
     (r"for seed 1, against", 1, "seed label"),
     (r"for seeds 0 and 2", 1, "seed labels"),
@@ -99,7 +102,7 @@ ALLOWED = [
     (r"50\\,\\% opacity", 1, "figure presentation (record: Grad-CAM, Figures)"),
     (r"\(seed 0\)", 5, "A8 model choice, figure captions"),
     (r"[Rr]ater~[12]", None, "rater names"),
-    (r"\bA[1-9]\b", None, "amendment names"),
+    (r"\bA(?:10|[1-9])\b", None, "amendment names"),
     (r"Part~2, item 89", 1, "A9 record, disclosure 4"),
     (r"36\\,\\%\s+\(\$1-0\.8\^2\$\)", 1, "the protocol's original value, Section 8"),
     (r"a 22-pixel border", 1, "border width (A8)"),
@@ -379,6 +382,10 @@ def results_facts():
     from datetime import datetime, timezone
     jobs = {k: json.loads((R / v).read_text()) for k, v in SOURCES.items() if k.endswith("_job")}
     starts = {k: datetime.strptime(j["started"], "%Y-%m-%dT%H:%M:%S%z") for k, j in jobs.items()}
+    SN = json.loads((R / "evaluation/sensitivity.json").read_text())
+    K["a10"] = {(p, g, a, b): (AN[g][a][b]["detectable"], SN[p][g][a][b]) for p in ("distinct_images", "more_resamples")
+                for g in ("comparisons", "temperature_effect") for a in AN[g] for b in AN[g][a]}
+    K["a10_n"] = (SN["distinct_images"]["n_test"], SN["more_resamples"]["n_boot"])
     K["protocol_before_jobs"] = datetime.fromtimestamp(int(stamp[0]), timezone.utc) < min(starts.values())
     V["repro.first_job.date"] = min(starts.values()).date().isoformat()
     env = set()
@@ -481,9 +488,16 @@ CLAIMS = [
     # Abstract
     ("ranged from \\pn{auc.c1} (custom CNN without augmentation) to \\pn{auc.r2} (pretrained ResNet18 with augmentation)",
      lambda K: K["auc_order"][0] == "C1" and K["auc_order"][-1] == "R2"),
-    ("scratch was also detectably below the pretrained one, while the two models trained from scratch did not "
-     "differ detectably",
-     lambda K: K["auc"]["S1-R1"]["det"] and K["auc"]["S1-R1"]["est"] < 0 and not K["auc"]["C1-S1"]["det"]),
+    ("every comparison and every temperature-scaling effect kept its reading",
+     lambda K: len(K["a10"]) == 44 and all(d == s["detectable"] for d, s in K["a10"].values())
+     and K["a10_n"] == (621, 10000)),
+    ("the two detectable temperature-scaling effects also had 99.5\\,\\% intervals below zero",
+     lambda K: [s["intervals"]["0.995"][1] < 0 for (p, g, _, _), (d, s) in K["a10"].items()
+                if p == "more_resamples" and g == "temperature_effect" and d] == [True, True]),
+    ("temperature scaling detectably improved the probabilities of one configuration only",
+     lambda K: {k[0] for k, d in K["te"].items() if d["det"] and d["est"] < 0} == {"C1"}),
+    ("Differences in balanced accuracy were less consistent across seeds",
+     lambda K: sum(mixed(d["ps"]) for d in K["ba"].values()) > sum(mixed(d["ps"]) for d in K["auc"].values())),
     ("Temperature scaling detectably improved test NLL and Brier score only for the custom CNN without augmentation",
      lambda K: {k for k, d in K["te"].items() if d["det"]} == {("C1", "nll"), ("C1", "brier")}
      and all(K["te"][("C1", m)]["est"] < 0 for m in ("nll", "brier"))),
@@ -496,9 +510,9 @@ CLAIMS = [
      "difference had the other sign",
      lambda K: not K["ba"]["C1-R1"]["det"] and excl0(K["ba"]["C1-R1"])
      and sum((x > 0) != (K["ba"]["C1-R1"]["est"] > 0) for x in K["ba"]["C1-R1"]["ps"]) == 1),
-    ("yet took more than four fifths of ResNet18's inference time per image on both the GPU and the CPU",
+    ("the custom CNN took more than four fifths of ResNet18's inference time per image on both the GPU and the CPU",
      lambda K: all(0.8 < r < 1 for r in K["inf_ratio"].values())),
-    ("Augmentation went with a higher ROC-AUC for both architectures",
+    ("Augmentation was associated with a higher ROC-AUC for both architectures",
      lambda K: all(K["auc"][p]["det"] and K["auc"][p]["est"] < 0 for p in ("C1-C2", "R1-R2"))),
     ("so that difference is not clear of zero once all six comparisons are taken into account",
      lambda K: K["auc"]["R1-R2"]["hi99"] > 0),
@@ -674,6 +688,8 @@ FACT_PLANTS = [
     ("device TN", lambda K: K["both_device"].append({"run": "C1_seed0", "cell": "TN", "test_index": 0})),
     ("tb SD order", lambda K: K.__setitem__("tb_sd_max", "C1")),
     ("singular unclear", lambda K: K.__setitem__("unclear_r1", 2)),
+    ("A10 reading changed", lambda K: K["a10"][("distinct_images", "comparisons", "roc_auc", "R1-R2")][1].__setitem__("detectable", False)),
+    ("A10 99.5 % interval crosses zero", lambda K: K["a10"][("more_resamples", "temperature_effect", "C1", "brier")][1]["intervals"].__setitem__("0.995", [-1, 0.1])),
     ("protocol after the first job", lambda K: K.__setitem__("protocol_before_jobs", False)),
     ("S1-R1 not detectable", lambda K: K["auc"]["S1-R1"].__setitem__("det", False)),
     ("BA two seeds other sign", lambda K: K["ba"]["C1-R1"].__setitem__("ps", [-0.05, 0.01, 0.01])),

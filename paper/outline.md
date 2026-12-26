@@ -1,12 +1,12 @@
 # Paper outline (D19: MIDL full-paper template, preprint)
 
-Working title: *A pre-registered comparison of a small CNN and ResNet18 for paediatric pneumonia on PneumoniaMNIST at 224 × 224: discrimination, calibration and Grad-CAM checks.* To settle with Joseph.
+Title: *Custom CNN versus ResNet18 for paediatric pneumonia classification on PneumoniaMNIST: discrimination, calibration and Grad-CAM checks* (revised 2026-12-26 after an outside review; first draft: "A pre-registered comparison ...").
 
 Rules: every number, table and figure comes from a committed result file through a script (D2); no result is described beyond what the protocol records; deviations are reported with the results they affect; no clinical claim (Section 1, Scope). Main text about 10 pages; details in appendices. Sources: protocol (P), protocol records (R), reading notes (entry n).
 
 ## Front matter
 - Title, author (Joseph; affiliation to confirm), abstract (about 200 words; written last, from the generated tables).
-- Keywords: chest X-ray, pre-registration, calibration, Grad-CAM, sanity checks, interrater agreement.
+- Keywords: paediatric pneumonia, chest X-ray, calibration, Grad-CAM, sanity checks, interrater agreement.
 
 ## 1. Introduction (about 1 page)
 - Problem: small public benchmarks, single runs, unreported test-set reuse and saliency maps read without checks.
@@ -43,7 +43,7 @@ Rules: every number, table and figure comes from a committed result file through
 - Each subsection closes with "observed, not interpreted" points from the records.
 
 ## 6. Discussion and limitations (about 1.5 pages)
-- What the comparisons show under the pre-registered reading rule, and what they do not (no equivalence claims; ceiling; validation reuse).
+- What the comparisons show under the prespecified reading rule, and what they do not (no equivalence claims; ceiling; validation reuse).
 - Sensitivity about 0.99, specificity lower; class-mix shift not tested as a cause.
 - Temperature scaling: helped C1 only, detectably.
 - Grad-CAM: what passing the randomisation check does and does not show (entry 6, Sec. 6); maps not compared with annotations.

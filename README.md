@@ -1,6 +1,6 @@
 # Explainable and calibrated pneumonia classification on PneumoniaMNIST
 
-A pre-registered methods study on paediatric chest X-rays (PneumoniaMNIST, MedMNIST+, 224 × 224). It compares a small custom CNN with ResNet18 (ImageNet-pretrained and from scratch), with and without augmentation, and examines calibration and Grad-CAM explanations.
+A methods study with a prespecified protocol on paediatric chest X-rays (PneumoniaMNIST, MedMNIST+, 224 × 224). It compares a small custom CNN with ResNet18 (ImageNet-pretrained and from scratch), with and without augmentation, and examines calibration and Grad-CAM explanations.
 
 **This is a methods study on a public research dataset, not a clinical study. Nothing here supports clinical use.**
 
@@ -56,7 +56,7 @@ The full plan (configurations, metrics, statistics, and every later change with 
 
 ## How the work is done
 
-- **Pre-registration.** The protocol was committed before any training run. Later changes are dated and listed in its Section 10, as amendments, or as deviations when made after test results existed.
+- **Prespecified protocol.** It was committed to this repository before any training run, but not lodged with a public registry. Later changes are dated and listed in its Section 10, as amendments, or as deviations when made after test results existed.
 - **Test metrics were computed once,** after every choice had been fixed. Every selection used the validation set: learning rate, checkpoint, threshold and temperature. The Grad-CAM analysis read the test images afterwards and changed no model or metric.
 - **Reproducibility.** Training is seeded and runs in PyTorch's deterministic mode, with a self-check in every run. A run interrupted and resumed on the GPU was bit-identical to an uninterrupted run ([`results/env_checks/`](results/env_checks/)).
 - **Tests against independent references,** with deliberate mistakes to show that each test can fail.
@@ -65,7 +65,7 @@ The full plan (configurations, metrics, statistics, and every later change with 
 ## Repository layout
 
 ```
-docs/        protocol (pre-registration), decision log, rater instructions
+docs/        protocol, decision log, rater instructions
 paper/       paper source, generated tables and numbers
 papers/      reading notes (the PDFs are not included)
 src/         data, models, training, metrics, statistics, Grad-CAM, rater agreement

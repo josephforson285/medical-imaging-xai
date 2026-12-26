@@ -526,6 +526,7 @@ After the Phase 1 review, short markers in the form *[…]* were added to Sectio
   3. *Ten temperature effects:* 99.5 % intervals (Bonferroni for 10) from the resamples of check 2.
 - **Reported:** for checks 1 and 2, all 12 comparisons and 10 temperature effects (estimate, 95 % and 99.17 % intervals, detectable or not); in the paper, which conclusions change, and the 99.17 % upper limit of R1 − R2 on ROC-AUC, which lies very close to zero.
 - **Corrections to wording from the same review:** (i) Section 5 says Youden's J "weights a missed pneumonia and a false alarm equally"; precisely, it weights sensitivity and specificity equally, and with unequal class sizes a single missed pneumonia and a single false positive do not count the same. (ii) The 25 % in Section 7's reading rule assumes that the three signs are independent; the seeds share one test set, so the figure is only indicative.
+- **Result (2026-12-26):** `scripts/sensitivity.py`, committed with its test before the run, run once; output `results/evaluation/sensitivity.json`. In checks 1 and 2 all 12 comparisons and all 10 temperature effects keep their reading (detectable or not). R1 − R2 on ROC-AUC, 99.17 % upper limit: +0.0001 (distinct images) and +0.0003 (10,000 resamples), against +0.0002 in A7. Check 3: the two detectable temperature effects (C1, NLL and Brier) have 99.5 % intervals below zero. `tests/test_sensitivity.py` recomputes three ROC-AUC comparisons per check with a separate implementation.
 
 ---
 

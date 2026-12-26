@@ -1,6 +1,6 @@
 """Run the 15 trained models of the study on one image supplied by the user.
 
-A demonstration. It is not part of the pre-registered study, writes nothing
+A demonstration. It is not part of the study, writes nothing
 under results/, and gives no evidence of performance. Not for medical use.
 
 What happens to an image:

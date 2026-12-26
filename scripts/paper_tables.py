@@ -162,7 +162,7 @@ def main(argv=None):
                         ["Split", "Images", "Normal", "Pneumonia", "Pneumonia share"], rows))
 
     # 2. test metrics per configuration
-    spec = [("ROC-AUC", "roc_auc", 4), ("PR-AUC (AP)", "average_precision", 4),
+    spec = [("ROC-AUC", "roc_auc", 4), ("Average precision", "average_precision", 4),
             ("Balanced accuracy (a)", "balanced_accuracy_a", 4), ("Balanced accuracy (b)", "balanced_accuracy_b", 4),
             ("Sensitivity (b)", "sensitivity_b", 4), ("Specificity (b)", "specificity_b", 4),
             ("NLL", "nll", 4), ("NLL after temperature", "nll_ts", 4), ("Brier", "brier", 4),

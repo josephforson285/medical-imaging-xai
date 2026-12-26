@@ -273,6 +273,13 @@ PDFs live in this folder and are not committed. Each entry gives: citation, what
 - The custom CNN differs from ResNet18 in depth, residual connections, stem and width (Methods); this paper is the reference for the ResNet side of that list.
 - Nothing here concerns medical images or Grad-CAM; no result of this paper is used as evidence about our task.
 
+## 12. Two studies on the same X-rays (checked for Related work, 2026-12-26)
+Not read in full: abstract, methods, results and limitations only.
+
+- **Tong et al.** *Does Bigger Mean Better? Comparative Analysis of CNNs and Biomedical Vision-Language Models in Medical Diagnosis.* arXiv:2510.00411v3 (papers/2510.00411v3.pdf). PneumoniaMNIST, official split, small CNN at 64×64 against zero-shot BiomedCLIP. Their "calibration" is a decision threshold tuned for F1 on validation; temperature scaling is named as future work. CNN: accuracy 0.8317, F1 0.8803. Shows Grad-CAM maps and reads them as evidence of a valid strategy, with no randomisation check.
+- **Ridwan, R.** *XAI-Guided Analysis of Residual Networks for Interpretable Pneumonia Detection in Paediatric Chest X-rays.* arXiv:2507.18647v1 (papers/2507.18647v1.pdf). ImageNet-pretrained ResNet-50 on the Kermany X-rays, AUC 98.91 % on its own split (validation and test combined), so not comparable with ours. Names label-randomisation checks as future work.
+- **Set aside:** Zhong et al., *Int. J. Graphic Design* 3(2), 2025: its "PneumoniaMNIST-compatible" data were generated with a fixed seed, not the real images.
+
 ---
 
 ## Next to read
