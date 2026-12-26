@@ -1,0 +1,185 @@
+% Short paper: the same study as main.tex, for a general reader. No new analysis.
+% Results are \pn{key} macros (numbers.tex, checked by scripts/check_paper_numbers.py; short/numbers.tex) and
+% short/table.tex, short/short_*.{png,pdf} (scripts/short_paper.py). All checked by scripts/check_short_paper.py.
+\documentclass[10pt,twocolumn]{article}
+\usepackage[T1]{fontenc}
+\usepackage[a4paper,margin=0.75in,columnsep=0.28in]{geometry}
+\usepackage{newtxtext,newtxmath}
+\usepackage{microtype,booktabs,graphicx,xcolor,eso-pic}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks,allcolors=blue!55!black]{hyperref}
+
+% Draft watermark on every page, behind the text: remove this block for the final version.
+\AddToShipoutPictureBG{\AtPageCenter{\makebox(0,0){\rotatebox{52}{\textcolor[gray]{0.93}{%
+  \shortstack{\resizebox{0.8\paperwidth}{!}{\sffamily\bfseries DRAFT}\\[3ex]
+  \resizebox{0.8\paperwidth}{!}{\sffamily\bfseries WORK IN PROGRESS}}}}}}}
+
+\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\dblfloatpagefraction}{0.8}
+\input{numbers.tex}
+\input{short/numbers.tex}
+\raggedbottom
+\newcommand{\TODO}[1]{\textcolor{red}{[TODO: #1]}}
+\newcommand{\finding}[1]{\paragraph{#1}}
+
+\title{\bfseries Beyond ROC-AUC: Thresholds, Calibration and Grad-CAM\\ Checks for Pneumonia Classifiers on PneumoniaMNIST}
+\author{Joseph Forson\\ \normalsize Independent researcher\\ \normalsize\texttt{joseph.forson@aims.ac.rw}}
+\date{\normalsize Draft, work in progress; not peer reviewed}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent A chest X-ray classifier can rank images very well and still raise many false alarms. We compared a small
+custom CNN with ResNet18 on PneumoniaMNIST under a protocol fixed before training: five configurations, three seeds
+each, one final evaluation on \pn{data.test.n} test images. The best configuration, a pretrained ResNet18 with
+augmentation, reached a mean ROC-AUC of \pn{auc.r2}. Yet at thresholds chosen on validation data it still labelled
+\pn{fpr.r2}\,\% of normal X-rays as pneumonia, and other configurations up to \pn{fpr.max}\,\%. Temperature scaling improved
+the predicted probabilities consistently for only one configuration of five. Grad-CAM maps depended on the trained
+weights, but this does not show that they are faithful. The protocol, code and outputs accompany the paper, so that
+its numbers can be checked. Clinical validity was not assessed.
+\end{abstract}
+
+\section{Introduction}
+
+MedMNIST made medical image classification easy to benchmark, with accuracy and ROC-AUC as its standard metrics
+\citep{yang2021medmnistv2,doerrich2024medmnistplus}. ROC-AUC measures how well a model \emph{ranks} images. It does
+not say what happens once a threshold turns scores into decisions, whether a predicted probability can be taken at
+face value \citep{guo2017calibration}, or whether an attractive heat map has anything to do with what the model
+learned \citep{adebayo2018sanity}.
+
+We ask these three questions of the same set of models, on one public benchmark of paediatric chest X-rays. The
+contribution is not a new architecture. It is a small, complete evaluation, planned in advance and open to
+inspection:
+\begin{itemize}\setlength\itemsep{0pt}
+\item a prespecified comparison of a custom CNN and ResNet18, with intervals and per-seed results;
+\item calibration before and after temperature scaling;
+\item Grad-CAM maps for every test image, with a randomisation check and a blinded visual check.
+\end{itemize}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.86\textwidth]{short/short_xrays.png}
+\caption{\textbf{Same X-ray, different maps.} Four test X-rays and the Grad-CAM map of each configuration (seed 0) for
+the class it predicts, written below each map. The X-rays were picked by rule, not by eye: the first displayed image
+in each outcome group of R2 (true and false positives and negatives). The maps are not evidence of where disease is; no
+lesion annotations exist for these images. X-rays: PneumoniaMNIST \citep{medmnistplus_zenodo}, from
+\citet{kermany2018}, CC BY 4.0 (\url{https://creativecommons.org/licenses/by/4.0/}), changed by overlaying the maps.}
+\label{fig:xrays}
+\end{figure*}
+
+\section{Study design}
+
+\paragraph{Data.} PneumoniaMNIST at $224\times224$ pixels, with its official splits
+\citep{medmnistplus_zenodo,yang2021medmnistv2}: X-rays of children aged one to five years from one hospital
+\citep{kermany2018}, labelled pneumonia or normal. Pneumonia makes up \pn{data.val.share} of validation and
+\pn{data.test.share} of test. We found no copy of a test image in the training or validation data.
+
+\paragraph{Models.} The custom CNN has \pn{params.custom} parameters, \pn{save.params}\,\% fewer than ResNet18
+\citep{he2015resnet}. It was trained without (C1) and with (C2) augmentation; ResNet18 was trained from ImageNet weights
+without (R1) and with (R2) augmentation, and from random weights without it (S1). Each configuration was trained with
+three seeds. The recipe follows MedMNIST+ \citep{doerrich2024medmnistplus}, with learning rates chosen on validation.
+
+\paragraph{Evaluation.} Models, thresholds and temperatures were fixed before the single computation of the test
+metrics. The threshold of each model maximises Youden's $J$ on validation. Model differences come with 95\,\% paired
+bootstrap intervals over test images, for the trained models as they are. We call a difference \emph{detectable} only if
+the interval excludes zero \emph{and} all three seeds agree in sign.
+
+\paragraph{Explanations.} We computed Grad-CAM \citep{selvaraju2019gradcam} for the seed-0 models on every test image.
+We then replaced the trained weights by random ones, block by block from the output \citep{adebayo2018sanity}, and
+measured how similar the maps stayed (Spearman's $\rho$).
+
+\begin{table*}[t]
+\centering
+\small
+\caption{Test results: mean over three seeds, standard deviation in parentheses. Sensitivity and specificity at the
+threshold chosen on validation. Lower is better for the negative log-likelihood (NLL) and the expected calibration error
+(ECE).}
+\label{tab:main}
+\input{short/table.tex}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{short/short_glance.pdf}
+\caption{\textbf{The study at a glance.} Dots: seeds; bars: means. (a) Ranking is strong everywhere. (b) At thresholds
+chosen on validation, sensitivity is high but specificity is not. (c) Temperature scaling lowers the NLL for all seeds
+only in C1. (d) Similarity between the trained Grad-CAM maps and the maps after re-initialising blocks from the
+output backwards; at 0 blocks it is 1 by definition.}
+\label{fig:glance}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.86\textwidth]{../results/figures/eval_forest.pdf}
+\caption{\textbf{Paired model comparisons on the test set.} Thick lines: 95\,\% intervals; thin lines: adjusted for six
+comparisons; small markers: seeds. Values left of zero favour the second model. C1$-$R1 is the primary
+comparison.}
+\label{fig:forest}
+\end{figure*}
+
+\section{Results}
+
+\finding{The pretrained model ranked X-rays better.} Without augmentation, the custom CNN scored lower than the pretrained
+ResNet18 in ROC-AUC by a detectable margin: \pn{cmp.auc.c1_r1.est} (95\,\% interval [\pn{cmp.auc.c1_r1.lo},
+\pn{cmp.auc.c1_r1.hi}]), with all three seeds in agreement (Figure~\ref{fig:forest}). Trained from scratch, ResNet18
+showed no detectable difference from the custom CNN (\pn{cmp.auc.c1_s1.est} [\pn{cmp.auc.c1_s1.lo},
+\pn{cmp.auc.c1_s1.hi}]). This suggests that pretraining contributed to the advantage, although the models
+also differ in learning rate and input normalisation. Augmentation was associated with a higher ROC-AUC for both
+architectures, less certainly for ResNet18 once the six comparisons are adjusted for.
+
+\finding{Strong ranking did not prevent false alarms.} Every configuration caught nearly all pneumonia cases, with mean
+sensitivity of at least \pn{sens.min}. Mean specificity ranged only from \pn{spec.min} to \pn{spec.max}
+(Table~\ref{tab:main}, Figure~\ref{fig:glance}b). Even R2 labelled \pn{fpr.r2}\,\% of normal X-rays as pneumonia. The third
+row of Figure~\ref{fig:xrays} shows one that all five models got wrong. In balanced accuracy, the primary
+difference was no longer detectable, because one seed disagreed.
+
+\finding{Temperature scaling was not a universal fix.} It consistently improved the probabilities only for C1, whose NLL
+fell by a detectable amount (\pn{ts.c1.nll.est} [\pn{ts.c1.nll.lo}, \pn{ts.c1.nll.hi}]). For the other four, the seeds
+disagreed on the direction (Figure~\ref{fig:glance}c), and the ECE changed by at most \pn{ece.ts.maxabs} in any
+configuration. The share of pneumonia differs between validation and test, which one temperature cannot correct.
+
+\finding{The maps depend on the weights, which is a minimum requirement.} After the output layer alone was
+re-initialised, the median similarity to the trained maps was at most \pn{rnd.step1.max_other} for four models and
+\pn{rnd.r2.step1} for R2; after the next block it was near zero for all (Figure~\ref{fig:glance}d). Maps that ignored
+the weights would have failed this check. Passing it does not show that a map is faithful, and the check is weak here:
+with a single linear output, its first step already replaces the weighting of the feature maps. The models also place
+their highest activation in different regions of the same X-ray (Figure~\ref{fig:xrays}), even when they agree on the answer.
+
+\finding{Some maps fell on devices and text markers.} Two raters, the author and a language model (Claude), neither a
+radiologist, judged \pn{a9.n_maps} maps on a blinded sheet. Both marked overlap of the high-activation region with a
+device in \pn{a9.both.device} maps and with a text marker in \pn{a9.both.marker} (Cohen's $\kappa$
+\pn{a9.p2.device.kappa} and \pn{a9.p2.marker.kappa}). The device maps were all of X-rays labelled pneumonia and the marker
+maps all of X-rays labelled normal. That pattern is consistent with a shortcut (in a study of adult X-rays, laterality
+markers were influential in the activation maps \citep{zech2018}), but \pn{a9.both.device.xrays} and \pn{a9.both.marker.xrays} distinct X-rays are too few to establish one.
+
+\finding{Smaller was not much faster.} The custom CNN needs \pn{save.macs}\,\% fewer multiply-adds than ResNet18, but its
+inference time per image was only \pn{save.gpu}\,\% lower on a T4 GPU in batches of 64.
+
+\section{What to take away}
+
+For readers of benchmark tables, three habits follow from these results. \textbf{Report an operating point}, not only
+ROC-AUC: false alarms were invisible in the ranking metric. \textbf{Show the seeds}: several average differences
+that looked clear were not shared by all three. \textbf{Test heat maps before trusting them}, and treat a passed
+test as the beginning of the argument, not the end.
+
+\paragraph{Limitations.} All images come from one hospital and one age group, with no external test set, and patient
+overlap between splits cannot be excluded. Three seeds say little about retraining, and
+\pn{dup.val_in_train} validation images are copies of training images. The thresholds are a statistical reference,
+not a clinical choice. The visual check was exploratory, was defined after the maps existed, and both raters had seen labelled
+figures of them before. Nothing here supports
+clinical use.
+
+\section{Reproducibility}
+
+The protocol was committed on \pn{repro.protocol.date}, before the first training job, but not lodged with a public
+registry. This is the short version of a longer manuscript, \emph{Custom CNN versus ResNet18 for paediatric pneumonia
+classification on PneumoniaMNIST}, which reports the same study with all metrics, amendments, deviations and
+corrections. Both, with the code, run records, logits and maps, are at \TODO{repository URL after the first push}. This
+work received no funding; the author declares no competing interests.
+
+\bibliographystyle{unsrtnat}
+{\small\bibliography{references}}
+\end{document}
