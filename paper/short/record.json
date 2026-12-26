@@ -1,5 +1,5 @@
 {
- "code_commit": "f6dac400c5957e41387e01a10f674488c8b02847",
+ "code_commit": "1d7be5cfa0119e2e75775d6c49f1f337c332d6fd",
  "sources": {
   "analysis": {
    "path": "results/evaluation/analysis.json",
@@ -1125,6 +1125,13 @@
     0.3563020944082325,
     "down"
    ]
+  },
+  "runs_better": {
+   "C1": 3,
+   "C2": 1,
+   "R1": 2,
+   "R2": 2,
+   "S1": 1
   }
  },
  "melt": {
@@ -2317,7 +2324,7 @@
  "outputs": {
   "short_xrays.png": "accc814872bc3717445738a981887caf37a91ab69ce64ab900a854a2d601b3a3",
   "short_wall.png": "d4935924f290a7c04f3a2935b6607e28dde41d98ac60bc9e08f724dfc8d941de",
-  "short_scores.pdf": "396539b5fd63b35136316fe92243589740a546d32968353198be790aa10430e8",
+  "short_scores.pdf": "3457ee3b7edd1d3ec99231df2ca1eb4fc987b7cd2875146eeae05d02a56fefc7",
   "short_melt.png": "ffa89d3f274bc1bde129754ae8f7f88df1741ab2667b747ce949b2b84b5278c4",
   "short_roc.pdf": "0ef9f9053c5dae9210a9bb4948810643af903d603ce8f111422fdc03600f830c",
   "table.tex": "780626dd3155b40a7ff3dc8fe2fab1b72b4c5d26a3d1e1b4768e6d9319dab2e5",
