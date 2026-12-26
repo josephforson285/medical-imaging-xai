@@ -110,7 +110,7 @@ on validation. Temperature scaling divides a model's logits by one positive numb
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.68\textwidth]{short/short_xrays.png}
+\includegraphics[width=0.6\textwidth]{short/short_xrays.png}
 \caption{\textbf{Same X-ray, different maps.} Grad-CAM maps of the five seed-0 models. Each map explains the class
 written below it, so maps under different answers explain different things. The X-rays were picked by rule, not by eye: the lowest-numbered of up to eight images drawn at random from each outcome group of R2 (rows: true positive, true negative, false positive, false negative). The maps are not evidence of where disease is; no
 lesion annotations exist for these images. X-rays as in Figure~\ref{fig:wall}, with the maps overlaid.}
@@ -172,8 +172,17 @@ the first step and are left out). The maps thus depend on the trained weights. T
 faithful, and the test is weak here: with a single linear output, its first step already replaces the weighting of the
 feature maps.
 
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{short/short_overlap.png}
+\caption{\textbf{Not only the chest.} Orange: where the Grad-CAM map reached at least half its maximum. Of the maps in which both raters saw overlap,
+the two with the smallest such region are shown for text markers (top) and for devices (bottom), so these are the
+most localised cases, not typical ones. X-rays as in Figure~\ref{fig:wall}, with the regions drawn on them.}
+\label{fig:overlap}
+\end{figure}
+
 \finding{Some maps fell on devices and text markers.} Both raters marked overlap with a
-device in \pn{a9.both.device} maps and with a text marker in \pn{a9.both.marker} (Cohen's $\kappa$ with 95\,\% intervals:
+device in \pn{a9.both.device} maps and with a text marker in \pn{a9.both.marker} (Figure~\ref{fig:overlap}; Cohen's $\kappa$ with 95\,\% intervals:
 \pn{a9.p2.device.kappa} [\pn{a9.p2.device.kappa_lo}, \pn{a9.p2.device.kappa_hi}] and \pn{a9.p2.marker.kappa}
 [\pn{a9.p2.marker.kappa_lo}, \pn{a9.p2.marker.kappa_hi}]). The device maps were all of X-rays labelled pneumonia and the marker
 maps all of X-rays labelled normal. Such objects are potential shortcuts; in a study of adult X-rays, laterality
@@ -198,7 +207,7 @@ raters had seen labelled figures of them before. Nothing here supports clinical 
 \section{Reproducibility}
 
 The protocol was committed on \pn{repro.protocol.date}, before the first training job, but not lodged with a public
-registry. Figures~\ref{fig:wall}, \ref{fig:scores}a, \ref{fig:melt} and the comparison of validation with test are descriptive and were added after the results
+registry. Figures~\ref{fig:wall}, \ref{fig:scores}a, \ref{fig:melt}, \ref{fig:overlap} and the comparison of validation with test are descriptive and were added after the results
 were known. The full manuscript reports the prespecified metrics and comparisons, with all amendments, deviations and corrections. Both papers, with the code, run records, logits and maps, are at \url{https://github.com/josephforson285/medical-imaging-xai}.
 The study used only published, public X-rays; the source reports ethics approval for their collection \citep{kermany2018}. This
 work received no funding; the author declares no competing interests.

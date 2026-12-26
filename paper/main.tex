@@ -13,7 +13,7 @@
 \setcounter{topnumber}{3}
 \setcounter{totalnumber}{5}
 \input{numbers.tex}
-\graphicspath{{../results/figures/}}
+\graphicspath{{../results/figures/}{short/}}
 
 % Not a PMLR publication: clear the class's default proceedings name and page range in the header.
 \jmlrproceedings{}{}
@@ -330,11 +330,20 @@ R1 (SD \pn{tb.r1.sd} on the logit scale): \pn{tb.r1_seed1} for seed 1, against \
 false-positive rate lay between \pn{vt.fpr.val.min}\,\% and \pn{vt.fpr.val.max}\,\% on validation, and between
 \pn{vt.fpr.test.min}\,\% and \pn{vt.fpr.test.max}\,\% on test (Table~\ref{tab:valtest}). Single runs called
 \pn{vt.fp.val.min} to \pn{vt.fp.val.max} of the \pn{vt.n0.val} normal validation images pneumonia, but \pn{vt.fp.test.min} to
-\pn{vt.fp.test.max} of the \pn{vt.n0.test} normal test images. Mean sensitivity was no higher on validation than on
+\pn{vt.fp.test.max} of the \pn{vt.n0.test} normal test images (Figure~\ref{fig:wall}). Mean sensitivity was no higher on validation than on
 test in any configuration; mean validation ROC-AUC, which needs no threshold, was at least \pn{vt.auc.val.min} and above the test value in every
 configuration. The comparison is descriptive, and it does not establish the cause of the gap.
 
 \input{tables/valtest.tex}
+
+\begin{figure}[htbp]
+\floatconts{fig:wall}
+{\caption{Every normal X-ray in the test set, coloured by the number of the \pn{vt.wall.runs} runs that called it
+pneumonia at their own threshold (b), and sorted by that number. Of the \pn{vt.n0.test} X-rays, \pn{vt.wall.any} were flagged by at
+least one run and \pn{vt.wall.all} by every run. The runs share their training data, so their agreement is not independent evidence. Added after the
+results were known. X-rays: PneumoniaMNIST \citep{medmnistplus_zenodo}, CC BY 4.0, reduced and coloured (links: Appendix~\ref{app:maps}).}}
+{\includegraphics[width=\linewidth]{short_wall.png}}
+\end{figure}
 
 \paragraph{Checks of the intervals.} In the exploratory checks on distinct test images and with more resamples, the classification of every comparison
 and temperature-scaling effect as detectable or not was unchanged, and the two detectable temperature-scaling
@@ -445,7 +454,7 @@ answer and rater~2 gave \pn{a9.unclear.r2}; of the \pn{a9.p1.marker.disagree} di
 \pn{a9.p1.marker.no_unclear} were rater~1 `no' against rater~2 `unclear'.
 
 Both raters answered `yes' for overlap with a device on \pn{a9.both.device} maps and with a marker on
-\pn{a9.both.marker} (Table~\ref{tab:a9_cells}, Appendix~\ref{app:more}). Grouped by true label (a
+\pn{a9.both.marker} (Figure~\ref{fig:overlap}; Table~\ref{tab:a9_cells}, Appendix~\ref{app:more}). Grouped by true label (a
 grouping not pre-specified), the device maps are all of X-rays labelled pneumonia: \pn{a9.both.device.tp} true positives of C1, C2, R1 and R2, and
 \pn{a9.both.device.fn} false negatives of S1. The marker maps are all of X-rays labelled normal:
 \pn{a9.both.marker.tn} true negatives of C1, R1 and R2, and \pn{a9.both.marker.fp} false positive of S1.
@@ -455,6 +464,15 @@ covered a median share of \pn{a9.r_area.median} of the image (range \pn{a9.r_are
 rating, including one deviation from the instructions, are listed in Appendix~\ref{app:audit}.
 
 \input{tables/a9.tex}
+
+\begin{figure}[htbp]
+\floatconts{fig:overlap}
+{\caption{Examples of overlap in the visual check: each X-ray, and the same X-ray with the region $R$ (orange). Of the maps for which both raters answered
+`yes', the two with the smallest $R$ are shown for text markers (top) and for devices (bottom). They are the most
+localised cases, not typical ones, and were chosen after the results were known. Overlap does not show that a model relied on the object.
+X-rays: PneumoniaMNIST \citep{medmnistplus_zenodo}, CC BY 4.0, regions drawn on them (links: Appendix~\ref{app:maps}).}}
+{\includegraphics[width=0.75\linewidth]{short_overlap.png}}
+\end{figure}
 
 \FloatBarrier
 \section{Discussion}\label{sec:discussion}
@@ -553,7 +571,7 @@ the displayed images to all test images; both are reported (Tables~\ref{tab:rand
 and~\ref{tab:randomisation_displayed}). A9 defined the blinded visual check after the maps and their
 figures existed; both raters had seen the labelled figures before rating, and rater~2 settled a question about the rules during
 rating instead of before it. A10 added the exploratory checks of the intervals (\texttt{results/evaluation/sensitivity.json}), and A11 a descriptive comparison of
-validation with test at threshold (b) (Table~\ref{tab:valtest}), and descriptive figures used only in a short version of this paper. Appendix~\ref{app:audit} lists the
+validation with test at threshold (b) (Table~\ref{tab:valtest}), and descriptive figures: Figures~\ref{fig:wall} and~\ref{fig:overlap}, and others used only in a short version of this paper. Appendix~\ref{app:audit} lists the
 events during rating and the corrections. In the confirmatory training
 job the test suite did not run, because an installed package named \texttt{tests} shadowed the
 repository's tests; the training code was unchanged since a commit whose suite had passed on the same

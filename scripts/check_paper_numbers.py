@@ -297,6 +297,10 @@ def results_facts():
         rates, fps = [100 * m[f"fpr_{sp}"][c] for c in C], [r[cm][2] for r in run.values()]
         V[f"vt.fpr.{sp}.min"], V[f"vt.fpr.{sp}.max"] = fmt(min(rates), 1), fmt(max(rates), 1)
         V[f"vt.fp.{sp}.min"], V[f"vt.fp.{sp}.max"], V[f"vt.n0.{sp}"] = str(min(fps)), str(max(fps)), str(n0)
+    with np.load(ROOT / "results/evaluation/logits.npz") as Z:
+        normal = [i for i, lab in enumerate(Z["test_labels"]) if lab == 0]
+        votes = [sum(float(Z[f"{r}_test"][i]) >= run[r]["threshold_b"] for r in run) for i in normal]
+    V["vt.wall.runs"], V["vt.wall.any"], V["vt.wall.all"] = str(len(run)), str(sum(v > 0 for v in votes)), str(votes.count(len(run)))
     V["vt.auc.val.min"] = fmt(min(m["auc_val"].values()), 4)
     K["vt"] = {c: {k: m[k][c] for k in ("fpr_val", "fpr_test", "sens_val", "sensitivity_b", "auc_val", "roc_auc")} for c in C}
     K["nll_order"] = sorted(C, key=lambda c: m["nll"][c])
@@ -710,6 +714,7 @@ PLANTS += [
     ("plus sign lost", "numbers", "{pn@cmp.auc.r1_r2.hi99}{$+0.0002$}", "{pn@cmp.auc.r1_r2.hi99}{0.0002}"),
     ("A9 count", "numbers", "{pn@a9.r_touch}{128}", "{pn@a9.r_touch}{123}"),
     ("rho range", "numbers", "{pn@rnd.later.min}{$-0.220$}", "{pn@rnd.later.min}{$-0.198$}"),
+    ("X-rays flagged by any run", "numbers", "{pn@vt.wall.any}{123}", "{pn@vt.wall.any}{132}"),
     ("validation rate", "numbers", "{pn@vt.fpr.val.max}{1.7}", "{pn@vt.fpr.val.max}{1.0}"),
     ("test rate", "numbers", "{pn@vt.fpr.test.min}{14.8}", "{pn@vt.fpr.test.min}{18.4}"),
     ("false positives of one run", "numbers", "{pn@vt.fp.test.max}{76}", "{pn@vt.fp.test.max}{67}"),

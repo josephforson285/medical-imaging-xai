@@ -35,12 +35,12 @@ SOURCES = {"split_counts": "data_checks/split_counts.json", "duplicates": "data_
 LR_TEX = {0.0001: "$10^{-4}$", 0.0003: "$3\\times10^{-4}$", 0.001: "$10^{-3}$"}
 
 
-def validation_view(analysis):
-    """Protocol A11, item 5, as the short paper computes it (scripts/short_paper.py, from the stored logits)."""
+def short_paper():
+    """Protocol A11 as the short paper computes it (scripts/short_paper.py, from the stored logits)."""
     spec = importlib.util.spec_from_file_location("_short_paper", ROOT / "scripts/short_paper.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    return mod.validation_view(analysis)
+    return mod
 
 
 def num(x, d):
@@ -104,7 +104,11 @@ def numbers():
 
 def valtest_numbers(an, sc):
     """Validation against test at threshold (b) (protocol A11, item 5; rates in %)."""
-    V, N = validation_view(an), {}
+    mod = short_paper()
+    V, N = mod.validation_view(an), {}
+    y, n = mod.wall_counts(an)
+    N["vt.wall.any"], N["vt.wall.all"] = str(int((n[y == 0] > 0).sum())), str(int((n[y == 0] == len(an["runs"])).sum()))
+    N["vt.wall.runs"] = str(len(an["runs"]))
     for split in ("val", "test"):
         r = [100 * q[f"fpr_{split}"] for q in V.values()]
         k = [p[split == "test"] for q in V.values() for p in q["flagged"]]
