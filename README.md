@@ -4,9 +4,11 @@ A methods study with a prespecified protocol on paediatric chest X-rays (Pneumon
 
 **This is a methods study on a public research dataset, not a clinical study. Nothing here supports clinical use.**
 
+**Read the papers (PDF):** [short paper, 4 pages](https://github.com/josephforson285/medical-imaging-xai/releases/download/papers-v1/forson_2026_short_paper.pdf) · [full manuscript, 40 pages](https://github.com/josephforson285/medical-imaging-xai/releases/download/papers-v1/forson_2026_full_manuscript.pdf)
+
 ## Status
 
-All planned runs and analyses are finished. There are two preprints, neither peer reviewed: the full manuscript ([`paper/main.tex`](paper/main.tex)) and a four-page companion for a general reader ([`paper/short.tex`](paper/short.tex)).
+All planned runs and analyses are finished. There are two preprints, neither peer reviewed: a four-page paper for a general reader and the full manuscript. Their sources are in [`paper/`](paper/).
 
 ## Results
 
